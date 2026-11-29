@@ -13,15 +13,17 @@ import {
   Select,
 } from "../components/ui";
 import CustomerPicker from "../components/CustomerPicker";
+import GymMemberQr from "../components/GymMemberQr";
+import GymPayChargeModal from "../components/GymPayChargeModal";
 import { useAppConfig } from "../context/AppConfig";
 import {
   cancelMembership,
+  chargeRemaining,
   createMembership,
   getGymMemberQuota,
   listMembershipCharges,
   listMembershipPlans,
   listMemberships,
-  markMembershipChargePaid,
   voidMembershipCharge,
   type GymMemberQuota,
   type Membership,
@@ -66,6 +68,7 @@ export default function GymMemberships() {
 
   const [detail, setDetail] = useState<Membership | null>(null);
   const [charges, setCharges] = useState<MembershipCharge[]>([]);
+  const [payCharge, setPayCharge] = useState<MembershipCharge | null>(null);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -144,17 +147,6 @@ export default function GymMemberships() {
       await cancelMembership(m.id);
       showFlash({ message: "Membresía cancelada" });
       setDetail(null);
-      await reload();
-    } catch (e) {
-      showUserError(e);
-    }
-  }
-
-  async function payCharge(c: MembershipCharge) {
-    try {
-      await markMembershipChargePaid(c.id);
-      showFlash({ message: "Cuota marcada como pagada" });
-      if (detail) setCharges(await listMembershipCharges(detail.id));
       await reload();
     } catch (e) {
       showUserError(e);
@@ -361,6 +353,16 @@ export default function GymMemberships() {
               </div>
             </div>
 
+            <div className="flex justify-center">
+              <GymMemberQr
+                customerId={detail.customer_id}
+                customerName={detail.customer_name ?? "Socio"}
+                document={detail.customer_document}
+                planName={detail.plan_name}
+                compact
+              />
+            </div>
+
             <h3 className="font-display text-sm font-semibold text-ink">Cuotas</h3>
             {charges.length === 0 ? (
               <p className="text-sm text-ink-muted">Sin cuotas cargadas.</p>
@@ -380,12 +382,16 @@ export default function GymMemberships() {
                         {c.paid_amount > 0
                           ? ` · pagado ${formatMoney(c.paid_amount, currency)}`
                           : ""}
+                        {c.status === "pending" || c.status === "partial"
+                          ? ` · saldo ${formatMoney(chargeRemaining(c), currency)}`
+                          : ""}
+                        {c.sale_id ? ` · venta #${c.sale_id}` : ""}
                       </p>
                     </div>
                     {c.status === "pending" || c.status === "partial" ? (
                       <div className="flex gap-2">
-                        <Button size="sm" onClick={() => void payCharge(c)}>
-                          Marcar pagada
+                        <Button size="sm" onClick={() => setPayCharge(c)}>
+                          Cobrar
                         </Button>
                         <Button size="sm" variant="ghost" onClick={() => void voidCharge(c)}>
                           Anular
@@ -399,6 +405,18 @@ export default function GymMemberships() {
           </div>
         ) : null}
       </Modal>
+
+      <GymPayChargeModal
+        open={!!payCharge}
+        onClose={() => setPayCharge(null)}
+        charge={payCharge}
+        planLabel={detail?.plan_name}
+        customerName={detail?.customer_name}
+        onPaid={async () => {
+          if (detail) setCharges(await listMembershipCharges(detail.id));
+          await reload();
+        }}
+      />
     </>
   );
 }

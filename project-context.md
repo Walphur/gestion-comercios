@@ -181,5 +181,6 @@ Carpetas: apps, branding, docs, public, scripts, src, src-tauri, tests, updater,
 - 2026-11-27 — El foco vs fu.do es la carta web / QR de mesa (pedir desde el celular, demo-restaurante), no solo la landing comercial. Carta v2: lista con fotos, panel de mesa, carrito «Enviar a cocina», tipografía Sora/DM Sans. Sin publish Desktop.
 - 2026-11-28 — Gimnasios Y0 cerrado (opción A): Web-only; deuda default bloquea acceso (`gym_access_on_debt`); planes mensual/semanal/diario/pack; pack descuenta al asistir; Completo incluye gym; gratis 15 socios activos. Doc `docs/strategy/GYM_Y0_DESIGN.md`. Sin código hasta OK Y1.
 - 2026-11-28 — Gimnasios Y1 slice 1 (OK «y1»): rubro `gimnasio` WEB_ONLY; mig 0083 planes/membresías/cuotas; recepción con semáforo; tope 15 socios en gratis; changelog 1.3.51. Queda: cobro cuota→sale, check-in QR, clases, profes, reportes. Sin publish.
+- 2026-11-29 — Gimnasios Y1 slice 2: cobro de cuota (total/parcial) con venta en caja y `sale_id`; mig 0084 `check_ins`; check-in con semáforo + QR `wqg:`; historial de ingresos del día en Inicio. Changelog 1.3.51. Queda: clases, profes, reportes. Sin publish.
 <!-- walplan:decisions:end -->
 

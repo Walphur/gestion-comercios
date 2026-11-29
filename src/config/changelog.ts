@@ -60,6 +60,18 @@ export const CHANGELOG: ReleaseNote[] = [
         to: "/membresias",
         when: (ctx) => ctx.rubroId === "gimnasio",
       },
+      {
+        kind: "nuevo",
+        text: "Cobrá la cuota del socio (total o parcial) y queda registrada como venta en la caja.",
+        to: "/membresias",
+        when: (ctx) => ctx.rubroId === "gimnasio",
+      },
+      {
+        kind: "nuevo",
+        text: "Check-in en recepción con semáforo, código QR del socio e historial de ingresos del día.",
+        to: "/",
+        when: (ctx) => ctx.rubroId === "gimnasio",
+      },
     ],
   },
   {

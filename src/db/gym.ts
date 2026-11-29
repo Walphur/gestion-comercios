@@ -1,12 +1,22 @@
 /**
- * Gimnasios Y1 slice 1: planes, membresías, cuotas y semáforo de acceso (Y0 §3).
- * Check-in QR / clases / reportes completos → slices siguientes.
+ * Gimnasios Y1: planes, membresías, cobro de cuota→sale, check-in + semáforo (Y0 §3–§5).
+ * Clases / profes / reportes completos → slices siguientes.
  */
 import { getLicenseStatus } from "../lib/license";
 import { resolvePlanEntitlements, entitlementBlockedMessage } from "../config/planEntitlements";
 import { FREE_MAX_ACTIVE_MEMBERS } from "../config/pricing";
 import { todayYmd } from "../lib/format";
+import { loadSalePlanGate } from "../lib/planLimits";
+import {
+  applyPaymentSurcharge,
+  loadPaymentSurcharges,
+  normalizeInstallments,
+  surchargePctForMethod,
+} from "../lib/paymentSurcharges";
+import { normalizeSaleNote } from "../lib/saleNote";
+import { syncCashSessionStorage } from "./cash";
 import { getDb } from "./index";
+import { isFiado, recordSaleWithinTransaction } from "./sales";
 import { getSetting, setSetting } from "./settings";
 import { withImmediateTransaction } from "./tx";
 
@@ -17,6 +27,10 @@ export type MembershipPlanKind = "mensual" | "semanal" | "diario" | "pack";
 export type MembershipStatus = "active" | "paused" | "expired" | "cancelled";
 export type MembershipChargeStatus = "pending" | "partial" | "paid" | "void";
 export type GymAccessLight = "verde" | "amarillo" | "rojo";
+export type CheckInResult = "ok" | "debt" | "expired" | "no_membership" | "no_credit";
+
+/** Prefijo del QR / código de socio (escaneable en recepción). */
+export const GYM_MEMBER_QR_PREFIX = "wqg:";
 
 export interface MembershipPlan {
   id: number;
@@ -76,6 +90,33 @@ export interface GymAccessResult {
   hasDebt: boolean;
   debtAmount: number;
   accessOnDebt: GymAccessOnDebt;
+}
+
+export interface CheckIn {
+  id: number;
+  customer_id: number;
+  membership_id: number | null;
+  at: string;
+  result: CheckInResult;
+  note: string | null;
+  device_label: string | null;
+  created_at: string;
+  customer_name?: string;
+  customer_document?: string | null;
+}
+
+export interface MembershipChargePayInput {
+  chargeId: number;
+  /** Importe que se aplica a la cuota (sin recargo de medio). */
+  amount: number;
+  paymentMethod: string;
+  /** Con efectivo: con cuánto paga. */
+  paidCash?: number | null;
+  installments?: number | null;
+  note?: string | null;
+  userId?: number | null;
+  /** Si false, solo actualiza la cuota sin venta (casos especiales). Default true. */
+  createSale?: boolean;
 }
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
@@ -466,6 +507,11 @@ export async function getMembershipDebt(
   return { hasDebt: amount > 0.009, amount };
 }
 
+export function chargeRemaining(charge: MembershipCharge): number {
+  return Math.max(0, Number(charge.amount) - Number(charge.paid_amount));
+}
+
+/** Actualiza paid_amount absoluto (legado / tests). Preferí payMembershipCharge. */
 export async function markMembershipChargePaid(
   chargeId: number,
   paidAmount?: number,
@@ -496,6 +542,140 @@ export async function markMembershipChargePaid(
   );
 }
 
+/**
+ * Cobra (total o parcial) una cuota de membresía.
+ * Por defecto crea una `sale` en el turno abierto (mismo motor POS) y linkea sale_id.
+ * El recargo del medio va en la venta; la cuota solo suma el importe de cuota.
+ */
+export async function payMembershipCharge(
+  input: MembershipChargePayInput,
+): Promise<{ saleId: number | null; chargeId: number; paidTotal: number; status: MembershipChargeStatus }> {
+  const payAmount = Number(input.amount);
+  if (!Number.isFinite(payAmount) || payAmount <= 0.009) {
+    throw new Error("Indicá un importe a cobrar.");
+  }
+
+  const createSale = input.createSale !== false;
+  const gate = createSale ? await loadSalePlanGate() : null;
+  const cashSessionId = createSale ? await syncCashSessionStorage() : null;
+  if (createSale && cashSessionId == null) {
+    throw new Error("Abrí el turno de caja antes de cobrar la cuota.");
+  }
+
+  const surcharges = createSale ? await loadPaymentSurcharges() : {};
+  const method = (input.paymentMethod || "efectivo").trim() || "efectivo";
+  const cuotas = normalizeInstallments(method, input.installments);
+
+  return withImmediateTransaction(async () => {
+    const db = await getDb();
+    const rows = await db.select<MembershipCharge[]>(
+      "SELECT * FROM membership_charges WHERE id = $1",
+      [input.chargeId],
+    );
+    const charge = rows[0];
+    if (!charge) throw new Error("No encontramos esa cuota.");
+    if (charge.status === "void") throw new Error("Esa cuota está anulada.");
+    if (charge.status === "paid") throw new Error("Esa cuota ya está pagada.");
+
+    const remaining = chargeRemaining(charge);
+    if (remaining <= 0.009) throw new Error("Esa cuota ya está saldada.");
+    if (payAmount > remaining + 0.009) {
+      throw new Error(`El saldo de la cuota es ${remaining.toFixed(2)}.`);
+    }
+
+    const memRows = await db.select<
+      {
+        id: number;
+        customer_id: number;
+        plan_name: string;
+        customer_name: string;
+      }[]
+    >(
+      `SELECT m.id, m.customer_id, p.name AS plan_name, c.name AS customer_name
+       FROM memberships m
+       JOIN membership_plans p ON p.id = m.plan_id
+       JOIN customers c ON c.id = m.customer_id
+       WHERE m.id = $1`,
+      [charge.membership_id],
+    );
+    const mem = memRows[0];
+    if (!mem) throw new Error("No encontramos la membresía de esa cuota.");
+
+    if (isFiado(method) && !mem.customer_id) {
+      throw new Error("Hace falta el socio para cobrar a fiado.");
+    }
+
+    let saleId: number | null = null;
+    if (createSale && gate && cashSessionId != null) {
+      const charged = applyPaymentSurcharge(
+        payAmount,
+        0,
+        payAmount,
+        surchargePctForMethod(surcharges, method, cuotas),
+      );
+      const paidFinal = isFiado(method)
+        ? null
+        : method === "efectivo"
+          ? input.paidCash != null
+            ? Number(input.paidCash)
+            : charged.total
+          : charged.total;
+      if (method === "efectivo" && paidFinal != null && paidFinal + 0.009 < charged.total) {
+        throw new Error("Con efectivo el monto recibido no cubre el total.");
+      }
+      const change =
+        paidFinal != null && paidFinal >= charged.total ? paidFinal - charged.total : null;
+
+      const lineName = `Cuota ${mem.plan_name} · ${mem.customer_name}`;
+      saleId = await recordSaleWithinTransaction(
+        {
+          subtotal: payAmount,
+          discount_pct: charged.discount_pct,
+          total: charged.total,
+          payment_method: method,
+          installments: cuotas,
+          note: normalizeSaleNote(
+            input.note?.trim() || `Cuota membresía #${charge.membership_id} · vence ${charge.due_on}`,
+          ),
+          paid: paidFinal,
+          change_due: change,
+          user_id: input.userId ?? null,
+          cash_session_id: cashSessionId,
+          customer_id: mem.customer_id,
+          items: [
+            {
+              product_id: null,
+              variant_id: null,
+              name: lineName,
+              qty: 1,
+              unit_price: payAmount,
+              discount_pct: 0,
+              line_total: payAmount,
+              stock_qty: 0,
+            },
+          ],
+        },
+        gate,
+      );
+    }
+
+    const newPaid = Math.min(charge.amount, Number(charge.paid_amount) + payAmount);
+    let status: MembershipChargeStatus = "pending";
+    if (newPaid >= charge.amount - 0.009) status = "paid";
+    else if (newPaid > 0.009) status = "partial";
+
+    await db.execute(
+      `UPDATE membership_charges
+       SET paid_amount = $1, status = $2, sale_id = COALESCE($3, sale_id),
+           updated_at = datetime('now','localtime')
+       WHERE id = $4`,
+      [newPaid, status, saleId, input.chargeId],
+    );
+
+    return { saleId, chargeId: input.chargeId, paidTotal: newPaid, status };
+  });
+}
+
 export async function voidMembershipCharge(chargeId: number): Promise<void> {
   const db = await getDb();
   await db.execute(
@@ -503,6 +683,18 @@ export async function voidMembershipCharge(chargeId: number): Promise<void> {
      SET status = 'void', updated_at = datetime('now','localtime')
      WHERE id = $1 AND status != 'paid'`,
     [chargeId],
+  );
+}
+
+export async function listOpenMembershipCharges(
+  membershipId: number,
+): Promise<MembershipCharge[]> {
+  const db = await getDb();
+  return db.select<MembershipCharge[]>(
+    `SELECT * FROM membership_charges
+     WHERE membership_id = $1 AND status IN ('pending', 'partial')
+     ORDER BY due_on ASC, id ASC`,
+    [membershipId],
   );
 }
 
@@ -638,7 +830,44 @@ export async function evaluateGymAccess(customerId: number): Promise<GymAccessRe
   };
 }
 
-/** Búsqueda de recepción: nombre / DNI / teléfono. */
+export function gymMemberQrPayload(customerId: number): string {
+  return `${GYM_MEMBER_QR_PREFIX}${customerId}`;
+}
+
+/** Interpreta QR `wqg:123`, id numérico o texto libre. */
+export function parseGymMemberQr(raw: string): number | null {
+  const q = raw.trim();
+  if (!q) return null;
+  const pref = q.toLowerCase().startsWith(GYM_MEMBER_QR_PREFIX)
+    ? q.slice(GYM_MEMBER_QR_PREFIX.length).trim()
+    : q;
+  if (/^\d{1,12}$/.test(pref)) {
+    const id = Number(pref);
+    return Number.isFinite(id) && id > 0 ? id : null;
+  }
+  return null;
+}
+
+export async function getGymCustomerBrief(customerId: number): Promise<{
+  id: number;
+  name: string;
+  document: string | null;
+  phone: string | null;
+} | null> {
+  const db = await getDb();
+  const rows = await db.select<{
+    id: number;
+    name: string;
+    document: string | null;
+    phone: string | null;
+  }[]>(
+    `SELECT id, name, document, phone FROM customers WHERE id = $1 AND active = 1`,
+    [customerId],
+  );
+  return rows[0] ?? null;
+}
+
+/** Búsqueda de recepción: nombre / DNI / teléfono / código QR (wqg:id). */
 export async function searchGymCustomers(query: string): Promise<
   {
     id: number;
@@ -649,6 +878,13 @@ export async function searchGymCustomers(query: string): Promise<
 > {
   const q = query.trim();
   if (!q) return [];
+
+  const byId = parseGymMemberQr(q);
+  if (byId != null) {
+    const one = await getGymCustomerBrief(byId);
+    return one ? [one] : [];
+  }
+
   const db = await getDb();
   const like = `%${q}%`;
   return db.select(
@@ -658,5 +894,87 @@ export async function searchGymCustomers(query: string): Promise<
      ORDER BY name COLLATE NOCASE
      LIMIT 20`,
     [like],
+  );
+}
+
+export function gymAccessToCheckInResult(access: GymAccessResult): CheckInResult {
+  if (access.light === "verde") return "ok";
+  if (access.light === "amarillo") return "debt";
+  if (
+    access.membership?.plan_kind === "pack" &&
+    access.membership.credits_remaining != null &&
+    access.membership.credits_remaining <= 0
+  ) {
+    return "no_credit";
+  }
+  if (!access.membership || access.reason === "Sin membresía") return "no_membership";
+  if (
+    access.reason.includes("vencida") ||
+    access.reason.includes("cancelada") ||
+    access.reason.includes("pausada") ||
+    access.membership.status === "expired" ||
+    access.membership.status === "cancelled" ||
+    access.membership.status === "paused"
+  ) {
+    return access.membership.status === "cancelled" || access.reason === "Sin membresía activa"
+      ? "no_membership"
+      : "expired";
+  }
+  if (access.hasDebt || access.reason.includes("Deuda")) return "debt";
+  if (access.reason.includes("crédito")) return "no_credit";
+  return "no_membership";
+}
+
+/**
+ * Registra check-in según el semáforo (Y0 §3).
+ * Vigencia vencida siempre bloquea; deuda respeta gym_access_on_debt.
+ * En rojo igual se guarda el intento (auditoría de recepción).
+ */
+export async function recordGymCheckIn(input: {
+  customerId: number;
+  note?: string | null;
+  deviceLabel?: string | null;
+}): Promise<{
+  checkInId: number;
+  result: CheckInResult;
+  allowed: boolean;
+  access: GymAccessResult;
+}> {
+  const access = await evaluateGymAccess(input.customerId);
+  const result = gymAccessToCheckInResult(access);
+  const allowed = access.light === "verde" || access.light === "amarillo";
+
+  const autoNote = !allowed ? "No entró" : access.light === "amarillo" ? "Entró con aviso de deuda" : null;
+  const note = input.note?.trim() || autoNote;
+
+  const db = await getDb();
+  const res = await db.execute(
+    `INSERT INTO check_ins (customer_id, membership_id, result, note, device_label)
+     VALUES ($1, $2, $3, $4, $5)`,
+    [
+      input.customerId,
+      access.membership?.id ?? null,
+      result,
+      note,
+      input.deviceLabel?.trim() || null,
+    ],
+  );
+  const checkInId = Number(res.lastInsertId ?? 0);
+  return { checkInId, result, allowed, access };
+}
+
+export async function listCheckInsToday(limit = 80): Promise<CheckIn[]> {
+  const db = await getDb();
+  const today = todayYmd();
+  return db.select<CheckIn[]>(
+    `SELECT ci.*,
+            c.name AS customer_name,
+            c.document AS customer_document
+     FROM check_ins ci
+     JOIN customers c ON c.id = ci.customer_id
+     WHERE date(ci.at) = date($1)
+     ORDER BY ci.at DESC, ci.id DESC
+     LIMIT $2`,
+    [today, limit],
   );
 }
