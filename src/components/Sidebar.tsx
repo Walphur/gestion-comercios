@@ -34,6 +34,8 @@ import {
   Smartphone,
   Armchair,
   ChefHat,
+  Dumbbell,
+  IdCard,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -83,6 +85,8 @@ const NAV_GROUPS: { id: NavGroupId; label: string; routes: string[] }[] = [
       "/stock",
       "/proveedores",
       "/clientes",
+      "/planes-gym",
+      "/membresias",
       "/obras-sociales",
     ],
   },
@@ -219,6 +223,16 @@ export function useNavModel() {
     if (item.to === "/clientes" && rubroDef.id === "clinica") {
       return [{ ...item, label: "Pacientes" }];
     }
+    if (item.to === "/clientes" && rubroDef.id === "gimnasio") {
+      return [
+        { ...item, label: "Socios" },
+        { to: "/planes-gym", label: "Planes", icon: Dumbbell },
+        { to: "/membresias", label: "Membresías", icon: IdCard },
+      ];
+    }
+    if (item.to === "/pos" && rubroDef.id === "gimnasio") {
+      return [{ ...item, label: "Tienda" }];
+    }
     if (item.to === "/reportes") {
       const reports = entitlements.reportsFull ? [item] : [];
       const proComm = rubroDef.posProfessional
@@ -255,6 +269,7 @@ export function useNavModel() {
   });
 
   const clinicNav = rubroDef.id === "clinica";
+  const gymNav = rubroDef.id === "gimnasio";
   const menu = clinicNav
     ? visible.filter(
         (item) =>
@@ -272,7 +287,21 @@ export function useNavModel() {
             "/facturacion",
           ].includes(item.to),
       )
-    : visible;
+    : gymNav
+      ? visible.filter(
+          (item) =>
+            ![
+              "/stock",
+              "/proveedores",
+              "/gastos",
+              "/tesoreria",
+              "/asistente",
+              "/celulares",
+              "/mesas",
+              "/cocina",
+            ].includes(item.to),
+        )
+      : visible;
   if (clinicNav && !menu.some((item) => item.to === "/obras-sociales")) {
     const pacientes = menu.findIndex((item) => item.to === "/clientes");
     menu.splice(pacientes >= 0 ? pacientes + 1 : 1, 0, {

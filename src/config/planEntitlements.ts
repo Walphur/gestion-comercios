@@ -4,6 +4,7 @@
  */
 import type { LicenseStatus } from "../lib/license";
 import {
+  FREE_MAX_ACTIVE_MEMBERS,
   FREE_MAX_PHONE_UNITS,
   FREE_MAX_TABLES,
   FREE_MAX_WAITER_PHONES,
@@ -31,6 +32,7 @@ export type PlanEntitlementKey =
   | "tables"
   | "waiterPhones"
   | "waiterCommissions"
+  | "gymMembers"
   | "reportsFull"
   | "mobileApp"
   | "suppliers"
@@ -68,6 +70,8 @@ export interface PlanEntitlements {
   waiterPhones: boolean;
   /** Comisiones de mozos (gastronomía); Completo/Pro/trial. */
   waiterCommissions: boolean;
+  /** Socios activos sin tope (gimnasio); si false, FREE_MAX_ACTIVE_MEMBERS. */
+  gymMembers: boolean;
   /** Reportes por período, rentabilidad y Sugerencias; si false, solo «Resumen hoy» y las ventas del día. */
   reportsFull: boolean;
   /** App del celular (catálogo y ventas desde el teléfono). */
@@ -125,6 +129,7 @@ const MONTHLY_STANDARD: PlanEntitlements = {
   tables: true,
   waiterPhones: true,
   waiterCommissions: true,
+  gymMembers: true,
   ...FULL_FEATURES,
   maxDevicesDefault: 2,
   maxActiveStaff: null,
@@ -159,6 +164,7 @@ const PERMANENT: PlanEntitlements = {
   tables: false,
   waiterPhones: false,
   waiterCommissions: false,
+  gymMembers: false,
   reportsFull: false,
   mobileApp: false,
   suppliers: false,
@@ -193,6 +199,7 @@ const FREE: PlanEntitlements = {
   tables: false,
   waiterPhones: false,
   waiterCommissions: false,
+  gymMembers: false,
   ...FULL_FEATURES,
   maxDevicesDefault: 1,
   maxActiveStaff: 2,
@@ -285,6 +292,7 @@ export function entitlementBlockedMessage(key: PlanEntitlementKey): string {
     waiterPhones: `Probás con ${FREE_MAX_WAITER_PHONES} mozo; con WalQo Completo sumás todos los que quieras.`,
     waiterCommissions:
       "Las comisiones de mozos vienen con WalQo Completo. Activálas en Mesas cuando quieras.",
+    gymMembers: `En el plan gratis o Permanente podés tener hasta ${FREE_MAX_ACTIVE_MEMBERS} socios activos. Con WalQo Completo no hay tope.`,
     reportsFull:
       "Los reportes por fechas, la ganancia y las sugerencias vienen con WalQo Completo. Con tu licencia tenés el resumen de hoy desde Inicio.",
     mobileApp: "La app del celular viene con WalQo Completo.",

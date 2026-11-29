@@ -35,6 +35,8 @@ export const FREE_MAX_PHONE_UNITS = 5;
 export const FREE_MAX_TABLES = 2;
 /** Celulares de mozo vinculados de prueba en Gratis y Permanente. */
 export const FREE_MAX_WAITER_PHONES = 1;
+/** Socios con membresía activa en Gratis y Permanente (gimnasio). Completo sin tope. */
+export const FREE_MAX_ACTIVE_MEMBERS = 15;
 
 /** Estándar: productos/ventas ilimitados + facturación ARCA; sin módulos taller. */
 export const PRICE_BASIC_MONTHLY_ARS = 35_000;

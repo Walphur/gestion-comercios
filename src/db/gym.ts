@@ -1,0 +1,662 @@
+/**
+ * Gimnasios Y1 slice 1: planes, membresías, cuotas y semáforo de acceso (Y0 §3).
+ * Check-in QR / clases / reportes completos → slices siguientes.
+ */
+import { getLicenseStatus } from "../lib/license";
+import { resolvePlanEntitlements, entitlementBlockedMessage } from "../config/planEntitlements";
+import { FREE_MAX_ACTIVE_MEMBERS } from "../config/pricing";
+import { todayYmd } from "../lib/format";
+import { getDb } from "./index";
+import { getSetting, setSetting } from "./settings";
+import { withImmediateTransaction } from "./tx";
+
+export const GYM_ACCESS_ON_DEBT_SETTING = "gym_access_on_debt";
+
+export type GymAccessOnDebt = "block" | "warn" | "allow";
+export type MembershipPlanKind = "mensual" | "semanal" | "diario" | "pack";
+export type MembershipStatus = "active" | "paused" | "expired" | "cancelled";
+export type MembershipChargeStatus = "pending" | "partial" | "paid" | "void";
+export type GymAccessLight = "verde" | "amarillo" | "rojo";
+
+export interface MembershipPlan {
+  id: number;
+  name: string;
+  kind: MembershipPlanKind;
+  price: number;
+  duration_days: number | null;
+  class_credits: number | null;
+  active: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MembershipPlanInput {
+  name: string;
+  kind: MembershipPlanKind;
+  price: number;
+  duration_days?: number | null;
+  class_credits?: number | null;
+  active?: boolean;
+}
+
+export interface Membership {
+  id: number;
+  customer_id: number;
+  plan_id: number;
+  status: MembershipStatus;
+  starts_on: string;
+  ends_on: string | null;
+  credits_remaining: number | null;
+  created_at: string;
+  updated_at: string;
+  customer_name?: string;
+  customer_document?: string | null;
+  customer_phone?: string | null;
+  plan_name?: string;
+  plan_kind?: MembershipPlanKind;
+  plan_price?: number;
+}
+
+export interface MembershipCharge {
+  id: number;
+  membership_id: number;
+  due_on: string;
+  amount: number;
+  paid_amount: number;
+  status: MembershipChargeStatus;
+  sale_id: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GymAccessResult {
+  light: GymAccessLight;
+  reason: string;
+  membership: Membership | null;
+  hasDebt: boolean;
+  debtAmount: number;
+  accessOnDebt: GymAccessOnDebt;
+}
+
+const YMD = /^\d{4}-\d{2}-\d{2}$/;
+
+const DEFAULT_DURATION: Record<Exclude<MembershipPlanKind, "pack">, number> = {
+  mensual: 30,
+  semanal: 7,
+  diario: 1,
+};
+
+export function parseGymAccessOnDebt(raw: string | null | undefined): GymAccessOnDebt {
+  if (raw === "warn" || raw === "allow" || raw === "block") return raw;
+  return "block";
+}
+
+export async function getGymAccessOnDebt(): Promise<GymAccessOnDebt> {
+  return parseGymAccessOnDebt(await getSetting(GYM_ACCESS_ON_DEBT_SETTING));
+}
+
+export async function setGymAccessOnDebt(value: GymAccessOnDebt): Promise<void> {
+  await setSetting(GYM_ACCESS_ON_DEBT_SETTING, value);
+}
+
+function normalizePlanInput(input: MembershipPlanInput): {
+  name: string;
+  kind: MembershipPlanKind;
+  price: number;
+  duration_days: number | null;
+  class_credits: number | null;
+  active: number;
+} {
+  const name = input.name.trim();
+  if (!name) throw new Error("Poné un nombre al plan.");
+  const kind = input.kind;
+  if (!["mensual", "semanal", "diario", "pack"].includes(kind)) {
+    throw new Error("Tipo de plan no válido.");
+  }
+  const price = Number(input.price);
+  if (!Number.isFinite(price) || price < 0) throw new Error("El precio no es válido.");
+
+  let duration_days: number | null = null;
+  let class_credits: number | null = null;
+  if (kind === "pack") {
+    const credits = Number(input.class_credits);
+    if (!Number.isFinite(credits) || credits < 1) {
+      throw new Error("El pack necesita al menos 1 crédito de clase.");
+    }
+    class_credits = Math.floor(credits);
+    if (input.duration_days != null) {
+      const d = Number(input.duration_days);
+      if (Number.isFinite(d) && d > 0) duration_days = Math.floor(d);
+    }
+  } else {
+    const d =
+      input.duration_days != null ? Number(input.duration_days) : DEFAULT_DURATION[kind];
+    if (!Number.isFinite(d) || d < 1) throw new Error("La vigencia en días no es válida.");
+    duration_days = Math.floor(d);
+  }
+
+  return {
+    name,
+    kind,
+    price,
+    duration_days,
+    class_credits,
+    active: input.active === false ? 0 : 1,
+  };
+}
+
+export async function listMembershipPlans(opts?: {
+  activeOnly?: boolean;
+}): Promise<MembershipPlan[]> {
+  const db = await getDb();
+  if (opts?.activeOnly) {
+    return db.select<MembershipPlan[]>(
+      `SELECT * FROM membership_plans WHERE active = 1 ORDER BY name COLLATE NOCASE`,
+    );
+  }
+  return db.select<MembershipPlan[]>(
+    `SELECT * FROM membership_plans ORDER BY active DESC, name COLLATE NOCASE`,
+  );
+}
+
+export async function getMembershipPlan(id: number): Promise<MembershipPlan | null> {
+  const db = await getDb();
+  const rows = await db.select<MembershipPlan[]>(
+    "SELECT * FROM membership_plans WHERE id = $1",
+    [id],
+  );
+  return rows[0] ?? null;
+}
+
+export async function createMembershipPlan(input: MembershipPlanInput): Promise<number> {
+  const data = normalizePlanInput(input);
+  const db = await getDb();
+  const res = await db.execute(
+    `INSERT INTO membership_plans (name, kind, price, duration_days, class_credits, active)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [data.name, data.kind, data.price, data.duration_days, data.class_credits, data.active],
+  );
+  return Number(res.lastInsertId ?? 0);
+}
+
+export async function updateMembershipPlan(
+  id: number,
+  input: MembershipPlanInput,
+): Promise<void> {
+  const data = normalizePlanInput(input);
+  const db = await getDb();
+  await db.execute(
+    `UPDATE membership_plans
+     SET name = $1, kind = $2, price = $3, duration_days = $4, class_credits = $5,
+         active = $6, updated_at = datetime('now','localtime')
+     WHERE id = $7`,
+    [data.name, data.kind, data.price, data.duration_days, data.class_credits, data.active, id],
+  );
+}
+
+export async function setMembershipPlanActive(id: number, active: boolean): Promise<void> {
+  const db = await getDb();
+  await db.execute(
+    `UPDATE membership_plans SET active = $1, updated_at = datetime('now','localtime') WHERE id = $2`,
+    [active ? 1 : 0, id],
+  );
+}
+
+async function gymMembersLimited(): Promise<boolean> {
+  const status = await getLicenseStatus().catch(() => null);
+  return !resolvePlanEntitlements(status).gymMembers;
+}
+
+export async function countActiveMemberships(): Promise<number> {
+  const db = await getDb();
+  const rows = await db.select<{ n: number }[]>(
+    `SELECT COUNT(*) AS n FROM memberships WHERE status = 'active'`,
+  );
+  return Number(rows[0]?.n ?? 0);
+}
+
+export interface GymMemberQuota {
+  limited: boolean;
+  used: number;
+  max: number;
+  left: number;
+}
+
+export async function getGymMemberQuota(): Promise<GymMemberQuota> {
+  const limited = await gymMembersLimited();
+  if (!limited) {
+    return { limited, used: 0, max: FREE_MAX_ACTIVE_MEMBERS, left: Number.POSITIVE_INFINITY };
+  }
+  const used = await countActiveMemberships();
+  return {
+    limited,
+    used,
+    max: FREE_MAX_ACTIVE_MEMBERS,
+    left: Math.max(0, FREE_MAX_ACTIVE_MEMBERS - used),
+  };
+}
+
+export async function assertCanCreateActiveMembership(limited?: boolean): Promise<void> {
+  if (!(limited ?? (await gymMembersLimited()))) return;
+  if ((await countActiveMemberships()) >= FREE_MAX_ACTIVE_MEMBERS) {
+    throw new Error(entitlementBlockedMessage("gymMembers"));
+  }
+}
+
+function addDaysYmd(ymd: string, days: number): string {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  dt.setDate(dt.getDate() + days);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+}
+
+function computeEndsOn(plan: MembershipPlan, startsOn: string): string | null {
+  if (plan.kind === "pack") {
+    if (plan.duration_days && plan.duration_days > 0) {
+      return addDaysYmd(startsOn, plan.duration_days);
+    }
+    return null;
+  }
+  const days = plan.duration_days ?? DEFAULT_DURATION[plan.kind];
+  return addDaysYmd(startsOn, days);
+}
+
+/** Al consultar: si está active y ends_on < hoy → expired. */
+export async function expireStaleMemberships(asOf = todayYmd()): Promise<number> {
+  if (!YMD.test(asOf)) return 0;
+  const db = await getDb();
+  const res = await db.execute(
+    `UPDATE memberships
+     SET status = 'expired', updated_at = datetime('now','localtime')
+     WHERE status = 'active'
+       AND ends_on IS NOT NULL
+       AND ends_on < $1`,
+    [asOf],
+  );
+  return res.rowsAffected ?? 0;
+}
+
+const MEMBERSHIP_SELECT = `
+  SELECT m.*,
+         c.name AS customer_name,
+         c.document AS customer_document,
+         c.phone AS customer_phone,
+         p.name AS plan_name,
+         p.kind AS plan_kind,
+         p.price AS plan_price
+  FROM memberships m
+  JOIN customers c ON c.id = m.customer_id
+  JOIN membership_plans p ON p.id = m.plan_id
+`;
+
+export async function listMemberships(opts?: {
+  status?: MembershipStatus | "";
+  search?: string;
+  customerId?: number;
+}): Promise<Membership[]> {
+  await expireStaleMemberships();
+  const db = await getDb();
+  const status = opts?.status ?? "";
+  const search = (opts?.search ?? "").trim();
+  const customerId = opts?.customerId;
+
+  if (customerId) {
+    return db.select<Membership[]>(
+      `${MEMBERSHIP_SELECT}
+       WHERE m.customer_id = $1
+       ORDER BY m.starts_on DESC, m.id DESC`,
+      [customerId],
+    );
+  }
+
+  if (search) {
+    const q = `%${search}%`;
+    if (status) {
+      return db.select<Membership[]>(
+        `${MEMBERSHIP_SELECT}
+         WHERE m.status = $1
+           AND (c.name LIKE $2 OR c.document LIKE $2 OR c.phone LIKE $2 OR p.name LIKE $2)
+         ORDER BY m.starts_on DESC, m.id DESC
+         LIMIT 300`,
+        [status, q],
+      );
+    }
+    return db.select<Membership[]>(
+      `${MEMBERSHIP_SELECT}
+       WHERE (c.name LIKE $1 OR c.document LIKE $1 OR c.phone LIKE $1 OR p.name LIKE $1)
+       ORDER BY m.starts_on DESC, m.id DESC
+       LIMIT 300`,
+      [q],
+    );
+  }
+
+  if (status) {
+    return db.select<Membership[]>(
+      `${MEMBERSHIP_SELECT}
+       WHERE m.status = $1
+       ORDER BY m.starts_on DESC, m.id DESC
+       LIMIT 300`,
+      [status],
+    );
+  }
+
+  return db.select<Membership[]>(
+    `${MEMBERSHIP_SELECT}
+     ORDER BY CASE m.status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 ELSE 2 END,
+              m.starts_on DESC, m.id DESC
+     LIMIT 300`,
+  );
+}
+
+export async function getMembership(id: number): Promise<Membership | null> {
+  await expireStaleMemberships();
+  const db = await getDb();
+  const rows = await db.select<Membership[]>(
+    `${MEMBERSHIP_SELECT} WHERE m.id = $1`,
+    [id],
+  );
+  return rows[0] ?? null;
+}
+
+export async function getActiveMembershipForCustomer(
+  customerId: number,
+): Promise<Membership | null> {
+  await expireStaleMemberships();
+  const db = await getDb();
+  const rows = await db.select<Membership[]>(
+    `${MEMBERSHIP_SELECT}
+     WHERE m.customer_id = $1 AND m.status = 'active'
+     ORDER BY m.starts_on DESC, m.id DESC
+     LIMIT 1`,
+    [customerId],
+  );
+  return rows[0] ?? null;
+}
+
+export async function createMembership(input: {
+  customerId: number;
+  planId: number;
+  startsOn?: string;
+  createCharge?: boolean;
+}): Promise<number> {
+  const startsOn = (input.startsOn ?? todayYmd()).trim();
+  if (!YMD.test(startsOn)) throw new Error("La fecha de inicio no es válida.");
+
+  const plan = await getMembershipPlan(input.planId);
+  if (!plan || !plan.active) throw new Error("Elegí un plan activo.");
+
+  const limited = await gymMembersLimited();
+  await assertCanCreateActiveMembership(limited);
+
+  const endsOn = computeEndsOn(plan, startsOn);
+  const credits =
+    plan.kind === "pack" ? (plan.class_credits ?? 0) : null;
+
+  return withImmediateTransaction(async () => {
+    await assertCanCreateActiveMembership(limited);
+    const db = await getDb();
+    const customers = await db.select<{ id: number; active: number }[]>(
+      "SELECT id, active FROM customers WHERE id = $1",
+      [input.customerId],
+    );
+    if (!customers[0] || !customers[0].active) {
+      throw new Error("No encontramos ese socio.");
+    }
+
+    const res = await db.execute(
+      `INSERT INTO memberships
+         (customer_id, plan_id, status, starts_on, ends_on, credits_remaining)
+       VALUES ($1, $2, 'active', $3, $4, $5)`,
+      [input.customerId, plan.id, startsOn, endsOn, credits],
+    );
+    const membershipId = Number(res.lastInsertId ?? 0);
+    if (!membershipId) throw new Error("No se pudo crear la membresía.");
+
+    if (input.createCharge !== false && plan.price > 0) {
+      await db.execute(
+        `INSERT INTO membership_charges (membership_id, due_on, amount, paid_amount, status)
+         VALUES ($1, $2, $3, 0, 'pending')`,
+        [membershipId, startsOn, plan.price],
+      );
+    }
+    return membershipId;
+  });
+}
+
+export async function cancelMembership(id: number): Promise<void> {
+  const db = await getDb();
+  await db.execute(
+    `UPDATE memberships
+     SET status = 'cancelled', updated_at = datetime('now','localtime')
+     WHERE id = $1 AND status IN ('active', 'paused')`,
+    [id],
+  );
+}
+
+export async function listMembershipCharges(
+  membershipId: number,
+): Promise<MembershipCharge[]> {
+  const db = await getDb();
+  return db.select<MembershipCharge[]>(
+    `SELECT * FROM membership_charges
+     WHERE membership_id = $1
+     ORDER BY due_on DESC, id DESC`,
+    [membershipId],
+  );
+}
+
+/** Deuda de membresía: cuotas vencidas no void con saldo > 0 (Y0 §3.3). */
+export async function getMembershipDebt(
+  membershipId: number,
+  asOf = todayYmd(),
+): Promise<{ hasDebt: boolean; amount: number }> {
+  if (!YMD.test(asOf)) return { hasDebt: false, amount: 0 };
+  const db = await getDb();
+  const rows = await db.select<{ amount: number }[]>(
+    `SELECT COALESCE(SUM(amount - paid_amount), 0) AS amount
+     FROM membership_charges
+     WHERE membership_id = $1
+       AND status IN ('pending', 'partial')
+       AND due_on < $2
+       AND (amount - paid_amount) > 0.009`,
+    [membershipId, asOf],
+  );
+  const amount = Number(rows[0]?.amount ?? 0);
+  return { hasDebt: amount > 0.009, amount };
+}
+
+export async function markMembershipChargePaid(
+  chargeId: number,
+  paidAmount?: number,
+  saleId?: number | null,
+): Promise<void> {
+  const db = await getDb();
+  const rows = await db.select<MembershipCharge[]>(
+    "SELECT * FROM membership_charges WHERE id = $1",
+    [chargeId],
+  );
+  const charge = rows[0];
+  if (!charge) throw new Error("No encontramos esa cuota.");
+  if (charge.status === "void") throw new Error("Esa cuota está anulada.");
+
+  const paid = paidAmount != null ? Number(paidAmount) : charge.amount;
+  if (!Number.isFinite(paid) || paid < 0) throw new Error("El importe pagado no es válido.");
+
+  let status: MembershipChargeStatus = "pending";
+  if (paid >= charge.amount - 0.009) status = "paid";
+  else if (paid > 0.009) status = "partial";
+
+  await db.execute(
+    `UPDATE membership_charges
+     SET paid_amount = $1, status = $2, sale_id = COALESCE($3, sale_id),
+         updated_at = datetime('now','localtime')
+     WHERE id = $4`,
+    [Math.min(paid, charge.amount), status, saleId ?? null, chargeId],
+  );
+}
+
+export async function voidMembershipCharge(chargeId: number): Promise<void> {
+  const db = await getDb();
+  await db.execute(
+    `UPDATE membership_charges
+     SET status = 'void', updated_at = datetime('now','localtime')
+     WHERE id = $1 AND status != 'paid'`,
+    [chargeId],
+  );
+}
+
+export async function listMembershipsExpiringSoon(days = 7): Promise<Membership[]> {
+  await expireStaleMemberships();
+  const today = todayYmd();
+  const until = addDaysYmd(today, days);
+  const db = await getDb();
+  return db.select<Membership[]>(
+    `${MEMBERSHIP_SELECT}
+     WHERE m.status = 'active'
+       AND m.ends_on IS NOT NULL
+       AND m.ends_on >= $1
+       AND m.ends_on <= $2
+     ORDER BY m.ends_on ASC
+     LIMIT 50`,
+    [today, until],
+  );
+}
+
+/**
+ * Semáforo de recepción (Y0 §3).
+ * Verde / amarillo / rojo según membresía, vigencia, deuda y gym_access_on_debt.
+ */
+export async function evaluateGymAccess(customerId: number): Promise<GymAccessResult> {
+  await expireStaleMemberships();
+  const accessOnDebt = await getGymAccessOnDebt();
+  const membership = await getActiveMembershipForCustomer(customerId);
+
+  if (!membership) {
+    const db = await getDb();
+    const any = await db.select<Membership[]>(
+      `${MEMBERSHIP_SELECT}
+       WHERE m.customer_id = $1
+       ORDER BY m.id DESC LIMIT 1`,
+      [customerId],
+    );
+    const last = any[0] ?? null;
+    if (!last) {
+      return {
+        light: "rojo",
+        reason: "Sin membresía",
+        membership: null,
+        hasDebt: false,
+        debtAmount: 0,
+        accessOnDebt,
+      };
+    }
+    const label =
+      last.status === "expired"
+        ? "Membresía vencida"
+        : last.status === "cancelled"
+          ? "Membresía cancelada"
+          : last.status === "paused"
+            ? "Membresía pausada"
+            : "Sin membresía activa";
+    return {
+      light: "rojo",
+      reason: label,
+      membership: last,
+      hasDebt: false,
+      debtAmount: 0,
+      accessOnDebt,
+    };
+  }
+
+  const today = todayYmd();
+  if (membership.ends_on && membership.ends_on < today) {
+    return {
+      light: "rojo",
+      reason: "Membresía vencida",
+      membership,
+      hasDebt: false,
+      debtAmount: 0,
+      accessOnDebt,
+    };
+  }
+
+  if (
+    membership.plan_kind === "pack" &&
+    membership.credits_remaining != null &&
+    membership.credits_remaining <= 0
+  ) {
+    return {
+      light: "rojo",
+      reason: "Sin créditos de clase",
+      membership,
+      hasDebt: false,
+      debtAmount: 0,
+      accessOnDebt,
+    };
+  }
+
+  const debt = await getMembershipDebt(membership.id, today);
+  if (debt.hasDebt) {
+    if (accessOnDebt === "block") {
+      return {
+        light: "rojo",
+        reason: "Deuda de cuota",
+        membership,
+        hasDebt: true,
+        debtAmount: debt.amount,
+        accessOnDebt,
+      };
+    }
+    if (accessOnDebt === "warn") {
+      return {
+        light: "amarillo",
+        reason: "Activo con deuda",
+        membership,
+        hasDebt: true,
+        debtAmount: debt.amount,
+        accessOnDebt,
+      };
+    }
+    return {
+      light: "verde",
+      reason: "Puede entrar (deuda anotada)",
+      membership,
+      hasDebt: true,
+      debtAmount: debt.amount,
+      accessOnDebt,
+    };
+  }
+
+  return {
+    light: "verde",
+    reason: "Puede entrar",
+    membership,
+    hasDebt: false,
+    debtAmount: 0,
+    accessOnDebt,
+  };
+}
+
+/** Búsqueda de recepción: nombre / DNI / teléfono. */
+export async function searchGymCustomers(query: string): Promise<
+  {
+    id: number;
+    name: string;
+    document: string | null;
+    phone: string | null;
+  }[]
+> {
+  const q = query.trim();
+  if (!q) return [];
+  const db = await getDb();
+  const like = `%${q}%`;
+  return db.select(
+    `SELECT id, name, document, phone FROM customers
+     WHERE active = 1
+       AND (name LIKE $1 OR document LIKE $1 OR phone LIKE $1)
+     ORDER BY name COLLATE NOCASE
+     LIMIT 20`,
+    [like],
+  );
+}

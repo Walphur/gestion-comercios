@@ -117,6 +117,7 @@ const RUBRO_MODULES: Record<string, ProModuleKey[]> = {
   taller: ["quotes", "appointments", "delivery_notes", "service_orders"],
   estetica: ["appointments", "service_orders"],
   clinica: ["appointments", "quotes", "service_orders"],
+  gimnasio: [],
 };
 
 export function modulesForRubro(rubroId: string): ProModulesState {

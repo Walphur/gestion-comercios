@@ -42,6 +42,8 @@ import WaiterCommissions from "./pages/WaiterCommissions";
 import PhoneStore from "./pages/PhoneStore";
 import Tables from "./pages/Tables";
 import Kitchen from "./pages/Kitchen";
+import GymPlans from "./pages/GymPlans";
+import GymMemberships from "./pages/GymMemberships";
 import Help from "./pages/Help";
 import PlanUpsellNotice from "./components/PlanUpsellNotice";
 import { PageContent, PageHeader } from "./components/ui";
@@ -116,6 +118,12 @@ function KitchenGated({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+function GymGated({ children }: { children: ReactNode }) {
+  const { rubroDef } = useAppConfig();
+  if (rubroDef.id !== "gimnasio") return <Navigate to="/" replace />;
+  return <>{children}</>;
+}
+
 function ProGated({ module, children }: { module: ProModuleKey; children: ReactNode }) {
   const { isProModuleActive } = useAppConfig();
   return isProModuleActive(module) ? <>{children}</> : <Navigate to="/" replace />;
@@ -180,6 +188,8 @@ function Shell() {
             }
           />
           <Route path="clientes" element={<Gated feature="customers"><Customers /></Gated>} />
+          <Route path="planes-gym" element={<GymGated><GymPlans /></GymGated>} />
+          <Route path="membresias" element={<GymGated><GymMemberships /></GymGated>} />
           <Route path="obras-sociales" element={<Gated feature="customers"><InsuranceDirectory /></Gated>} />
           <Route
             path="reportes"

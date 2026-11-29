@@ -6,7 +6,7 @@ import {
   currentSurfaceModality,
   isWebOnlyRubro,
   WALQO_WEB_URL,
-  WEB_ONLY_RUBRO_MESSAGE,
+  webOnlyRubroMessage,
 } from "../config/modality";
 import { useAppConfig } from "../context/AppConfig";
 import { useLicense } from "../context/LicenseContext";
@@ -114,7 +114,7 @@ export default function AdminRubroPanel({ onFlash }: Props) {
 
   function selectRubro(id: Rubro) {
     if (isWebOnlyRubro(id) && currentSurfaceModality() !== "web") {
-      onFlash(WEB_ONLY_RUBRO_MESSAGE);
+      onFlash(webOnlyRubroMessage(id));
       if (typeof window !== "undefined") window.open(WALQO_WEB_URL, "_blank", "noopener,noreferrer");
       return;
     }

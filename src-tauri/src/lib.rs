@@ -607,6 +607,12 @@ pub fn run() {
             sql: include_str!("../migrations/0082_arca_fiscal_catalog.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 83,
+            description: "gimnasio_memberships",
+            sql: include_str!("../migrations/0083_gimnasio_memberships.sql"),
+            kind: MigrationKind::Up,
+        },
     ];
 
     tauri::Builder::default()

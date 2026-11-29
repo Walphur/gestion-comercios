@@ -13,7 +13,8 @@ export type Rubro =
   | "electronica"
   | "taller"
   | "estetica"
-  | "clinica";
+  | "clinica"
+  | "gimnasio";
 
 export interface Category {
   id: number;

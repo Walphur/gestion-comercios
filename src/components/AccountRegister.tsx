@@ -12,7 +12,7 @@ import {
   SIGNUP_MODALITY_SETTING,
   signupModalityForRubro,
   WALQO_WEB_URL,
-  WEB_ONLY_RUBRO_MESSAGE,
+  webOnlyRubroMessage,
   type WalqoModality,
 } from "../config/modality";
 import { APP_NAME } from "../config/product";
@@ -195,7 +195,7 @@ export default function AccountRegister({ onDone, onBack, signupModality }: Prop
   async function handleRegister() {
     if (!rubro) return;
     if (isWebOnlyRubro(rubro) && surface !== "web") {
-      setError(WEB_ONLY_RUBRO_MESSAGE);
+      setError(webOnlyRubroMessage(rubro));
       return;
     }
     setError("");
@@ -398,11 +398,11 @@ export default function AccountRegister({ onDone, onBack, signupModality }: Prop
                           type="button"
                           role="radio"
                           aria-checked={on}
-                          title={webOnlyBlocked ? WEB_ONLY_RUBRO_MESSAGE : r.description}
+                          title={webOnlyBlocked ? webOnlyRubroMessage(r.id) : r.description}
                           className={`walqo-auth__rubro${on ? " walqo-auth__rubro--on" : ""}${webOnlyBlocked ? " opacity-70" : ""}`}
                           onClick={() => {
                             if (webOnlyBlocked) {
-                              setError(WEB_ONLY_RUBRO_MESSAGE);
+                              setError(webOnlyRubroMessage(r.id));
                               setRubro(r.id);
                               setGastroSubtype(null);
                               return;
@@ -448,7 +448,7 @@ export default function AccountRegister({ onDone, onBack, signupModality }: Prop
                   ) : null}
                   {isWebOnlyRubro(rubro) && surface !== "web" ? (
                     <div className="mt-3 space-y-2 rounded-xl border border-brand-400/40 bg-brand-500/10 p-3 text-sm text-ink">
-                      <p>{WEB_ONLY_RUBRO_MESSAGE}</p>
+                      <p>{webOnlyRubroMessage(rubro)}</p>
                       <a
                         className="inline-flex font-semibold text-brand-700 underline dark:text-brand-300"
                         href={WALQO_WEB_URL}

@@ -8,7 +8,7 @@ import {
   currentSurfaceModality,
   isWebOnlyRubro,
   WALQO_WEB_URL,
-  WEB_ONLY_RUBRO_MESSAGE,
+  webOnlyRubroMessage,
 } from "../config/modality";
 import { getSetting, setSetting } from "../db/settings";
 import type { Rubro } from "../types";
@@ -57,7 +57,7 @@ export default function BusinessOnboarding({ onFinished }: Props) {
       return;
     }
     if (isWebOnlyRubro(rubro) && currentSurfaceModality() !== "web") {
-      setError(WEB_ONLY_RUBRO_MESSAGE);
+      setError(webOnlyRubroMessage(rubro));
       return;
     }
     if (rubro === "gastronomia" && !gastroSubtype) {
@@ -162,7 +162,7 @@ export default function BusinessOnboarding({ onFinished }: Props) {
             ) : null}
             {isWebOnlyRubro(rubro) && currentSurfaceModality() !== "web" ? (
               <p className="mt-2 text-xs text-brand-700 dark:text-brand-300">
-                {WEB_ONLY_RUBRO_MESSAGE}{" "}
+                {webOnlyRubroMessage(rubro)}{" "}
                 <a className="font-semibold underline" href={WALQO_WEB_URL} target="_blank" rel="noopener noreferrer">
                   Abrir WalQo Web
                 </a>

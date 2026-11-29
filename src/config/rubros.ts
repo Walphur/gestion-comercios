@@ -47,7 +47,7 @@ const ALL_FEATURES: FeatureFlags = {
 
 /** Rubros con tienda web (o carta en gastronomía) en walqo.pro/NombreDelLocal. */
 export function rubroHasWebStore(rubro: Rubro | string): boolean {
-  return !["taller", "estetica", "clinica"].includes(rubro);
+  return !["taller", "estetica", "clinica", "gimnasio"].includes(rubro);
 }
 
 export function rubroSupportsBulkWeight(rubro: RubroDefinition): boolean {
@@ -402,6 +402,38 @@ export const RUBROS: Record<Rubro, RubroDefinition> = {
     units: ["práctica", "unidad", "sesión"],
     planHint: "pro",
     group: "servicios",
+  },
+  gimnasio: {
+    id: "gimnasio",
+    label: "Gimnasio",
+    description:
+      "Gimnasio o box en WalQo Web: socios, planes, membresías y recepción con semáforo de acceso. Solo en walqo.pro/web.",
+    icon: "Dumbbell",
+    features: {
+      pos: true,
+      products: true,
+      stock: true,
+      customers: true,
+      reports: true,
+      invoicing: true,
+    },
+    fields: {
+      barcode: true,
+      sku: false,
+      category: true,
+      variants: false,
+      unitMeasure: true,
+      expiry: false,
+      batches: false,
+      scalePlu: false,
+    },
+    variantAttributes: [],
+    units: ["unidad", "pack"],
+    planHint: "basico",
+    group: "servicios",
+    productNamePlaceholder: "Ej: Proteína, Toalla, Bebida",
+    productFormHint: "La tienda del gym es opcional: bebidas, merch o suplementos. Lo central son socios y membresías.",
+    suggestedCategories: ["Bebidas", "Suplementos", "Merch", "Accesorios"],
   },
 };
 

@@ -39,6 +39,30 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.51",
+    date: "2026-11-28",
+    items: [
+      {
+        kind: "nuevo",
+        text: "Rubro Gimnasio en WalQo Web: socios, planes y membresías con semáforo de acceso en recepción.",
+        to: "/",
+        when: (ctx) => ctx.rubroId === "gimnasio",
+      },
+      {
+        kind: "nuevo",
+        text: "En el gym podés marcar si la deuda de cuota bloquea la entrada, avisa o no afecta.",
+        to: "/admin",
+        when: (ctx) => ctx.rubroId === "gimnasio",
+      },
+      {
+        kind: "nuevo",
+        text: "En plan gratis, hasta 15 socios activos; con Completo no hay tope.",
+        to: "/membresias",
+        when: (ctx) => ctx.rubroId === "gimnasio",
+      },
+    ],
+  },
+  {
     version: "1.3.50",
     date: "2026-11-28",
     items: [

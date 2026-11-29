@@ -142,6 +142,7 @@ const EXAMPLES: Partial<Record<string, string>> = {
   taller: "Alineación y balanceo",
   estetica: "Corte y barba, 40 min",
   clinica: "Consulta general, 30 min",
+  gimnasio: "Proteína whey 1 kg",
 };
 
 const RESALE_EXAMPLES: Partial<Record<string, string>> = {

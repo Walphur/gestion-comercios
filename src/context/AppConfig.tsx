@@ -183,11 +183,11 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
   }, [load]);
 
   const setRubro = useCallback(async (r: Rubro) => {
-    const { currentSurfaceModality, isWebOnlyRubro, WEB_ONLY_RUBRO_MESSAGE } = await import(
+    const { currentSurfaceModality, isWebOnlyRubro, webOnlyRubroMessage } = await import(
       "../config/modality"
     );
     if (isWebOnlyRubro(r) && currentSurfaceModality() !== "web") {
-      throw new Error(WEB_ONLY_RUBRO_MESSAGE);
+      throw new Error(webOnlyRubroMessage(r));
     }
     const prevRaw = await getSetting("rubro");
     const prev = (prevRaw as Rubro) in RUBROS ? (prevRaw as Rubro) : "general";

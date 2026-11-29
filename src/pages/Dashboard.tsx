@@ -55,6 +55,7 @@ import { useRescheduleAlerts } from "../hooks/useRescheduleAlerts";
 import FirstStepsCard from "../components/FirstStepsCard";
 import HomeNotices from "../components/HomeNotices";
 import ClinicFrontDesk from "../components/ClinicFrontDesk";
+import GymFrontDesk from "../components/GymFrontDesk";
 import DailySummaryModal from "../components/reports/DailySummaryModal";
 import { getSetting } from "../db/settings";
 import { usePlanEntitlements } from "../hooks/usePlanEntitlements";
@@ -95,6 +96,8 @@ export default function Dashboard() {
     rubroUsesWorkshopFlow(rubroDef.id) &&
     (isProModuleActive("service_orders") || isProModuleActive("appointments"));
   const clinic = rubroDef.id === "clinica";
+  const gym = rubroDef.id === "gimnasio";
+  const receptionHome = clinic || gym;
   const { count: rescheduleCount } = useRescheduleAlerts(isProModuleActive("appointments"));
 
   useEffect(() => {
@@ -143,9 +146,15 @@ export default function Dashboard() {
     <div className="min-h-full">
       <PageHeader
         title={`Buenos días, ${businessName}`}
-        subtitle={clinic ? "Mostrador del consultorio" : "Resumen del local para arrancar el día"}
+        subtitle={
+          clinic
+            ? "Mostrador del consultorio"
+            : gym
+              ? "Recepción del gimnasio"
+              : "Resumen del local para arrancar el día"
+        }
         filters={
-          !clinic ? (
+          !receptionHome ? (
             <StatusBar
               cashOpen={cashOpenId != null}
               salesCount={salesToday.todayCount}
@@ -159,7 +168,7 @@ export default function Dashboard() {
 
       <PageContent className="space-y-6 md:space-y-7">
         <FirstStepsCard />
-        {!clinic && <HomeNotices hasSales={recentSales.length > 0} />}
+        {!receptionHome && <HomeNotices hasSales={recentSales.length > 0} />}
         {isProModuleActive("appointments") && rescheduleCount > 0 && (
           <div className="rounded-2xl border border-[var(--color-warning)]/40 bg-[var(--color-warning-bg)] px-4 py-3 shadow-[var(--shadow-sm)]">
             <Link to="/turnos" className="flex items-center gap-3 text-sm font-medium text-ink">
@@ -173,7 +182,7 @@ export default function Dashboard() {
             </Link>
           </div>
         )}
-        {!clinic && (
+        {!receptionHome && (
         <>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-5">
           <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:col-span-2">
@@ -407,7 +416,7 @@ export default function Dashboard() {
         </>
         )}
 
-        {showWorkshop && workshop && !clinic && (
+        {showWorkshop && workshop && !receptionHome && (
           <SectionCard title="Taller hoy">
             <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
               <WorkshopStat label="En reparación" value={workshop.ordersInProgress} to="/ordenes" />
@@ -421,6 +430,8 @@ export default function Dashboard() {
 
         {clinic ? (
           <ClinicFrontDesk />
+        ) : gym ? (
+          <GymFrontDesk />
         ) : (
         <section aria-label="Accesos rápidos">
           <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Accesos rápidos</p>
@@ -467,10 +478,10 @@ export default function Dashboard() {
         </section>
         )}
 
-        {!clinic && <DashboardSnake />}
+        {!receptionHome && <DashboardSnake />}
       </PageContent>
 
-      {showDailySummary && !clinic && (
+      {showDailySummary && !receptionHome && (
         <DailySummaryModal
           open={dailyOpen}
           onClose={() => setDailyOpen(false)}

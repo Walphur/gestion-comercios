@@ -415,6 +415,17 @@ export const DEMO_CATALOGS: Record<string, DemoCatalog> = {
     noun: "servicios",
     items: ESTETICA,
   },
+  gimnasio: {
+    title: "Tienda del gym de ejemplo (bebidas y suplementos)",
+    description: "Productos opcionales de la tienda. Lo central son socios y membresías.",
+    noun: "productos",
+    items: [
+      { name: "Agua 500 ml", category: "Bebidas", price: 800, cost: 350, stock: 48, min_stock: 12 },
+      { name: "Gatorade 500 ml", category: "Bebidas", price: 2200, cost: 1100, stock: 24, min_stock: 6 },
+      { name: "Proteína whey 1 kg", category: "Suplementos", price: 28000, cost: 18000, stock: 8, min_stock: 2 },
+      { name: "Toalla gym", category: "Merch", price: 6500, cost: 2800, stock: 15, min_stock: 3 },
+    ],
+  },
 };
 
 export function demoCatalogFor(rubro: string | null | undefined): DemoCatalog {

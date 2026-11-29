@@ -1,7 +1,7 @@
 /**
  * Modalidades de uso de WalQo (diseño cerrado 2026-11-17).
  * Etapa 4: la elección del alta se fija en licenses.modality al verificar (source=signup).
- * Gastronomía: solo Web (varios dispositivos: mozos, cajas, cocina).
+ * Gastronomía y gimnasio: solo Web (varios dispositivos en la misma base).
  */
 
 export type WalqoModality = "desktop" | "web";
@@ -10,7 +10,7 @@ export type WalqoModality = "desktop" | "web";
 export const SIGNUP_MODALITY_SETTING = "signup_modality";
 
 /** Rubros que no operan en Escritorio: van a walqo.pro/web. */
-export const WEB_ONLY_RUBROS = ["gastronomia"] as const;
+export const WEB_ONLY_RUBROS = ["gastronomia", "gimnasio"] as const;
 
 export type WebOnlyRubro = (typeof WEB_ONLY_RUBROS)[number];
 
@@ -18,8 +18,23 @@ export function isWebOnlyRubro(rubro: string | null | undefined): boolean {
   return !!rubro && (WEB_ONLY_RUBROS as readonly string[]).includes(rubro);
 }
 
-export const WEB_ONLY_RUBRO_MESSAGE =
-  "Gastronomía funciona en WalQo Web (varios dispositivos: cajas, mozos y cocina). Abrí walqo.pro/web.";
+const WEB_ONLY_MESSAGES: Record<WebOnlyRubro, string> = {
+  gastronomia:
+    "Gastronomía funciona en WalQo Web (varios dispositivos: cajas, mozos y cocina). Abrí walqo.pro/web.",
+  gimnasio:
+    "Gimnasios funciona en WalQo Web (recepción en tablet y celular en la misma base). Abrí walqo.pro/web.",
+};
+
+/** Mensaje al intentar usar un rubro solo-Web en Escritorio. */
+export function webOnlyRubroMessage(rubro?: string | null): string {
+  if (rubro && rubro in WEB_ONLY_MESSAGES) {
+    return WEB_ONLY_MESSAGES[rubro as WebOnlyRubro];
+  }
+  return "Este rubro funciona en WalQo Web. Abrí walqo.pro/web.";
+}
+
+/** @deprecated Preferí webOnlyRubroMessage(rubro). */
+export const WEB_ONLY_RUBRO_MESSAGE = WEB_ONLY_MESSAGES.gastronomia;
 
 export const MODALITY_LABEL: Record<WalqoModality, string> = {
   desktop: "Escritorio",
@@ -35,7 +50,7 @@ export function parseModality(value: string | null | undefined): WalqoModality |
   return null;
 }
 
-/** Modalidad efectiva del alta: gastronomía siempre Web. */
+/** Modalidad efectiva del alta: rubros solo-Web siempre Web. */
 export function signupModalityForRubro(
   rubro: string | null | undefined,
   chosen: WalqoModality,

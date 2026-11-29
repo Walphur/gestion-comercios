@@ -38,6 +38,7 @@ import AdminCashPanel from "../components/admin/AdminCashPanel";
 import AdminPhoneStorePanel from "../components/admin/AdminPhoneStorePanel";
 import AdminTablesPanel from "../components/admin/AdminTablesPanel";
 import AdminGastroOpsPanel from "../components/admin/AdminGastroOpsPanel";
+import AdminGymPanel from "../components/admin/AdminGymPanel";
 import AdminArcaPanel from "../components/admin/AdminArcaPanel";
 import AdminMercadoPagoCard from "../components/admin/AdminMercadoPagoCard";
 import AdminPaywayCard from "../components/admin/AdminPaywayCard";
@@ -234,7 +235,8 @@ export default function Admin() {
   const showInvoicingHub = cfg.features.invoicing;
   const showClinicApps = cfg.rubro === "clinica";
   const showPhoneStorePanel = !["estetica", "clinica"].includes(cfg.rubro);
-  const showTablesPanel = cfg.features.pos && !["estetica", "clinica", "taller"].includes(cfg.rubro);
+  const showTablesPanel =
+    cfg.features.pos && !["estetica", "clinica", "taller", "gimnasio"].includes(cfg.rubro);
 
   if (!unlocked) {
     return (
@@ -345,6 +347,11 @@ export default function Admin() {
               ) : showTablesPanel ? (
                 <Card variant="elevated" className="mt-6">
                   <AdminTablesPanel onFlash={flash} />
+                </Card>
+              ) : null}
+              {cfg.rubro === "gimnasio" ? (
+                <Card variant="elevated" className="mt-6">
+                  <AdminGymPanel onFlash={flash} />
                 </Card>
               ) : null}
               {showPhoneStorePanel ? (
