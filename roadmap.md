@@ -70,4 +70,6 @@
 - [x] (media) Gastro Semana 4: landing comercial gastronomía en walqo.pro (mesas/QR/mozo/KDS/cobro parcial/Web)
 - [x] (media) Landing gastronomía v2: push comercial vs fu.do (hero + copy + visuals walqo.pro)
 - [x] (media) Carta web / QR mesa v2 vs fu.do: lista con fotos, carrito a cocina, demo-restaurante + shots demo-carta-v2
+- [x] (alta) Gimnasios Y0: diseño cerrado (deuda/acceso, planes, menú, Web-only, precio/topes) — docs/strategy/GYM_Y0_DESIGN.md
+- [ ] (alta) Gimnasios Y1: MVP (rubro, socios, planes/membresías, cuotas, check-in, clases, reportes) — esperar OK Juan
 <!-- walplan:tasks:end -->
