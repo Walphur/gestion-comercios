@@ -72,6 +72,18 @@ export const CHANGELOG: ReleaseNote[] = [
         to: "/",
         when: (ctx) => ctx.rubroId === "gimnasio",
       },
+      {
+        kind: "nuevo",
+        text: "Clases con cupo y reservas: anotás socios, cancelás y marcás asistencia (el pack descuenta al asistir).",
+        to: "/clases-gym",
+        when: (ctx) => ctx.rubroId === "gimnasio",
+      },
+      {
+        kind: "nuevo",
+        text: "Profesores del gym para asignar a cada clase, y ocupación del día en la recepción.",
+        to: "/profesores-gym",
+        when: (ctx) => ctx.rubroId === "gimnasio",
+      },
     ],
   },
   {

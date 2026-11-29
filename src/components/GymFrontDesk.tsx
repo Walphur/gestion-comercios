@@ -4,12 +4,13 @@ import { QrCode, Search, UserRound } from "lucide-react";
 import { Button, Input } from "./ui";
 import GymMemberQr from "./GymMemberQr";
 import GymPayChargeModal from "./GymPayChargeModal";
-import { formatMoney, todayYmd } from "../lib/format";
+import { formatMoney, formatTime, todayYmd } from "../lib/format";
 import { useAppConfig } from "../context/AppConfig";
 import { showFlash, showUserError } from "../lib/notice";
 import {
   evaluateGymAccess,
   listCheckInsToday,
+  listClassOccupancyToday,
   listMembershipsExpiringSoon,
   listOpenMembershipCharges,
   parseGymMemberQr,
@@ -17,6 +18,7 @@ import {
   searchGymCustomers,
   type CheckIn,
   type CheckInResult,
+  type ClassSessionOccupancy,
   type GymAccessLight,
   type GymAccessResult,
   type Membership,
@@ -71,6 +73,7 @@ export default function GymFrontDesk() {
   const [access, setAccess] = useState<GymAccessResult | null>(null);
   const [expiring, setExpiring] = useState<Membership[]>([]);
   const [checkIns, setCheckIns] = useState<CheckIn[]>([]);
+  const [occupancy, setOccupancy] = useState<ClassSessionOccupancy[]>([]);
   const [busy, setBusy] = useState(false);
   const [checkInBusy, setCheckInBusy] = useState(false);
   const [error, setError] = useState("");
@@ -85,6 +88,9 @@ export default function GymFrontDesk() {
     listCheckInsToday(40)
       .then(setCheckIns)
       .catch(() => setCheckIns([]));
+    listClassOccupancyToday()
+      .then(setOccupancy)
+      .catch(() => setOccupancy([]));
   }, []);
 
   useEffect(() => {
@@ -405,6 +411,52 @@ export default function GymFrontDesk() {
                   </Link>
                 </li>
               ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="min-w-0 lg:col-span-2">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h2 className="font-display text-base font-semibold text-ink">Clases de hoy</h2>
+            <Link to="/clases-gym" className="text-sm font-medium text-brand-700 hover:underline">
+              Ver clases
+            </Link>
+          </div>
+          {occupancy.length === 0 ? (
+            <p className="text-sm text-ink-muted">No hay sesiones agendadas para hoy.</p>
+          ) : (
+            <ul className="grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {occupancy.map((s) => {
+                const full = s.booked >= s.capacity;
+                const almost = !full && s.booked / s.capacity >= 0.8;
+                return (
+                  <li
+                    key={s.session_id}
+                    className="min-w-0 rounded-2xl border border-[var(--color-panel-border)] bg-[var(--color-panel)] px-4 py-3"
+                  >
+                    <div className="flex min-w-0 items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-ink">{s.title}</p>
+                        <p className="truncate text-sm text-ink-muted tabular-nums">
+                          {formatTime(s.starts_at)}–{formatTime(s.ends_at)}
+                          {s.professional_name ? ` · ${s.professional_name}` : ""}
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-lg px-2 py-0.5 text-xs font-semibold tabular-nums ${
+                          full
+                            ? "bg-[var(--color-danger-bg)] text-[var(--color-danger)]"
+                            : almost
+                              ? "bg-[var(--color-warning-bg)] text-[var(--color-warning)]"
+                              : "bg-[var(--color-success-bg)] text-[var(--color-success)]"
+                        }`}
+                      >
+                        {s.booked}/{s.capacity}
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>

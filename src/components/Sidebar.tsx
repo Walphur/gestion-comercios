@@ -36,6 +36,8 @@ import {
   ChefHat,
   Dumbbell,
   IdCard,
+  CalendarDays,
+  UserRound,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -87,6 +89,8 @@ const NAV_GROUPS: { id: NavGroupId; label: string; routes: string[] }[] = [
       "/clientes",
       "/planes-gym",
       "/membresias",
+      "/clases-gym",
+      "/profesores-gym",
       "/obras-sociales",
     ],
   },
@@ -228,6 +232,8 @@ export function useNavModel() {
         { ...item, label: "Socios" },
         { to: "/planes-gym", label: "Planes", icon: Dumbbell },
         { to: "/membresias", label: "Membresías", icon: IdCard },
+        { to: "/clases-gym", label: "Clases", icon: CalendarDays },
+        { to: "/profesores-gym", label: "Profesores", icon: UserRound },
       ];
     }
     if (item.to === "/pos" && rubroDef.id === "gimnasio") {

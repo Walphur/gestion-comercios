@@ -1,6 +1,6 @@
 /**
- * Gimnasios Y1: planes, membresías, cobro de cuota→sale, check-in + semáforo (Y0 §3–§5).
- * Clases / profes / reportes completos → slices siguientes.
+ * Gimnasios Y1: planes, membresías, cobro, check-in, clases/cupo/reservas + profes (Y0 §3–§5).
+ * Reportes pesados / WhatsApp / pausa → Y2.
  */
 import { getLicenseStatus } from "../lib/license";
 import { resolvePlanEntitlements, entitlementBlockedMessage } from "../config/planEntitlements";
@@ -976,5 +976,431 @@ export async function listCheckInsToday(limit = 80): Promise<CheckIn[]> {
      ORDER BY ci.at DESC, ci.id DESC
      LIMIT $2`,
     [today, limit],
+  );
+}
+
+/* ─── Clases / sesiones / cupo / reservas (Y0 §4.3–§4.4) ─── */
+
+export type ClassBookingStatus = "booked" | "cancelled" | "attended" | "no_show";
+
+/** Reservas que ocupan cupo (Y0: cancelada / no-show liberan). */
+const OCCUPYING_STATUSES = "('booked', 'attended')";
+
+export interface ClassSession {
+  id: number;
+  title: string;
+  professional_id: number | null;
+  starts_at: string;
+  ends_at: string;
+  capacity: number;
+  room: string | null;
+  created_at: string;
+  updated_at: string;
+  professional_name?: string | null;
+  booked_count?: number;
+}
+
+export interface ClassSessionInput {
+  title: string;
+  professional_id?: number | null;
+  starts_at: string;
+  ends_at: string;
+  capacity: number;
+  room?: string | null;
+}
+
+export interface ClassBooking {
+  id: number;
+  session_id: number;
+  customer_id: number;
+  membership_id: number | null;
+  status: ClassBookingStatus;
+  created_at: string;
+  updated_at: string;
+  customer_name?: string;
+  customer_document?: string | null;
+}
+
+export interface ClassSessionOccupancy {
+  session_id: number;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  capacity: number;
+  booked: number;
+  room: string | null;
+  professional_name: string | null;
+}
+
+function normalizeClassSessionInput(input: ClassSessionInput): {
+  title: string;
+  professional_id: number | null;
+  starts_at: string;
+  ends_at: string;
+  capacity: number;
+  room: string | null;
+} {
+  const title = input.title.trim();
+  if (!title) throw new Error("Poné un nombre a la clase.");
+  const starts_at = input.starts_at.trim();
+  const ends_at = input.ends_at.trim();
+  if (!starts_at || !ends_at) throw new Error("Indicá inicio y fin de la sesión.");
+  if (ends_at <= starts_at) throw new Error("El fin tiene que ser después del inicio.");
+  const capacity = Math.floor(Number(input.capacity));
+  if (!Number.isFinite(capacity) || capacity < 1) {
+    throw new Error("El cupo tiene que ser al menos 1.");
+  }
+  const professional_id =
+    input.professional_id != null && Number(input.professional_id) > 0
+      ? Math.floor(Number(input.professional_id))
+      : null;
+  return {
+    title,
+    professional_id,
+    starts_at,
+    ends_at,
+    capacity,
+    room: input.room?.trim() || null,
+  };
+}
+
+const CLASS_SESSION_SELECT = `
+  SELECT s.*,
+         wr.name AS professional_name,
+         (SELECT COUNT(*) FROM class_bookings b
+          WHERE b.session_id = s.id AND b.status IN ${OCCUPYING_STATUSES}) AS booked_count
+  FROM class_sessions s
+  LEFT JOIN workshop_resources wr ON wr.id = s.professional_id
+`;
+
+export async function listClassSessions(opts?: {
+  day?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+}): Promise<ClassSession[]> {
+  const db = await getDb();
+  const limit = opts?.limit ?? 100;
+  if (opts?.day) {
+    const day = opts.day;
+    return db.select<ClassSession[]>(
+      `${CLASS_SESSION_SELECT}
+       WHERE date(s.starts_at) = date($1)
+       ORDER BY s.starts_at ASC, s.id ASC
+       LIMIT $2`,
+      [day, limit],
+    );
+  }
+  if (opts?.from && opts?.to) {
+    return db.select<ClassSession[]>(
+      `${CLASS_SESSION_SELECT}
+       WHERE s.starts_at >= $1 AND s.starts_at <= $2
+       ORDER BY s.starts_at ASC, s.id ASC
+       LIMIT $3`,
+      [opts.from, opts.to, limit],
+    );
+  }
+  const today = todayYmd();
+  return db.select<ClassSession[]>(
+    `${CLASS_SESSION_SELECT}
+     WHERE date(s.starts_at) >= date($1)
+     ORDER BY s.starts_at ASC, s.id ASC
+     LIMIT $2`,
+    [today, limit],
+  );
+}
+
+export async function getClassSession(id: number): Promise<ClassSession | null> {
+  const db = await getDb();
+  const rows = await db.select<ClassSession[]>(
+    `${CLASS_SESSION_SELECT} WHERE s.id = $1`,
+    [id],
+  );
+  return rows[0] ?? null;
+}
+
+export async function createClassSession(input: ClassSessionInput): Promise<number> {
+  const data = normalizeClassSessionInput(input);
+  if (data.professional_id != null) {
+    const dbCheck = await getDb();
+    const pros = await dbCheck.select<{ id: number }[]>(
+      `SELECT id FROM workshop_resources WHERE id = $1 AND active = 1`,
+      [data.professional_id],
+    );
+    if (!pros[0]) throw new Error("Ese profesor no está disponible.");
+  }
+  const db = await getDb();
+  const res = await db.execute(
+    `INSERT INTO class_sessions (title, professional_id, starts_at, ends_at, capacity, room)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [
+      data.title,
+      data.professional_id,
+      data.starts_at,
+      data.ends_at,
+      data.capacity,
+      data.room,
+    ],
+  );
+  return Number(res.lastInsertId ?? 0);
+}
+
+export async function updateClassSession(
+  id: number,
+  input: ClassSessionInput,
+): Promise<void> {
+  const data = normalizeClassSessionInput(input);
+  const session = await getClassSession(id);
+  if (!session) throw new Error("No encontramos esa clase.");
+  const occupied = Number(session.booked_count ?? 0);
+  if (data.capacity < occupied) {
+    throw new Error(
+      `Ya hay ${occupied} reservas: el cupo no puede ser menor.`,
+    );
+  }
+  if (data.professional_id != null) {
+    const dbCheck = await getDb();
+    const pros = await dbCheck.select<{ id: number }[]>(
+      `SELECT id FROM workshop_resources WHERE id = $1 AND active = 1`,
+      [data.professional_id],
+    );
+    if (!pros[0]) throw new Error("Ese profesor no está disponible.");
+  }
+  const db = await getDb();
+  await db.execute(
+    `UPDATE class_sessions
+     SET title = $1, professional_id = $2, starts_at = $3, ends_at = $4,
+         capacity = $5, room = $6, updated_at = datetime('now','localtime')
+     WHERE id = $7`,
+    [
+      data.title,
+      data.professional_id,
+      data.starts_at,
+      data.ends_at,
+      data.capacity,
+      data.room,
+      id,
+    ],
+  );
+}
+
+export async function deleteClassSession(id: number): Promise<void> {
+  const session = await getClassSession(id);
+  if (!session) throw new Error("No encontramos esa clase.");
+  if (Number(session.booked_count ?? 0) > 0) {
+    throw new Error("Hay reservas activas. Cancelalas antes de borrar la clase.");
+  }
+  const db = await getDb();
+  await withImmediateTransaction(async () => {
+    await db.execute(`DELETE FROM class_bookings WHERE session_id = $1`, [id]);
+    await db.execute(`DELETE FROM class_sessions WHERE id = $1`, [id]);
+  });
+}
+
+export async function listClassBookings(sessionId: number): Promise<ClassBooking[]> {
+  const db = await getDb();
+  return db.select<ClassBooking[]>(
+    `SELECT b.*,
+            c.name AS customer_name,
+            c.document AS customer_document
+     FROM class_bookings b
+     JOIN customers c ON c.id = b.customer_id
+     WHERE b.session_id = $1
+     ORDER BY
+       CASE b.status
+         WHEN 'booked' THEN 0
+         WHEN 'attended' THEN 1
+         WHEN 'no_show' THEN 2
+         ELSE 3
+       END,
+       b.created_at ASC`,
+    [sessionId],
+  );
+}
+
+async function countOccupyingBookings(sessionId: number): Promise<number> {
+  const db = await getDb();
+  const rows = await db.select<{ n: number }[]>(
+    `SELECT COUNT(*) AS n FROM class_bookings
+     WHERE session_id = $1 AND status IN ${OCCUPYING_STATUSES}`,
+    [sessionId],
+  );
+  return Number(rows[0]?.n ?? 0);
+}
+
+/**
+ * Reserva un socio en la sesión. Ocupa cupo; no descuenta crédito de pack (Y0 §4.3).
+ * Requiere semáforo verde o amarillo (misma regla que check-in).
+ */
+export async function bookClassSession(input: {
+  sessionId: number;
+  customerId: number;
+}): Promise<number> {
+  const session = await getClassSession(input.sessionId);
+  if (!session) throw new Error("No encontramos esa clase.");
+
+  const access = await evaluateGymAccess(input.customerId);
+  if (access.light === "rojo") {
+    throw new Error(access.reason || "El socio no puede reservar ahora.");
+  }
+
+  const db = await getDb();
+  const existing = await db.select<ClassBooking[]>(
+    `SELECT * FROM class_bookings
+     WHERE session_id = $1 AND customer_id = $2
+       AND status IN ('booked', 'attended')
+     LIMIT 1`,
+    [input.sessionId, input.customerId],
+  );
+  if (existing[0]) throw new Error("Ese socio ya está anotado en esta clase.");
+
+  const occupied = await countOccupyingBookings(input.sessionId);
+  if (occupied >= session.capacity) {
+    throw new Error("No hay cupo en esta clase.");
+  }
+
+  const cancelled = await db.select<ClassBooking[]>(
+    `SELECT * FROM class_bookings
+     WHERE session_id = $1 AND customer_id = $2 AND status IN ('cancelled', 'no_show')
+     ORDER BY id DESC LIMIT 1`,
+    [input.sessionId, input.customerId],
+  );
+
+  if (cancelled[0]) {
+    await db.execute(
+      `UPDATE class_bookings
+       SET status = 'booked', membership_id = $1, updated_at = datetime('now','localtime')
+       WHERE id = $2`,
+      [access.membership?.id ?? null, cancelled[0].id],
+    );
+    return cancelled[0].id;
+  }
+
+  const res = await db.execute(
+    `INSERT INTO class_bookings (session_id, customer_id, membership_id, status)
+     VALUES ($1, $2, $3, 'booked')`,
+    [input.sessionId, input.customerId, access.membership?.id ?? null],
+  );
+  return Number(res.lastInsertId ?? 0);
+}
+
+/** Cancela una reserva y libera cupo. No toca créditos. */
+export async function cancelClassBooking(bookingId: number): Promise<void> {
+  const db = await getDb();
+  const rows = await db.select<ClassBooking[]>(
+    `SELECT * FROM class_bookings WHERE id = $1`,
+    [bookingId],
+  );
+  const booking = rows[0];
+  if (!booking) throw new Error("No encontramos esa reserva.");
+  if (booking.status === "cancelled") return;
+  if (booking.status === "attended") {
+    throw new Error("Ya marcaste asistencia: no se puede cancelar.");
+  }
+  await db.execute(
+    `UPDATE class_bookings
+     SET status = 'cancelled', updated_at = datetime('now','localtime')
+     WHERE id = $1`,
+    [bookingId],
+  );
+}
+
+/**
+ * Marca asistencia. Si el plan es pack, descuenta 1 crédito (Y0 §4.3).
+ */
+export async function markClassBookingAttended(bookingId: number): Promise<void> {
+  const db = await getDb();
+  await withImmediateTransaction(async () => {
+    const rows = await db.select<ClassBooking[]>(
+      `SELECT * FROM class_bookings WHERE id = $1`,
+      [bookingId],
+    );
+    const booking = rows[0];
+    if (!booking) throw new Error("No encontramos esa reserva.");
+    if (booking.status === "attended") return;
+    if (booking.status === "cancelled") {
+      throw new Error("Esa reserva está cancelada.");
+    }
+
+    let membershipId = booking.membership_id;
+    if (membershipId == null) {
+      const m = await getActiveMembershipForCustomer(booking.customer_id);
+      membershipId = m?.id ?? null;
+    }
+
+    if (membershipId != null) {
+      const memRows = await db.select<Membership[]>(
+        `${MEMBERSHIP_SELECT} WHERE m.id = $1`,
+        [membershipId],
+      );
+      const membership = memRows[0];
+      if (
+        membership?.plan_kind === "pack" &&
+        membership.credits_remaining != null
+      ) {
+        if (membership.credits_remaining <= 0) {
+          throw new Error("Sin créditos de clase para marcar asistencia.");
+        }
+        await db.execute(
+          `UPDATE memberships
+           SET credits_remaining = credits_remaining - 1,
+               updated_at = datetime('now','localtime')
+           WHERE id = $1 AND credits_remaining > 0`,
+          [membershipId],
+        );
+      }
+    }
+
+    await db.execute(
+      `UPDATE class_bookings
+       SET status = 'attended',
+           membership_id = COALESCE($1, membership_id),
+           updated_at = datetime('now','localtime')
+       WHERE id = $2`,
+      [membershipId, bookingId],
+    );
+  });
+}
+
+/** No-show: libera cupo sin gastar crédito. */
+export async function markClassBookingNoShow(bookingId: number): Promise<void> {
+  const db = await getDb();
+  const rows = await db.select<ClassBooking[]>(
+    `SELECT * FROM class_bookings WHERE id = $1`,
+    [bookingId],
+  );
+  const booking = rows[0];
+  if (!booking) throw new Error("No encontramos esa reserva.");
+  if (booking.status === "attended") {
+    throw new Error("Ya marcaste asistencia.");
+  }
+  if (booking.status === "cancelled" || booking.status === "no_show") return;
+  await db.execute(
+    `UPDATE class_bookings
+     SET status = 'no_show', updated_at = datetime('now','localtime')
+     WHERE id = $1`,
+    [bookingId],
+  );
+}
+
+/** Ocupación del día para Inicio (reporte liviano). */
+export async function listClassOccupancyToday(): Promise<ClassSessionOccupancy[]> {
+  const db = await getDb();
+  const today = todayYmd();
+  return db.select<ClassSessionOccupancy[]>(
+    `SELECT s.id AS session_id,
+            s.title,
+            s.starts_at,
+            s.ends_at,
+            s.capacity,
+            s.room,
+            wr.name AS professional_name,
+            (SELECT COUNT(*) FROM class_bookings b
+             WHERE b.session_id = s.id AND b.status IN ${OCCUPYING_STATUSES}) AS booked
+     FROM class_sessions s
+     LEFT JOIN workshop_resources wr ON wr.id = s.professional_id
+     WHERE date(s.starts_at) = date($1)
+     ORDER BY s.starts_at ASC`,
+    [today],
   );
 }

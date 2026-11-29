@@ -92,6 +92,15 @@ export async function deactivateWorkshopResource(id: number): Promise<void> {
   );
 }
 
+export async function activateWorkshopResource(id: number): Promise<void> {
+  const db = await getDb();
+  await db.execute(
+    `UPDATE workshop_resources SET active = 1, updated_at = datetime('now','localtime')
+     WHERE id = $1`,
+    [id],
+  );
+}
+
 export async function listWorkshopResourceFilterOptions(): Promise<string[]> {
   const db = await getDb();
   const catalog = await db.select<{ name: string }[]>(

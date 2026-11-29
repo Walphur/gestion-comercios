@@ -71,5 +71,5 @@
 - [x] (media) Landing gastronomía v2: push comercial vs fu.do (hero + copy + visuals walqo.pro)
 - [x] (media) Carta web / QR mesa v2 vs fu.do: lista con fotos, carrito a cocina, demo-restaurante + shots demo-carta-v2
 - [x] (alta) Gimnasios Y0: diseño cerrado (deuda/acceso, planes, menú, Web-only, precio/topes) — docs/strategy/GYM_Y0_DESIGN.md
-- [ ] (alta) Gimnasios Y1: MVP — slice 1–2 hechos (rubro, planes, membresías, cobro→sale, check-in+QR); falta clases, profes, reportes
+- [ ] (alta) Gimnasios Y1: MVP — slices 1–3 hechos (rubro, cobro, check-in, clases+cupo, profes, ocupación hoy); falta reportes amplios
 <!-- walplan:tasks:end -->

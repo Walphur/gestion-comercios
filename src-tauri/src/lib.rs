@@ -619,6 +619,12 @@ pub fn run() {
             sql: include_str!("../migrations/0084_gimnasio_check_ins.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 85,
+            description: "gimnasio_class_sessions",
+            sql: include_str!("../migrations/0085_gimnasio_class_sessions.sql"),
+            kind: MigrationKind::Up,
+        },
     ];
 
     tauri::Builder::default()

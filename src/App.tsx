@@ -44,6 +44,8 @@ import Tables from "./pages/Tables";
 import Kitchen from "./pages/Kitchen";
 import GymPlans from "./pages/GymPlans";
 import GymMemberships from "./pages/GymMemberships";
+import GymClasses from "./pages/GymClasses";
+import GymProfessors from "./pages/GymProfessors";
 import Help from "./pages/Help";
 import PlanUpsellNotice from "./components/PlanUpsellNotice";
 import { PageContent, PageHeader } from "./components/ui";
@@ -190,6 +192,8 @@ function Shell() {
           <Route path="clientes" element={<Gated feature="customers"><Customers /></Gated>} />
           <Route path="planes-gym" element={<GymGated><GymPlans /></GymGated>} />
           <Route path="membresias" element={<GymGated><GymMemberships /></GymGated>} />
+          <Route path="clases-gym" element={<GymGated><GymClasses /></GymGated>} />
+          <Route path="profesores-gym" element={<GymGated><GymProfessors /></GymGated>} />
           <Route path="obras-sociales" element={<Gated feature="customers"><InsuranceDirectory /></Gated>} />
           <Route
             path="reportes"

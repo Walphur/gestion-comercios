@@ -66,6 +66,19 @@ const BY_RUBRO: Partial<Record<Rubro, Partial<ResourceLabels>>> = {
     pickerPlaceholder: "Buscar profesional…",
     pickerNewButton: "Nuevo profesional",
   },
+  gimnasio: {
+    sectionTitle: "Profesores",
+    sectionSubtitle: "Quién da las clases del gimnasio.",
+    listEmpty: "Cargá profesores para asignarlos a las clases.",
+    newButton: "Nuevo profesor",
+    newTitle: "Nuevo profesor",
+    editTitle: "Editar profesor",
+    namePlaceholder: "Ej. Ana, Carlos",
+    pickerLabel: "Profesor",
+    pickerPlaceholder: "Buscar profesor…",
+    pickerNewButton: "Nuevo profesor",
+    deactivateTitle: "Desactivar profesor",
+  },
 };
 
 export function getResourceLabels(rubro: Rubro): ResourceLabels {

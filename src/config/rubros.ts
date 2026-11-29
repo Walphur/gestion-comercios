@@ -407,7 +407,7 @@ export const RUBROS: Record<Rubro, RubroDefinition> = {
     id: "gimnasio",
     label: "Gimnasio",
     description:
-      "Gimnasio o box en WalQo Web: socios, planes, membresías y recepción con semáforo de acceso. Solo en walqo.pro/web.",
+      "Gimnasio o box en WalQo Web: socios, planes, clases con cupo, check-in y recepción. Solo en walqo.pro/web.",
     icon: "Dumbbell",
     features: {
       pos: true,
