@@ -60,6 +60,7 @@ import { getSetting } from "../db/settings";
 import { openWhatsApp, openWhatsAppShare } from "../lib/openExternal";
 import { formatPaymentMethod } from "../lib/paymentLabels";
 import { useAppConfig } from "../context/AppConfig";
+import { getCreditLabels } from "../config/creditLabels";
 import { useAuth } from "../context/AuthContext";
 import { getServiceOrderLabels, getServiceOrderStatusLabels } from "../config/serviceOrderLabels";
 import { rubroUsesWorkshopFlow } from "../config/workshop";
@@ -103,6 +104,7 @@ function groupItems(items: SaleItem[]): Map<number, SaleItem[]> {
 
 export default function CustomerHistoryModal({ customer, open, onClose }: Props) {
   const { currency, rubro, businessName, isProModuleActive } = useAppConfig();
+  const creditLabels = getCreditLabels(rubro);
   const { user, can, elevatedAdmin } = useAuth();
   const isAdmin = user?.role === "admin" || elevatedAdmin;
   const showVisitNotes = rubro === "clinica";
@@ -401,7 +403,7 @@ export default function CustomerHistoryModal({ customer, open, onClose }: Props)
             Pago de deuda · {formatMoney(Math.abs(m.delta), currency)}
           </p>
           <p className="mt-0.5 truncate text-xs text-ink-muted">
-            {[stamp(m.created_at), m.payment_method ? formatPaymentMethod(m.payment_method) : null, ...ledgerDetailParts(m)]
+            {[stamp(m.created_at), m.payment_method ? formatPaymentMethod(m.payment_method, rubro) : null, ...ledgerDetailParts(m)]
               .filter(Boolean)
               .join(" · ")}
           </p>
@@ -516,7 +518,9 @@ export default function CustomerHistoryModal({ customer, open, onClose }: Props)
                 <ChevronRight size={14} className="mt-0.5 shrink-0 text-ink-muted" />
               )}
               <span className="min-w-0">
-                <span className="block truncate font-medium text-ink">Compra a fiado · Venta #{v.saleId}</span>
+                <span className="block truncate font-medium text-ink">
+                  {creditLabels.purchaseLine} · Venta #{v.saleId}
+                </span>
                 <span className="mt-0.5 block truncate text-xs text-ink-muted">
                   {stamp(v.date)}
                   {note ? <span className="text-amber-700 dark:text-amber-400"> · {note}</span> : null}
@@ -583,7 +587,9 @@ export default function CustomerHistoryModal({ customer, open, onClose }: Props)
       isAdmin && isPayment && !voidedBy && m.is_local === 1 && m.reference_type === "customer_payment" && m.reference_id != null;
     const detail = [
       stamp(m.created_at),
-      (isPayment || m.reason === "payment_void") && m.payment_method ? formatPaymentMethod(m.payment_method) : null,
+      (isPayment || m.reason === "payment_void") && m.payment_method
+        ? formatPaymentMethod(m.payment_method, rubro)
+        : null,
       ...ledgerDetailParts(m),
     ]
       .filter(Boolean)
@@ -721,7 +727,7 @@ export default function CustomerHistoryModal({ customer, open, onClose }: Props)
         </div>
 
         {views.length === 0 ? (
-          <p className="py-4 text-center text-sm text-ink-muted">Todavía no tiene compras a fiado ni pagos.</p>
+          <p className="py-4 text-center text-sm text-ink-muted">{creditLabels.historyEmpty}</p>
         ) : (
           <>
             <div className="flex min-w-0 items-center justify-between gap-2">
@@ -788,7 +794,7 @@ export default function CustomerHistoryModal({ customer, open, onClose }: Props)
                         {s.voided ? <span className="ml-2 text-xs font-semibold text-semantic-danger">Anulada</span> : null}
                       </span>
                       <span className="mt-0.5 block truncate text-xs text-ink-muted">
-                        {stamp(s.created_at)} · {formatPaymentMethod(s.payment_method)}
+                        {stamp(s.created_at)} · {formatPaymentMethod(s.payment_method, rubro)}
                         {s.seller_name ? ` · ${s.seller_name}` : ""}
                       </span>
                       {noteLine(notesBySale.get(s.id))}

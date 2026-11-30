@@ -39,6 +39,7 @@ import SaleShareModal from "../components/SaleShareModal";
 import { Button, Modal, EmptyState, numberFieldFocusProps } from "../components/ui";
 import { KeyCap, ShortcutBar } from "../components/KeyboardShortcut";
 import { rubroSupportsBulkWeight } from "../config/rubros";
+import { getCreditLabels } from "../config/creditLabels";
 import { useAppConfig } from "../context/AppConfig";
 import { useAuth } from "../context/AuthContext";
 import { usePlanEntitlements } from "../hooks/usePlanEntitlements";
@@ -198,7 +199,7 @@ const PAYMENT_LABELS: Record<string, string> = {
   qr: "QR (manual)",
   mercadopago: "Mercado Pago QR",
   payway: "Payway QR",
-  fiado: "Fiado / cuenta corriente",
+  fiado: "Fiado / cuenta corriente", // se pisa por rubro con getCreditLabels().long
 };
 
 const PAYMENT_ICONS: Record<string, LucideIcon> = {
@@ -223,7 +224,7 @@ const PAYMENT_BUTTON_LABELS: Record<string, string> = {
   qr: "QR",
   mercadopago: "Mercado Pago",
   payway: "Payway",
-  fiado: "Fiado",
+  fiado: "Fiado", // se pisa por rubro con getCreditLabels().button
 };
 
 /** Tinte del botón. El id que se guarda no cambia. */
@@ -382,6 +383,7 @@ export default function POS() {
   const searchSeqRef = useRef(0);
   const resultsQueryRef = useRef("");
 
+  const creditLabels = getCreditLabels(rubroDef.id);
   const bulkWeightEnabled = rubroSupportsBulkWeight(rubroDef);
   const posCarta = Boolean(rubroDef.posCarta);
   const posFulfillment = Boolean(rubroDef.posFulfillment) && posFulfillmentEnabled;
@@ -2378,7 +2380,9 @@ export default function POS() {
                       <Icon size={18} className="pos-pay__method-icon shrink-0" />
                       <span className="min-w-0 flex-1 text-left">
                         <span className="pos-pay__method-label block truncate text-sm font-semibold">
-                          {PAYMENT_BUTTON_LABELS[m] ?? paymentLabel(m)}
+                          {m === "fiado"
+                            ? creditLabels.button
+                            : (PAYMENT_BUTTON_LABELS[m] ?? paymentLabel(m))}
                         </span>
                         {surcharge > 0 && (
                           <span className="block text-[10px] font-medium text-amber-700 dark:text-amber-300">
@@ -2446,7 +2450,7 @@ export default function POS() {
               </div>
             ) : isFiado ? (
               <p className="pos-pay__note" key="fiado">
-                Venta a cuenta corriente
+                {creditLabels.saleNote}
               </p>
             ) : null}
 

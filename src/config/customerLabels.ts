@@ -95,6 +95,7 @@ const BY_RUBRO: Partial<Record<Rubro, Partial<CustomerLabels>>> = {
     documentLabel: "DNI",
     documentPlaceholder: "Ej. 30123456",
     insuranceLabel: "Obra social",
+    creditLimitLabel: "Límite cuenta corriente (0 = sin límite)",
   },
   estetica: {
     listSubtitle: "Clientes del salón, turnos y preferencias.",
@@ -149,12 +150,21 @@ const BY_RUBRO: Partial<Record<Rubro, Partial<CustomerLabels>>> = {
     nameLabel: "Nombre y apellido del dueño *",
     notesPlaceholder: "Mascotas, alergias, preferencias…",
     searchPlaceholder: "Buscar por nombre, teléfono o DNI…",
+    creditLimitLabel: "Límite cuenta corriente (0 = sin límite)",
   },
   ferreteria: {
     listSubtitle: "Clientes, obras y cuenta corriente mayorista.",
     namePlaceholder: "Cliente o empresa",
     documentLabel: "CUIT / DNI",
     notesPlaceholder: "Obra, referencia, condiciones de pago…",
+    creditLimitLabel: "Límite cuenta corriente (0 = sin límite)",
+  },
+  ropa: {
+    listSubtitle: "Clientes, cuenta corriente y cobros.",
+    emptyMessage: "No hay clientes. Creá uno para vender a cuenta corriente.",
+    namePlaceholder: "Ej. María López",
+    phonePlaceholder: "Para avisos de cuenta corriente",
+    creditLimitLabel: "Límite cuenta corriente (0 = sin límite)",
   },
 };
 

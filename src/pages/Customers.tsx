@@ -41,6 +41,7 @@ import { logAuditAction } from "../lib/tauri";
 import { confirmAction } from "../lib/confirm";
 import { rubroUsesVehicles } from "../config/workshop";
 import { getCustomerLabels } from "../config/customerLabels";
+import { getCreditLabels } from "../config/creditLabels";
 import { IVA_CONDITION, IVA_CONDITION_OPTIONS } from "../lib/fiscalCbte";
 import CustomerVehiclesModal from "../components/CustomerVehiclesModal";
 import CustomerHistoryModal from "../components/CustomerHistoryModal";
@@ -87,6 +88,7 @@ const EMPTY_VEHICLE = { plate: "", brand: "", model: "", kind: "" };
 export default function Customers() {
   const { currency, rubro } = useAppConfig();
   const labels = getCustomerLabels(rubro);
+  const creditLabels = getCreditLabels(rubro);
   const showVehicles = rubroUsesVehicles(rubro);
   const clinic = rubro === "clinica";
   const { user, can } = useAuth();
@@ -305,7 +307,7 @@ export default function Customers() {
         "customer_payment",
         "customer",
         target.id,
-        `total=${amount},medio=${formatPaymentMethod(payMethod)}`,
+        `total=${amount},medio=${formatPaymentMethod(payMethod, rubro)}`,
       );
     }
     setPayTarget(null);
@@ -326,7 +328,7 @@ export default function Customers() {
             <div className="flex min-w-0 flex-wrap justify-end gap-2">
               {canFiadoReport && (
                 <Button variant="secondary" onClick={() => setFiadoReportOpen(true)}>
-                  <FileText size={16} /> Detalle de fiado
+                  <FileText size={16} /> {creditLabels.detailButton}
                 </Button>
               )}
               {canEdit && (
@@ -827,7 +829,7 @@ export default function Customers() {
                   const line = `${formatDateShort(p.created_at)} ${formatTime(p.created_at)}: ${formatMoney(
                     p.amount,
                     currency,
-                  )} · ${formatPaymentMethod(p.payment_method)} · Cobró: ${p.user_name?.trim() || "sin dato"}`;
+                  )} · ${formatPaymentMethod(p.payment_method, rubro)} · Cobró: ${p.user_name?.trim() || "sin dato"}`;
                   if (!p.voided_at) {
                     return (
                       <p key={p.id} className="truncate">

@@ -1,3 +1,5 @@
+import { getCreditLabels } from "../config/creditLabels";
+
 const LABELS: Record<string, string> = {
   efectivo: "Efectivo",
   débito: "Débito",
@@ -15,14 +17,21 @@ const LABELS: Record<string, string> = {
   cuenta_corriente: "Fiado",
 };
 
-export function formatPaymentMethod(method: string): string {
+export function formatPaymentMethod(method: string, rubro?: string | null): string {
   const key = method.trim().toLowerCase();
+  if (key === "fiado" || key === "cuenta_corriente") {
+    return getCreditLabels(rubro).long;
+  }
   return LABELS[key] ?? method;
 }
 
 /** «Crédito · 3 cuotas» cuando la venta va en cuotas; si no, el medio solo. */
-export function formatSalePayment(method: string, installments?: number | null): string {
-  const label = formatPaymentMethod(method);
+export function formatSalePayment(
+  method: string,
+  installments?: number | null,
+  rubro?: string | null,
+): string {
+  const label = formatPaymentMethod(method, rubro);
   const credit = method.trim().toLowerCase() === "crédito";
   return credit && installments != null && installments > 1 ? `${label} · ${installments} cuotas` : label;
 }

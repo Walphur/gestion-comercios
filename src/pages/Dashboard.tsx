@@ -401,7 +401,7 @@ export default function Dashboard() {
                       className="flex justify-between gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-brand-50/50 dark:hover:bg-brand-950/30"
                     >
                       <span className="min-w-0 truncate text-ink-muted">
-                        {formatTime(s.created_at)} · {formatPaymentMethod(s.payment_method)}
+                        {formatTime(s.created_at)} · {formatPaymentMethod(s.payment_method, rubroDef.id)}
                       </span>
                       <span className="shrink-0 font-semibold tabular-nums text-ink">
                         {formatMoney(s.total, currency)}

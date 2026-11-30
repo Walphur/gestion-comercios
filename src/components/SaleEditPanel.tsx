@@ -4,6 +4,7 @@ import { Button, numberFieldFocusProps } from "./ui";
 import EditableAmountInput from "./EditableAmountInput";
 import AdjustPctInput from "./AdjustPctInput";
 import { useAppConfig } from "../context/AppConfig";
+import { getCreditLabels } from "../config/creditLabels";
 import { listProducts } from "../db/products";
 import type { Product, Sale, SaleItem } from "../types";
 import type { SaleUpdateInput } from "../db/sales";
@@ -71,6 +72,7 @@ type Props = {
 
 export default function SaleEditPanel({ sale, items, saving, onCancel, onSave }: Props) {
   const { currency, rubro } = useAppConfig();
+  const creditLabels = getCreditLabels(rubro);
   const isWorkshop = rubroUsesWorkshopFlow(rubro);
   const methodOptions = PAYMENT_METHODS.includes(sale.payment_method)
     ? PAYMENT_METHODS
@@ -390,10 +392,10 @@ export default function SaleEditPanel({ sale, items, saving, onCancel, onSave }:
             {methodOptions.map((m) => (
               <option key={m} value={m}>
                 {m === "fiado"
-                  ? "Fiado (cuenta corriente)"
+                  ? creditLabels.long
                   : m === sale.payment_method
-                    ? formatSalePayment(m, sale.installments)
-                    : formatPaymentMethod(m)}
+                    ? formatSalePayment(m, sale.installments, rubro)
+                    : formatPaymentMethod(m, rubro)}
               </option>
             ))}
           </select>

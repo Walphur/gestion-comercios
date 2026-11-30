@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { FileSpreadsheet, Printer } from "lucide-react";
 import { Button, Input, Modal, Select } from "./ui";
 import { useAppConfig } from "../context/AppConfig";
+import { getCreditLabels } from "../config/creditLabels";
 import { listCustomers } from "../db/customers";
 import { loadPrintBranding } from "../config/printBranding";
 import { arcaObtenerConfig } from "../lib/arca";
@@ -35,7 +36,8 @@ function periodFor(mode: PeriodMode, custom: FiadoPeriod): FiadoPeriod {
 
 /** Detalle de fiado por período para imprimir o pasar a Excel (organismo, empleador). */
 export default function FiadoDetailModal({ open, onClose, organizations }: Props) {
-  const { currency, businessName } = useAppConfig();
+  const { currency, businessName, rubro } = useAppConfig();
+  const creditLabels = getCreditLabels(rubro);
   const [mode, setMode] = useState<PeriodMode>("prev");
   const [custom, setCustom] = useState<FiadoPeriod>(() => thisMonthPeriod());
   const [organization, setOrganization] = useState("");
@@ -119,7 +121,7 @@ export default function FiadoDetailModal({ open, onClose, organizations }: Props
   return (
     <Modal
       open={open}
-      title="Detalle de fiado"
+      title={creditLabels.detailTitle}
       subtitle="Lo que cada cliente compró y pagó en el período, para imprimir o pasar a Excel."
       onClose={onClose}
       wide
@@ -230,7 +232,9 @@ export default function FiadoDetailModal({ open, onClose, organizations }: Props
         {loading && !report ? <p className="text-sm text-ink-muted">Armando el detalle…</p> : null}
         {empty ? (
           <p className="rounded-lg border border-[var(--color-panel-border)] px-3 py-4 text-center text-sm text-ink-muted">
-            No hay clientes con fiado en ese período.
+            {creditLabels.button === "Cta. cte."
+              ? "No hay clientes con cuenta corriente en ese período."
+              : "No hay clientes con fiado en ese período."}
           </p>
         ) : null}
 

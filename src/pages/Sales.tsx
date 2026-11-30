@@ -55,7 +55,7 @@ function paymentTone(method: string): "success" | "info" | "brand" | "warning" |
 }
 
 export default function Sales() {
-  const { currency } = useAppConfig();
+  const { currency, rubro } = useAppConfig();
   const { user, can } = useAuth();
   const { reportsFull } = usePlanEntitlements();
   const [sales, setSales] = useState<Sale[]>([]);
@@ -272,7 +272,7 @@ export default function Sales() {
                   <option value="">Todos</option>
                   {facets.payments.map((method) => (
                     <option key={method} value={method}>
-                      {formatPaymentMethod(method)}
+                      {formatPaymentMethod(method, rubro)}
                     </option>
                   ))}
                 </select>
@@ -396,7 +396,7 @@ export default function Sales() {
                     </td>
                     <td>
                       <StatusBadge tone={paymentTone(s.payment_method)}>
-                        {formatSalePayment(s.payment_method, s.installments)}
+                        {formatSalePayment(s.payment_method, s.installments, rubro)}
                       </StatusBadge>
                     </td>
                     <td className="text-right font-semibold tabular-nums">
@@ -475,7 +475,7 @@ export default function Sales() {
                 <span>Origen: Mostrador</span>
               )}
               <span data-testid="sale-detail-payment">
-                Pago: {formatSalePayment(detail.sale.payment_method, detail.sale.installments)}
+                Pago: {formatSalePayment(detail.sale.payment_method, detail.sale.installments, rubro)}
               </span>
               {detail.sale.customer_name && (
                 <span>Cliente: {detail.sale.customer_name}</span>
