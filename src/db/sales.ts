@@ -13,6 +13,14 @@ import { tnEnqueueStockPush } from "../lib/tiendaNube";
 import { normalizeInstallments } from "../lib/paymentSurcharges";
 import { normalizeSaleNote } from "../lib/saleNote";
 import type { BagLooseMode } from "../lib/bagLoose";
+import {
+  fiadoAmountFromLines,
+  getSaleFiadoAmount,
+  normalizeSalePayments,
+  primaryPaymentMethod,
+  replaceSalePayments,
+  type SalePaymentLine,
+} from "./salePayments";
 
 export type SaleOrderType = "counter" | "takeaway" | "delivery";
 
@@ -75,6 +83,8 @@ export interface SaleInput {
   payment_method: string;
   /** Cuotas con crédito; se ignora en otros medios. */
   installments?: number | null;
+  /** Varios medios (suma = total). Si falta, se usa payment_method + total. */
+  payments?: SalePaymentLine[] | null;
   /** Detalle libre (quién retiró, para qué…). */
   note?: string | null;
   paid: number | null;
@@ -160,12 +170,27 @@ export async function recordSaleWithinTransaction(
   if (sale.items.length === 0) {
     throw new Error("La venta debe tener al menos un producto.");
   }
-  if (isFiado(sale.payment_method) && !sale.customer_id) {
-    throw new Error("Seleccioná un cliente para vender a fiado.");
+
+  const paymentLines = normalizeSalePayments(
+    sale.total,
+    sale.payment_method,
+    sale.payments,
+    sale.installments,
+  );
+  const method = primaryPaymentMethod(paymentLines);
+  const onAccount = fiadoAmountFromLines(paymentLines);
+  if (onAccount > 0.004 && !sale.customer_id) {
+    throw new Error("Seleccioná un cliente para vender a cuenta corriente.");
   }
-  if (isFiado(sale.payment_method) && sale.customer_id) {
-    await assertCreditAvailable(sale.customer_id, sale.total);
+  if (onAccount > 0.004 && sale.customer_id) {
+    await assertCreditAvailable(sale.customer_id, onAccount);
   }
+
+  const creditLine = paymentLines.find((p) => p.payment_method === "crédito");
+  const saleInstallments = normalizeInstallments(
+    creditLine ? "crédito" : method,
+    creditLine?.installments ?? sale.installments,
+  );
 
   const db = await getDb();
   const docNumber = await allocateSaleDocNumber();
@@ -192,7 +217,7 @@ export async function recordSaleWithinTransaction(
       sale.subtotal,
       sale.discount_pct,
       sale.total,
-      sale.payment_method,
+      method,
       sale.paid,
       sale.change_due,
       sale.user_id ?? null,
@@ -213,11 +238,12 @@ export async function recordSaleWithinTransaction(
       deliveryRider,
       sale.resource_id ?? null,
       sale.appointment_id ?? null,
-      normalizeInstallments(sale.payment_method, sale.installments),
+      saleInstallments,
       normalizeSaleNote(sale.note),
     ],
   );
   const saleId = res.lastInsertId as number;
+  await replaceSalePayments(saleId, paymentLines);
 
   for (const it of sale.items) {
     const stockQty = it.stock_qty ?? it.qty;
@@ -278,8 +304,8 @@ export async function recordSaleWithinTransaction(
     await deductSides(it.side_json, it.qty, saleId, sale.user_id ?? null);
   }
 
-  if (isFiado(sale.payment_method) && sale.customer_id) {
-    await addCustomerBalance(sale.customer_id, sale.total, saleId);
+  if (onAccount > 0.004 && sale.customer_id) {
+    await addCustomerBalance(sale.customer_id, onAccount, saleId);
   }
 
   return saleId;
@@ -361,8 +387,11 @@ export async function voidSaleWithinTransaction(saleId: number, userId: number):
     await restoreSides(it.side_json, it.qty, saleId, userId);
   }
 
-  if (isFiado(sale.payment_method) && sale.customer_id) {
-    await subtractCustomerBalance(sale.customer_id, sale.total, saleId, "Venta anulada");
+  if (sale.customer_id) {
+    const onAccount = await getSaleFiadoAmount(saleId, sale.payment_method, sale.total);
+    if (onAccount > 0.004) {
+      await subtractCustomerBalance(sale.customer_id, onAccount, saleId, "Venta anulada");
+    }
   }
 
   const { revertPhoneUnitsForVoidedSale } = await import("./phoneUnits");
@@ -725,12 +754,30 @@ export async function updateSale(
       }
     }
 
-    if (isFiado(sale.payment_method) && sale.customer_id) {
-      await subtractCustomerBalance(sale.customer_id, sale.total, saleId, "Venta corregida: sale el importe anterior");
+    const oldOnAccount = await getSaleFiadoAmount(saleId, sale.payment_method, sale.total);
+    if (oldOnAccount > 0.004 && sale.customer_id) {
+      await subtractCustomerBalance(
+        sale.customer_id,
+        oldOnAccount,
+        saleId,
+        "Venta corregida: sale el importe anterior",
+      );
     }
-    if (isFiado(input.payment_method) && sale.customer_id) {
-      await assertCreditAvailable(sale.customer_id, input.total);
-      await addCustomerBalance(sale.customer_id, input.total, saleId);
+
+    const paymentLines = normalizeSalePayments(
+      input.total,
+      input.payment_method,
+      null,
+      null,
+    );
+    const method = primaryPaymentMethod(paymentLines);
+    const onAccount = fiadoAmountFromLines(paymentLines);
+    if (onAccount > 0.004 && !sale.customer_id) {
+      throw new Error("Seleccioná un cliente para vender a cuenta corriente.");
+    }
+    if (onAccount > 0.004 && sale.customer_id) {
+      await assertCreditAvailable(sale.customer_id, onAccount);
+      await addCustomerBalance(sale.customer_id, onAccount, saleId);
     }
 
     await db.execute(
@@ -744,11 +791,12 @@ export async function updateSale(
         input.subtotal,
         input.discount_pct,
         input.total,
-        input.payment_method,
+        method,
         input.paid,
         input.change_due,
       ],
     );
+    await replaceSalePayments(saleId, paymentLines);
   });
 }
 

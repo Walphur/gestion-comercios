@@ -216,10 +216,13 @@ export interface PeriodComparison {
 export async function getTodaySalesByPayment(): Promise<SalesByPaymentRow[]> {
   const db = await getDb();
   return db.select<SalesByPaymentRow[]>(
-    `SELECT payment_method, COUNT(*) AS count, COALESCE(SUM(total),0) AS total
-     FROM sales
-     WHERE voided = 0 AND date(created_at) = date('now', 'localtime')
-     GROUP BY payment_method
+    `SELECT sp.payment_method AS payment_method,
+            COUNT(DISTINCT s.id) AS count,
+            COALESCE(SUM(sp.amount),0) AS total
+     FROM sale_payments sp
+     JOIN sales s ON s.id = sp.sale_id
+     WHERE s.voided = 0 AND date(s.created_at) = date('now', 'localtime')
+     GROUP BY sp.payment_method
      ORDER BY total DESC`,
   );
 }
@@ -249,13 +252,16 @@ export async function getCollectedByDay(
   scope: ReportScope = "consolidado",
 ): Promise<SalesByDayRow[]> {
   const db = await getDb();
-  const { clause, params } = await salesPeriodFilter(days, scope);
+  const { clause, params } = await salesPeriodFilter(days, scope, "s");
   const sales = await db.select<SalesByDayRow[]>(
-    `SELECT date(created_at) AS day, COUNT(*) AS count, COALESCE(SUM(total),0) AS total
-     FROM sales
+    `SELECT date(s.created_at) AS day,
+            COUNT(DISTINCT s.id) AS count,
+            COALESCE(SUM(sp.amount),0) AS total
+     FROM sale_payments sp
+     JOIN sales s ON s.id = sp.sale_id
      WHERE ${clause}
-       AND lower(payment_method) NOT IN ('fiado', 'cuenta_corriente')
-     GROUP BY date(created_at)`,
+       AND lower(sp.payment_method) NOT IN ('fiado', 'cuenta_corriente')
+     GROUP BY date(s.created_at)`,
     params,
   );
   const debtParams: (string | number)[] = [];
@@ -285,12 +291,15 @@ export async function getSalesByPayment(
   scope: ReportScope = "consolidado",
 ): Promise<SalesByPaymentRow[]> {
   const db = await getDb();
-  const { clause, params } = await salesPeriodFilter(days, scope);
+  const { clause, params } = await salesPeriodFilter(days, scope, "s");
   return db.select<SalesByPaymentRow[]>(
-    `SELECT payment_method, COUNT(*) AS count, COALESCE(SUM(total),0) AS total
-     FROM sales
+    `SELECT sp.payment_method AS payment_method,
+            COUNT(DISTINCT s.id) AS count,
+            COALESCE(SUM(sp.amount),0) AS total
+     FROM sale_payments sp
+     JOIN sales s ON s.id = sp.sale_id
      WHERE ${clause}
-     GROUP BY payment_method
+     GROUP BY sp.payment_method
      ORDER BY total DESC`,
     params,
   );
@@ -315,12 +324,15 @@ export async function getSalesByPaymentMonthToDate(
   scope: ReportScope = "consolidado",
 ): Promise<SalesByPaymentRow[]> {
   const db = await getDb();
-  const { clause, params } = await salesMonthToDateFilter(scope);
+  const { clause, params } = await salesMonthToDateFilter(scope, "s");
   return db.select<SalesByPaymentRow[]>(
-    `SELECT payment_method, COUNT(*) AS count, COALESCE(SUM(total),0) AS total
-     FROM sales
+    `SELECT sp.payment_method AS payment_method,
+            COUNT(DISTINCT s.id) AS count,
+            COALESCE(SUM(sp.amount),0) AS total
+     FROM sale_payments sp
+     JOIN sales s ON s.id = sp.sale_id
      WHERE ${clause}
-     GROUP BY payment_method
+     GROUP BY sp.payment_method
      ORDER BY total DESC`,
     params,
   );

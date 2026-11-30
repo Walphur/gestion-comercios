@@ -253,6 +253,7 @@ fn apply_delete(conn: &Connection, event: &SyncEvent) -> LanResult<()> {
                 for sql in [
                     "UPDATE quotes SET sale_id = NULL WHERE sale_id = ?1",
                     "UPDATE service_orders SET sale_id = NULL WHERE sale_id = ?1",
+                    "DELETE FROM sale_payments WHERE sale_id = ?1",
                     "DELETE FROM sale_items WHERE sale_id = ?1",
                     "DELETE FROM sales WHERE id = ?1",
                 ] {
@@ -1061,6 +1062,31 @@ fn apply_sale(conn: &Connection, event: &SyncEvent) -> LanResult<()> {
                         stock_qty,
                         item_sync
                     ],
+                )
+                .map_err(LanSyncError::db)?;
+            }
+        }
+    }
+
+    if let Some(payments) = p.get("payments").and_then(|v| v.as_array()) {
+        if conn.prepare("SELECT 1 FROM sale_payments LIMIT 0").is_ok() {
+            conn.execute("DELETE FROM sale_payments WHERE sale_id = ?1", [sale_id])
+                .map_err(LanSyncError::db)?;
+            for (idx, pay) in payments.iter().enumerate() {
+                let method = str_field(pay, "payment_method").unwrap_or("efectivo");
+                let amount = f64_field(pay, "amount", 0.0);
+                if amount <= 0.0 {
+                    continue;
+                }
+                let installments = pay.get("installments").and_then(|v| v.as_i64());
+                let sort_order = pay
+                    .get("sort_order")
+                    .and_then(|v| v.as_i64())
+                    .unwrap_or(idx as i64);
+                conn.execute(
+                    "INSERT INTO sale_payments (sale_id, payment_method, amount, installments, sort_order)
+                     VALUES (?1,?2,?3,?4,?5)",
+                    params![sale_id, method, amount, installments, sort_order],
                 )
                 .map_err(LanSyncError::db)?;
             }

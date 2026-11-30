@@ -77,11 +77,20 @@ export async function loadShiftReport(sessionId: number): Promise<ShiftReport> {
   const session = sessions[0];
   if (!session) throw new Error("No se encontró el turno.");
 
-  const [byPayment, voided, items, tips, movements, debt, accounts, map] = await Promise.all([
+  const [byPayment, saleTotals, voided, items, tips, movements, debt, accounts, map] = await Promise.all([
     db.select<SalesByPaymentRow[]>(
-      `SELECT payment_method, COUNT(*) AS count, COALESCE(SUM(total), 0) AS total
-       FROM sales WHERE cash_session_id = $1 AND voided = 0
-       GROUP BY payment_method ORDER BY total DESC`,
+      `SELECT sp.payment_method AS payment_method,
+              COUNT(DISTINCT s.id) AS count,
+              COALESCE(SUM(sp.amount), 0) AS total
+       FROM sale_payments sp
+       JOIN sales s ON s.id = sp.sale_id
+       WHERE s.cash_session_id = $1 AND s.voided = 0
+       GROUP BY sp.payment_method ORDER BY total DESC`,
+      [sessionId],
+    ),
+    db.select<{ count: number; total: number }[]>(
+      `SELECT COUNT(*) AS count, COALESCE(SUM(total), 0) AS total
+       FROM sales WHERE cash_session_id = $1 AND voided = 0`,
       [sessionId],
     ),
     db.select<{ count: number; total: number }[]>(
@@ -120,8 +129,8 @@ export async function loadShiftReport(sessionId: number): Promise<ShiftReport> {
     getMethodMap(),
   ]);
 
-  const count = byPayment.reduce((a, r) => a + r.count, 0);
-  const total = roundMoney(byPayment.reduce((a, r) => a + r.total, 0));
+  const count = saleTotals[0]?.count ?? 0;
+  const total = roundMoney(saleTotals[0]?.total ?? 0);
   const cashSales = roundMoney(
     byPayment.filter((r) => r.payment_method === "efectivo").reduce((a, r) => a + r.total, 0),
   );

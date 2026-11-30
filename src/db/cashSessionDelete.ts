@@ -58,6 +58,11 @@ async function readPreview(db: Db, sessionId: number): Promise<ShiftDeletePrevie
        LEFT JOIN customers c ON c.id = s.customer_id
        WHERE s.cash_session_id = $1 AND (
          ${FIADO_SQL}
+         OR EXISTS (
+           SELECT 1 FROM sale_payments sp
+           WHERE sp.sale_id = s.id
+             AND lower(sp.payment_method) IN ('fiado', 'cuenta_corriente')
+         )
          OR EXISTS (SELECT 1 FROM customer_balance_movements m
                     WHERE m.reference_type = 'sale' AND m.reference_id = s.id
                       AND m.customer_id = s.customer_id)

@@ -302,6 +302,15 @@ export default function POS() {
   const [pendingOrdersKey, setPendingOrdersKey] = useState(0);
   const [payment, setPayment] = useState("efectivo");
   const [installments, setInstallments] = useState(1);
+  /** Cobro con 2+ medios (ej. efectivo + tarjeta). */
+  const [combinePay, setCombinePay] = useState(false);
+  const [splitLines, setSplitLines] = useState<{ method: string; amount: number | "" }[]>([
+    { method: "efectivo", amount: "" },
+    { method: "débito", amount: "" },
+  ]);
+  /** En cuenta corriente: cuánto paga ahora (el resto queda anotado). */
+  const [payNowAmount, setPayNowAmount] = useState<number | "">("");
+  const [payNowMethod, setPayNowMethod] = useState("efectivo");
   const [saleNote, setSaleNote] = useState("");
   const [paymentSurcharges, setPaymentSurcharges] = useState<PaymentSurchargeMap>({});
   const [paid, setPaid] = useState<number | "">("");
@@ -409,6 +418,9 @@ export default function POS() {
     ...(features.customers ? ["fiado"] : []),
   ];
   const isFiado = payment === "fiado";
+  const splitMethods = paymentMethods.filter(
+    (m) => m !== "mercadopago" && m !== "payway" && m !== "fiado",
+  );
 
   const reloadQuickPick = useCallback(() => {
     getPosQuickPickProducts()
@@ -1126,6 +1138,10 @@ export default function POS() {
 
   function applyPaymentChange(nextMethod: string, nextInstallments = 1) {
     if (chargingWebOrder && isWebOrderPaid(chargingWebOrder)) return;
+    if (nextMethod === "mercadopago" || nextMethod === "payway") {
+      setCombinePay(false);
+      setPayNowAmount("");
+    }
     const cartSub = roundMoney(cart.reduce((acc, i) => acc + cartLineFinal(i), 0));
     const current =
       globalTargetTotal != null
@@ -1139,7 +1155,62 @@ export default function POS() {
     }
     setPayment(nextMethod);
     setInstallments(nextInstallments);
-    if (nextMethod === "fiado") setPaid("");
+    if (nextMethod === "fiado") {
+      setPaid("");
+      setCombinePay(false);
+    }
+  }
+
+  function enableCombinePay() {
+    if (payment === "mercadopago" || payment === "payway") return;
+    const half = roundMoney(total / 2);
+    const rest = roundMoney(total - half);
+    const first = payment === "fiado" ? "efectivo" : payment;
+    const second = splitMethods.find((m) => m !== first) ?? "débito";
+    setCombinePay(true);
+    setPayment(first);
+    setPayNowAmount("");
+    setSplitLines([
+      { method: first, amount: half },
+      { method: second, amount: rest },
+    ]);
+  }
+
+  function buildCheckoutPayments(): { payment_method: string; amount: number; installments?: number | null }[] {
+    if (combinePay) {
+      return splitLines
+        .map((l) => ({
+          payment_method: l.method,
+          amount: roundMoney(typeof l.amount === "number" ? l.amount : 0),
+          installments: l.method === "crédito" ? installments : null,
+        }))
+        .filter((l) => l.amount > 0.004);
+    }
+    if (isFiado) {
+      const now = roundMoney(typeof payNowAmount === "number" ? Math.max(0, payNowAmount) : 0);
+      if (now > 0.004) {
+        const onAccount = roundMoney(Math.max(0, total - now));
+        const lines = [
+          {
+            payment_method: payNowMethod,
+            amount: Math.min(now, total),
+            installments: payNowMethod === "crédito" ? installments : null,
+          },
+        ];
+        if (onAccount > 0.004) {
+          lines.push({ payment_method: "fiado", amount: onAccount, installments: null });
+        }
+        return lines;
+      }
+      return [{ payment_method: "fiado", amount: total, installments: null }];
+    }
+    return [
+      {
+        payment_method: payment,
+        amount: total,
+        installments: payment === "crédito" ? installments : null,
+      },
+    ];
   }
   async function removeItem(key: string) {
     const item = cart.find((i) => i.key === key);
@@ -1185,11 +1256,33 @@ export default function POS() {
   }, [cart.length]);
 
   const resolvePaidAmount = useCallback((): number | null => {
-    if (isFiado) return null;
-    if (payment !== "efectivo") return total;
-    if (typeof paid === "number" && paid >= total) return paid;
-    return total;
-  }, [isFiado, payment, paid, total]);
+    const lines = (() => {
+      if (combinePay) {
+        return splitLines.map((l) => ({
+          method: l.method,
+          amount: typeof l.amount === "number" ? l.amount : 0,
+        }));
+      }
+      if (isFiado && typeof payNowAmount === "number" && payNowAmount > 0) {
+        return [{ method: payNowMethod, amount: payNowAmount }];
+      }
+      if (isFiado) return [];
+      return [{ method: payment, amount: total }];
+    })();
+    const cashPart = roundMoney(
+      lines.filter((l) => l.method === "efectivo").reduce((a, l) => a + l.amount, 0),
+    );
+    if (cashPart <= 0.004) {
+      if (isFiado && !(typeof payNowAmount === "number" && payNowAmount > 0) && !combinePay) return null;
+      if (lines.every((l) => l.method !== "efectivo")) return total;
+    }
+    if (payment === "efectivo" && !combinePay && !isFiado) {
+      if (typeof paid === "number" && paid >= total) return paid;
+      return total;
+    }
+    if (cashPart > 0.004 && typeof paid === "number" && paid >= cashPart) return paid;
+    return cashPart > 0.004 ? cashPart : total;
+  }, [isFiado, payment, paid, total, combinePay, splitLines, payNowAmount, payNowMethod]);
 
   const adjustLastCartItem = useCallback((delta: number) => {
     setCart((c) => {
@@ -1236,9 +1329,38 @@ export default function POS() {
       }
     }
     const cid = customerId === "" ? null : customerId;
+    const checkoutPayments = buildCheckoutPayments();
+    const onAccount = roundMoney(
+      checkoutPayments
+        .filter((p) => p.payment_method === "fiado" || p.payment_method === "cuenta_corriente")
+        .reduce((a, p) => a + p.amount, 0),
+    );
+    if (onAccount > 0.004 && !cid) {
+      showUserError("Seleccioná un cliente para anotar en cuenta corriente.", "Falta el cliente");
+      return;
+    }
+    const paySum = roundMoney(checkoutPayments.reduce((a, p) => a + p.amount, 0));
+    if (Math.abs(paySum - total) > 0.02) {
+      showUserError(
+        `Los medios de pago suman ${formatMoney(paySum, currency)} y la venta es ${formatMoney(total, currency)}.`,
+        "Revisá los montos",
+      );
+      return;
+    }
+    const primaryMethod =
+      checkoutPayments.length === 1 ? checkoutPayments[0]!.payment_method : "mixto";
     const paidAmount = resolvePaidAmount();
+    const cashInSale = roundMoney(
+      checkoutPayments
+        .filter((p) => p.payment_method === "efectivo")
+        .reduce((a, p) => a + p.amount, 0),
+    );
     const changeDue =
-      paidAmount != null && paidAmount >= total ? paidAmount - total : null;
+      paidAmount != null && cashInSale > 0.004 && paidAmount >= cashInSale
+        ? roundMoney(paidAmount - cashInSale)
+        : paidAmount != null && paidAmount >= total
+          ? roundMoney(paidAmount - total)
+          : null;
 
     let resolvedCustomerId = cid;
     let resolvedPickupName = pickupName.trim();
@@ -1382,7 +1504,8 @@ export default function POS() {
       subtotal,
       discount_pct: saleGlobalDiscount,
       total,
-      payment_method: payment,
+      payment_method: primaryMethod === "mixto" ? payment : primaryMethod,
+      payments: checkoutPayments,
       installments,
       note: normalizeSaleNote(saleNote),
       paid: paidAmount,
@@ -1447,7 +1570,7 @@ export default function POS() {
     }
 
     const soldLines = cart;
-    const printCashDrawer = payment === "efectivo";
+    const printCashDrawer = checkoutPayments.some((p) => p.payment_method === "efectivo");
     const kitchenNote =
       orderType === "takeaway"
         ? `PARA LLEVAR · ${resolvedPickupName}`
@@ -1471,6 +1594,13 @@ export default function POS() {
     setPaid("");
     setPayment("efectivo");
     setInstallments(1);
+    setCombinePay(false);
+    setPayNowAmount("");
+    setPayNowMethod("efectivo");
+    setSplitLines([
+      { method: "efectivo", amount: "" },
+      { method: "débito", amount: "" },
+    ]);
     setSaleNote("");
     setCustomerId("");
     setResourceId(defaultResourceId);
@@ -2359,6 +2489,132 @@ export default function POS() {
                   que cobrar de nuevo.
                 </p>
               </div>
+            ) : combinePay ? (
+              <div className="min-w-0 space-y-3">
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                  <p className="pos-pay__eyebrow">Varios medios</p>
+                  <button
+                    type="button"
+                    className="text-sm font-medium text-brand-600 hover:underline"
+                    onClick={() => setCombinePay(false)}
+                  >
+                    Un solo medio
+                  </button>
+                </div>
+                {splitLines.map((line, idx) => {
+                  const used = roundMoney(
+                    splitLines.reduce(
+                      (a, l, i) => a + (i === idx ? 0 : typeof l.amount === "number" ? l.amount : 0),
+                      0,
+                    ),
+                  );
+                  const suggested = roundMoney(Math.max(0, total - used));
+                  return (
+                    <div
+                      key={idx}
+                      className="grid min-w-0 grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] items-end gap-2"
+                    >
+                      <label className="min-w-0">
+                        <span className="mb-1 block text-xs text-ink-muted">Medio {idx + 1}</span>
+                        <select
+                          className={checkoutControlClass}
+                          value={line.method}
+                          onChange={(e) => {
+                            const method = e.target.value;
+                            setSplitLines((rows) =>
+                              rows.map((r, i) => (i === idx ? { ...r, method } : r)),
+                            );
+                            if (idx === 0) setPayment(method);
+                          }}
+                        >
+                          {splitMethods.map((m) => (
+                            <option key={m} value={m}>
+                              {PAYMENT_BUTTON_LABELS[m] ?? paymentLabel(m)}
+                            </option>
+                          ))}
+                          {features.customers ? (
+                            <option value="fiado">{creditLabels.button}</option>
+                          ) : null}
+                        </select>
+                      </label>
+                      <label className="min-w-0">
+                        <span className="mb-1 block text-xs text-ink-muted">Monto</span>
+                        <input
+                          type="number"
+                          className={`${checkoutControlClass} wt-field--number`}
+                          value={line.amount}
+                          placeholder={String(suggested)}
+                          onChange={(e) => {
+                            const v = e.target.value === "" ? "" : Number(e.target.value);
+                            setSplitLines((rows) =>
+                              rows.map((r, i) => (i === idx ? { ...r, amount: v } : r)),
+                            );
+                          }}
+                          {...numberFieldFocusProps()}
+                        />
+                      </label>
+                      {splitLines.length > 2 ? (
+                        <button
+                          type="button"
+                          className="mb-1 inline-flex h-10 w-10 items-center justify-center rounded-xl text-ink-muted hover:bg-danger/10 hover:text-danger"
+                          aria-label={`Quitar medio ${idx + 1}`}
+                          onClick={() => setSplitLines((rows) => rows.filter((_, i) => i !== idx))}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      ) : (
+                        <span className="w-10" aria-hidden />
+                      )}
+                    </div>
+                  );
+                })}
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 text-sm">
+                  <button
+                    type="button"
+                    className="font-medium text-brand-600 hover:underline"
+                    onClick={() => {
+                      const used = roundMoney(
+                        splitLines.reduce(
+                          (a, l) => a + (typeof l.amount === "number" ? l.amount : 0),
+                          0,
+                        ),
+                      );
+                      const nextMethod =
+                        splitMethods.find((m) => !splitLines.some((l) => l.method === m)) ??
+                        "efectivo";
+                      setSplitLines((rows) => [
+                        ...rows,
+                        { method: nextMethod, amount: roundMoney(Math.max(0, total - used)) },
+                      ]);
+                    }}
+                  >
+                    + Otro medio
+                  </button>
+                  <span className="tabular-nums text-ink-muted">
+                    Suma{" "}
+                    {formatMoney(
+                      roundMoney(
+                        splitLines.reduce(
+                          (a, l) => a + (typeof l.amount === "number" ? l.amount : 0),
+                          0,
+                        ),
+                      ),
+                      currency,
+                    )}{" "}
+                    / {formatMoney(total, currency)}
+                  </span>
+                </div>
+                {splitLines.some((l) => l.method === "crédito") || payment === "crédito" ? (
+                  <CreditInstallmentsPicker
+                    value={installments}
+                    onChange={setInstallments}
+                    surcharges={paymentSurcharges}
+                  />
+                ) : null}
+                {splitLines.some((l) => l.method === "fiado") ? (
+                  <p className="text-sm text-ink-muted">{creditLabels.saleNote}</p>
+                ) : null}
+              </div>
             ) : (
             <div>
               <p className="pos-pay__eyebrow">Medio de pago</p>
@@ -2396,6 +2652,15 @@ export default function POS() {
                   );
                 })}
               </div>
+              {payment !== "mercadopago" && payment !== "payway" ? (
+                <button
+                  type="button"
+                  className="mt-2 text-sm font-medium text-brand-600 hover:underline"
+                  onClick={enableCombinePay}
+                >
+                  Combinar medios (ej. efectivo + tarjeta)
+                </button>
+              ) : null}
               {payment === "crédito" && (
                 <div className="mt-2 min-w-0">
                   <CreditInstallmentsPicker
@@ -2413,7 +2678,7 @@ export default function POS() {
             </div>
             )}
 
-            {payment === "efectivo" ? (
+            {!combinePay && payment === "efectivo" ? (
               <div className="pos-pay__cash" key="efectivo">
                 <label className="pos-pay__cash-box">
                   <span>Paga con</span>
@@ -2448,10 +2713,54 @@ export default function POS() {
                   </strong>
                 </div>
               </div>
-            ) : isFiado ? (
-              <p className="pos-pay__note" key="fiado">
-                {creditLabels.saleNote}
-              </p>
+            ) : !combinePay && isFiado ? (
+              <div className="space-y-3" key="fiado">
+                <p className="pos-pay__note">{creditLabels.saleNote}</p>
+                <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+                  <label className="min-w-0">
+                    <span className="mb-1 block text-xs text-ink-muted">Paga ahora (opcional)</span>
+                    <input
+                      type="number"
+                      className={`${checkoutControlClass} wt-field--number`}
+                      value={payNowAmount}
+                      placeholder="0"
+                      onChange={(e) =>
+                        setPayNowAmount(e.target.value === "" ? "" : Number(e.target.value))
+                      }
+                      {...numberFieldFocusProps()}
+                    />
+                  </label>
+                  <label className="min-w-0">
+                    <span className="mb-1 block text-xs text-ink-muted">Con</span>
+                    <select
+                      className={checkoutControlClass}
+                      value={payNowMethod}
+                      onChange={(e) => setPayNowMethod(e.target.value)}
+                      disabled={!(typeof payNowAmount === "number" && payNowAmount > 0)}
+                    >
+                      {splitMethods.map((m) => (
+                        <option key={m} value={m}>
+                          {PAYMENT_BUTTON_LABELS[m] ?? paymentLabel(m)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <p className="text-sm tabular-nums text-ink">
+                  Queda en {creditLabels.button.toLowerCase()}:{" "}
+                  <strong>
+                    {formatMoney(
+                      roundMoney(
+                        Math.max(
+                          0,
+                          total - (typeof payNowAmount === "number" ? Math.max(0, payNowAmount) : 0),
+                        ),
+                      ),
+                      currency,
+                    )}
+                  </strong>
+                </p>
+              </div>
             ) : null}
 
             <label className="pos-pay__adjust">

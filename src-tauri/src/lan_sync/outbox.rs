@@ -805,6 +805,34 @@ fn build_sale(conn: &Connection, sync_id: &str) -> LanResult<Value> {
             obj.insert("note".into(), json!(note));
         }
     }
+    if conn
+        .prepare("SELECT 1 FROM sale_payments LIMIT 0")
+        .is_ok()
+    {
+        let mut pay_stmt = conn
+            .prepare(
+                "SELECT payment_method, amount, installments, sort_order
+                 FROM sale_payments WHERE sale_id = ?1 ORDER BY sort_order, id",
+            )
+            .map_err(LanSyncError::db)?;
+        let pays_iter = pay_stmt
+            .query_map([sale_id], |r| {
+                Ok(json!({
+                    "payment_method": r.get::<_, String>(0)?,
+                    "amount": r.get::<_, f64>(1)?,
+                    "installments": r.get::<_, Option<i64>>(2)?,
+                    "sort_order": r.get::<_, i64>(3)?,
+                }))
+            })
+            .map_err(LanSyncError::db)?;
+        let mut payments = Vec::new();
+        for p in pays_iter {
+            payments.push(p.map_err(LanSyncError::db)?);
+        }
+        if let Some(obj) = payload.as_object_mut() {
+            obj.insert("payments".into(), Value::Array(payments));
+        }
+    }
     Ok(payload)
 }
 

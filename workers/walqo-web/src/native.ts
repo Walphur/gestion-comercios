@@ -142,8 +142,11 @@ export const NATIVE_COMMANDS: Record<string, Handler> = {
     return withImmediateTransaction(async () => {
       const db = await getDb();
       const [sales] = await db.select<{ total: number }[]>(
-        `SELECT COALESCE(SUM(total), 0) AS total FROM sales
-         WHERE cash_session_id = ?1 AND voided = 0 AND payment_method = 'efectivo'`,
+        `SELECT COALESCE(SUM(sp.amount), 0) AS total
+         FROM sale_payments sp
+         JOIN sales s ON s.id = sp.sale_id
+         WHERE s.cash_session_id = ?1 AND s.voided = 0
+           AND lower(sp.payment_method) = 'efectivo'`,
         [sessionId],
       );
       const [moves] = await db.select<{ total: number }[]>(

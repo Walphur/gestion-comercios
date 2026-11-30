@@ -33,6 +33,7 @@ import {
   type SaleListFacets,
   type SaleUpdateInput,
 } from "../db/sales";
+import { listSalePayments, type SalePaymentRow } from "../db/salePayments";
 import { logAuditAction } from "../lib/tauri";
 import type { Sale, SaleItem } from "../types";
 import { formatMoney, formatQty, todayYmd } from "../lib/format";
@@ -50,7 +51,8 @@ function paymentTone(method: string): "success" | "info" | "brand" | "warning" |
   if (m.includes("crédito") || m.includes("credito")) return "brand";
   if (m.includes("transfer")) return "warning";
   if (m.includes("qr") || m.includes("mercado")) return "info";
-  if (m.includes("fiado")) return "danger";
+  if (m.includes("fiado") || m.includes("cuenta")) return "danger";
+  if (m.includes("mixto")) return "brand";
   return "neutral";
 }
 
@@ -60,7 +62,11 @@ export default function Sales() {
   const { reportsFull } = usePlanEntitlements();
   const [sales, setSales] = useState<Sale[]>([]);
   const [summary, setSummary] = useState<SalesSummary>({ todayTotal: 0, todayCount: 0 });
-  const [detail, setDetail] = useState<{ sale: Sale; items: SaleItem[] } | null>(null);
+  const [detail, setDetail] = useState<{
+    sale: Sale;
+    items: SaleItem[];
+    payments: SalePaymentRow[];
+  } | null>(null);
   const [editing, setEditing] = useState(false);
   const [voiding, setVoiding] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -117,16 +123,16 @@ export default function Sales() {
   }, [sales, summary]);
 
   async function openDetail(sale: Sale) {
-    const items = await getSaleItems(sale.id);
+    const [items, payments] = await Promise.all([getSaleItems(sale.id), listSalePayments(sale.id)]);
     setEditing(false);
-    setDetail({ sale, items });
+    setDetail({ sale, items, payments });
   }
 
   async function openEdit(sale: Sale) {
     if (!canEdit || sale.voided) return;
-    const items = await getSaleItems(sale.id);
+    const [items, payments] = await Promise.all([getSaleItems(sale.id), listSalePayments(sale.id)]);
     setEditing(true);
-    setDetail({ sale, items });
+    setDetail({ sale, items, payments });
   }
 
   function closeDetail() {
@@ -475,7 +481,13 @@ export default function Sales() {
                 <span>Origen: Mostrador</span>
               )}
               <span data-testid="sale-detail-payment">
-                Pago: {formatSalePayment(detail.sale.payment_method, detail.sale.installments, rubro)}
+                Pago:{" "}
+                {formatSalePayment(
+                  detail.sale.payment_method,
+                  detail.sale.installments,
+                  rubro,
+                  detail.payments,
+                )}
               </span>
               {detail.sale.customer_name && (
                 <span>Cliente: {detail.sale.customer_name}</span>

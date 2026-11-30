@@ -15,6 +15,7 @@ const LABELS: Record<string, string> = {
   mp: "Mercado Pago",
   fiado: "Fiado",
   cuenta_corriente: "Fiado",
+  mixto: "Varios medios",
 };
 
 export function formatPaymentMethod(method: string, rubro?: string | null): string {
@@ -30,7 +31,22 @@ export function formatSalePayment(
   method: string,
   installments?: number | null,
   rubro?: string | null,
+  paymentLines?: { payment_method: string; amount: number; installments?: number | null }[] | null,
 ): string {
+  if (paymentLines && paymentLines.length > 1) {
+    return paymentLines
+      .map((p) => {
+        const base = formatPaymentMethod(p.payment_method, rubro);
+        const cuotas =
+          p.payment_method.trim().toLowerCase() === "crédito" &&
+          p.installments != null &&
+          p.installments > 1
+            ? ` · ${p.installments} cuotas`
+            : "";
+        return `${base}${cuotas}`;
+      })
+      .join(" + ");
+  }
   const label = formatPaymentMethod(method, rubro);
   const credit = method.trim().toLowerCase() === "crédito";
   return credit && installments != null && installments > 1 ? `${label} · ${installments} cuotas` : label;

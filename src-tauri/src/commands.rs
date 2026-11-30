@@ -196,13 +196,25 @@ pub fn close_cash_session_blind(
     let db_path = get_db_path()?;
     let conn = Connection::open(&db_path).map_err(|e| e.to_string())?;
 
+    // Preferí sale_payments (pagos mixtos); si la tabla aún no existe, caé al medio de la venta.
     let sales_cash: f64 = conn
         .query_row(
-            "SELECT COALESCE(SUM(total), 0) FROM sales
-             WHERE cash_session_id = ?1 AND voided = 0 AND payment_method = 'efectivo'",
+            "SELECT COALESCE(SUM(sp.amount), 0)
+             FROM sale_payments sp
+             JOIN sales s ON s.id = sp.sale_id
+             WHERE s.cash_session_id = ?1 AND s.voided = 0
+               AND lower(sp.payment_method) = 'efectivo'",
             [session_id],
             |r| r.get(0),
         )
+        .or_else(|_| {
+            conn.query_row(
+                "SELECT COALESCE(SUM(total), 0) FROM sales
+                 WHERE cash_session_id = ?1 AND voided = 0 AND payment_method = 'efectivo'",
+                [session_id],
+                |r| r.get(0),
+            )
+        })
         .map_err(|e| e.to_string())?;
 
     let movements_net: f64 = conn

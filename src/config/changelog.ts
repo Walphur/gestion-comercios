@@ -48,6 +48,16 @@ export const CHANGELOG: ReleaseNote[] = [
         to: "/pos",
         when: (ctx) => ctx.rubroId === "ropa",
       },
+      {
+        kind: "nuevo",
+        text: "Al cobrar podés combinar medios (por ejemplo mitad efectivo y mitad tarjeta).",
+        to: "/pos",
+      },
+      {
+        kind: "nuevo",
+        text: "En cuenta corriente o fiado podés anotar que pagó una parte ahora y el resto queda debiendo.",
+        to: "/pos",
+      },
     ],
   },
   {
