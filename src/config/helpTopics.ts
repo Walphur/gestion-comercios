@@ -173,7 +173,13 @@ export const HELP_TOPICS: HelpTopic[] = [
             "Arriba ves a quién llamar y los turnos de hoy.",
             "Cada servicio aparece con el profesional que lo hace.",
           ]
-        : [
+        : ctx.rubro.id === "gimnasio"
+          ? [
+              "Buscá al socio por nombre, DNI o el código QR del carnet (wqg:…). El semáforo dice si puede entrar.",
+              "Con deuda de cuota, Configuración define si bloqueás, avisás o dejás pasar. El plan vencido siempre bloquea.",
+              "Abajo ves quiénes vencen en 7 días, los check-ins de hoy y la ocupación de las clases.",
+            ]
+          : [
             "La franja de arriba te dice si la caja está abierta y cuánto llevás vendido hoy.",
             "Stock crítico te avisa qué reponer antes de quedarte sin nada.",
             ...(ctx.features.stock
@@ -498,13 +504,20 @@ export const HELP_TOPICS: HelpTopic[] = [
     to: "/reportes",
     matches: (p) => p === "/reportes",
     visible: (ctx) => ctx.features.reports && !isClinic(ctx),
-    tips: () => [
-      "¿Cuánto entró en Mercado Pago, en el banco o en efectivo? Mirá Reportes → Resumen → ¿Dónde entró la plata?, o tocá Resumen hoy.",
-      "Elegí el período o «Elegir fechas» para ver de un día a otro, y filtrá por cajero.",
-      "CSV baja los datos para abrirlos en Excel. «Imprimir» saca en papel o PDF lo que estás viendo.",
-      "La ganancia sale de los costos que cargaste en cada producto. «Resultado» le resta también los gastos.",
-      "En «Más reportes» ves lo que te deben los clientes, lo que le debés a proveedores y cuánto vale tu mercadería.",
-    ],
+    tips: (ctx) =>
+      ctx.rubro.id === "gimnasio"
+        ? [
+            "En Operación → Gimnasio ves socios activos, quiénes vencen en 7 días, deuda de cuotas, check-ins de hoy y ocupación de clases.",
+            "Elegí el período para ventas de la tienda del gym; el tab Gimnasio es la foto de hoy.",
+            "«Imprimir» saca en papel o PDF lo que estás viendo.",
+          ]
+        : [
+            "¿Cuánto entró en Mercado Pago, en el banco o en efectivo? Mirá Reportes → Resumen → ¿Dónde entró la plata?, o tocá Resumen hoy.",
+            "Elegí el período o «Elegir fechas» para ver de un día a otro, y filtrá por cajero.",
+            "CSV baja los datos para abrirlos en Excel. «Imprimir» saca en papel o PDF lo que estás viendo.",
+            "La ganancia sale de los costos que cargaste en cada producto. «Resultado» le resta también los gastos.",
+            "En «Más reportes» ves lo que te deben los clientes, lo que le debés a proveedores y cuánto vale tu mercadería.",
+          ],
   },
   {
     id: "sugerencias",

@@ -1,6 +1,6 @@
 /**
- * Gimnasios Y1: planes, membresías, cobro, check-in, clases/cupo/reservas + profes (Y0 §3–§5).
- * Reportes pesados / WhatsApp / pausa → Y2.
+ * Gimnasios Y1: planes, membresías, cobro, check-in, clases/cupo/reservas + profes + reportes básicos (Y0 §3–§5, §7).
+ * WhatsApp / pausa / biometría → Y2.
  */
 import { getLicenseStatus } from "../lib/license";
 import { resolvePlanEntitlements, entitlementBlockedMessage } from "../config/planEntitlements";
@@ -1403,4 +1403,123 @@ export async function listClassOccupancyToday(): Promise<ClassSessionOccupancy[]
      ORDER BY s.starts_at ASC`,
     [today],
   );
+}
+
+/** Fila de deuda de membresía para Reportes (Y0 §7). */
+export interface GymDebtRow {
+  membership_id: number;
+  customer_id: number;
+  customer_name: string;
+  customer_document: string | null;
+  plan_name: string;
+  debt_amount: number;
+  oldest_due_on: string;
+}
+
+/** Membresía activa que vence en N días (detalle de reportes). */
+export interface GymExpiringRow {
+  membership_id: number;
+  customer_id: number;
+  customer_name: string;
+  customer_document: string | null;
+  plan_name: string;
+  ends_on: string;
+}
+
+export interface GymCheckInSummary {
+  total: number;
+  ok: number;
+  blocked: number;
+}
+
+/** Snapshot operativo del gym: activos, vencen 7d, deuda, check-ins hoy, ocupación. */
+export interface GymOpsReport {
+  activeCount: number;
+  expiring: GymExpiringRow[];
+  debtors: GymDebtRow[];
+  debtTotal: number;
+  checkIns: GymCheckInSummary;
+  occupancy: ClassSessionOccupancy[];
+}
+
+export async function listGymMembershipsWithDebt(
+  asOf = todayYmd(),
+  limit = 80,
+): Promise<GymDebtRow[]> {
+  if (!YMD.test(asOf)) return [];
+  const db = await getDb();
+  return db.select<GymDebtRow[]>(
+    `SELECT m.id AS membership_id,
+            m.customer_id,
+            c.name AS customer_name,
+            c.document AS customer_document,
+            p.name AS plan_name,
+            COALESCE(SUM(ch.amount - ch.paid_amount), 0) AS debt_amount,
+            MIN(ch.due_on) AS oldest_due_on
+     FROM memberships m
+     JOIN customers c ON c.id = m.customer_id
+     JOIN membership_plans p ON p.id = m.plan_id
+     JOIN membership_charges ch ON ch.membership_id = m.id
+     WHERE ch.status IN ('pending', 'partial')
+       AND ch.due_on < $1
+       AND (ch.amount - ch.paid_amount) > 0.009
+     GROUP BY m.id, m.customer_id, c.name, c.document, p.name
+     HAVING COALESCE(SUM(ch.amount - ch.paid_amount), 0) > 0.009
+     ORDER BY debt_amount DESC, c.name ASC
+     LIMIT $2`,
+    [asOf, limit],
+  );
+}
+
+export async function getGymCheckInSummaryToday(): Promise<GymCheckInSummary> {
+  const db = await getDb();
+  const today = todayYmd();
+  const rows = await db.select<{ result: CheckInResult; n: number }[]>(
+    `SELECT result, COUNT(*) AS n
+     FROM check_ins
+     WHERE date(at) = date($1)
+     GROUP BY result`,
+    [today],
+  );
+  let total = 0;
+  let ok = 0;
+  let blocked = 0;
+  for (const r of rows) {
+    const n = Number(r.n ?? 0);
+    total += n;
+    if (r.result === "ok") ok += n;
+    else blocked += n;
+  }
+  return { total, ok, blocked };
+}
+
+/** Reportes básicos Y1 (Y0 menú Reportes). */
+export async function getGymOpsReport(): Promise<GymOpsReport> {
+  await expireStaleMemberships();
+  const [activeCount, expiringMemberships, debtors, checkIns, occupancy] = await Promise.all([
+    countActiveMemberships(),
+    listMembershipsExpiringSoon(7),
+    listGymMembershipsWithDebt(),
+    getGymCheckInSummaryToday(),
+    listClassOccupancyToday(),
+  ]);
+  const expiring: GymExpiringRow[] = expiringMemberships
+    .filter((m) => m.ends_on)
+    .map((m) => ({
+      membership_id: m.id,
+      customer_id: m.customer_id,
+      customer_name: m.customer_name ?? "Socio",
+      customer_document: m.customer_document ?? null,
+      plan_name: m.plan_name ?? "Plan",
+      ends_on: m.ends_on!,
+    }));
+  const debtTotal = debtors.reduce((acc, r) => acc + Number(r.debt_amount), 0);
+  return {
+    activeCount,
+    expiring,
+    debtors,
+    debtTotal,
+    checkIns,
+    occupancy,
+  };
 }

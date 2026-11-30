@@ -3,6 +3,7 @@ import {
   Clock,
   CreditCard,
   Bike,
+  Dumbbell,
   Landmark,
   Layers,
   MapPin,
@@ -19,6 +20,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { Card, EmptyState } from "../ui";
+import type { GymOpsReport } from "../../db/gym";
 import MoneyInflowCard from "./MoneyInflowCard";
 import EvolutionChart from "./charts/EvolutionChart";
 import DonutChart, { donutColor } from "./charts/DonutChart";
@@ -1296,6 +1298,156 @@ export function CashClosuresPanel({
           </Link>
           .
         </p>
+      </Card>
+    </div>
+  );
+}
+
+/** Operación → Gimnasio (activos, vencen 7d, deuda, check-ins, ocupación). */
+export function GymOpsPanel({
+  report,
+  currency,
+  loading,
+}: {
+  report: GymOpsReport | null;
+  currency: string;
+  loading?: boolean;
+}) {
+  const money = moneyOf(currency);
+
+  if (loading && !report) {
+    return (
+      <div className="report-detail space-y-3">
+        <Card variant="elevated" className="min-w-0 !p-4">
+          <p className="text-sm text-ink-muted">Cargando reportes del gym…</p>
+        </Card>
+      </div>
+    );
+  }
+
+  const r = report ?? {
+    activeCount: 0,
+    expiring: [],
+    debtors: [],
+    debtTotal: 0,
+    checkIns: { total: 0, ok: 0, blocked: 0 },
+    occupancy: [],
+  };
+
+  return (
+    <div className="report-detail space-y-3">
+      <Card variant="elevated" className="min-w-0 !p-4">
+        <div className="mb-3 min-w-0">
+          <h2 className="report-section-title flex items-center gap-2">
+            <Dumbbell size={15} className="text-brand-600" aria-hidden /> Gimnasio · hoy
+          </h2>
+          <p className="mt-1 text-[11px] text-ink-muted">
+            Socios activos, vencimientos, deuda de cuotas, check-ins y ocupación de clases.
+          </p>
+        </div>
+        <div className="grid min-w-0 grid-cols-2 gap-2 lg:grid-cols-4">
+          <div className="min-w-0 rounded-lg border border-[var(--color-panel-border)] px-3 py-2">
+            <p className="text-[10px] font-semibold uppercase text-ink-muted">Activos</p>
+            <p className="text-lg font-bold tabular-nums text-ink">{r.activeCount}</p>
+          </div>
+          <div className="min-w-0 rounded-lg border border-[var(--color-panel-border)] px-3 py-2">
+            <p className="text-[10px] font-semibold uppercase text-ink-muted">Vencen 7 días</p>
+            <p className="text-lg font-bold tabular-nums text-ink">{r.expiring.length}</p>
+          </div>
+          <div className="min-w-0 rounded-lg border border-[var(--color-panel-border)] px-3 py-2">
+            <p className="text-[10px] font-semibold uppercase text-ink-muted">Deuda cuotas</p>
+            <p className="text-lg font-bold tabular-nums text-ink">{money(r.debtTotal)}</p>
+            <p className="text-[10px] text-ink-muted tabular-nums">{r.debtors.length} socios</p>
+          </div>
+          <div className="min-w-0 rounded-lg border border-[var(--color-panel-border)] px-3 py-2">
+            <p className="text-[10px] font-semibold uppercase text-ink-muted">Check-ins hoy</p>
+            <p className="text-lg font-bold tabular-nums text-ink">{r.checkIns.total}</p>
+            <p className="text-[10px] text-ink-muted tabular-nums">
+              {r.checkIns.ok} ok · {r.checkIns.blocked} bloqueados
+            </p>
+          </div>
+        </div>
+      </Card>
+
+      <Card variant="elevated" className="min-w-0 !p-4">
+        <h2 className="report-section-title mb-3">Vencen en 7 días</h2>
+        {r.expiring.length === 0 ? (
+          <EmptyState
+            compact
+            icon={Users}
+            title="Nadie vence esta semana"
+            description="Cuando una membresía activa esté por vencer, aparece acá."
+          />
+        ) : (
+          <ReportGridList
+            columns={[
+              { label: "Socio" },
+              { label: "Plan", width: "minmax(0, 10rem)" },
+              { label: "Vence", num: true },
+            ]}
+            rows={r.expiring.map((row) => [
+              row.customer_document?.trim()
+                ? `${row.customer_name} · ${row.customer_document}`
+                : row.customer_name,
+              row.plan_name,
+              formatDateShort(row.ends_on),
+            ])}
+          />
+        )}
+      </Card>
+
+      <Card variant="elevated" className="min-w-0 !p-4">
+        <h2 className="report-section-title mb-3">Deuda de cuotas</h2>
+        {r.debtors.length === 0 ? (
+          <EmptyState
+            compact
+            icon={Wallet}
+            title="Sin deuda de membresía"
+            description="Cuotas vencidas con saldo aparecen acá (aparte del fiado)."
+          />
+        ) : (
+          <ReportGridList
+            columns={[
+              { label: "Socio" },
+              { label: "Plan", width: "minmax(0, 9rem)" },
+              { label: "Desde", num: true },
+              { label: "Debe", num: true },
+            ]}
+            rows={r.debtors.map((row) => [
+              row.customer_document?.trim()
+                ? `${row.customer_name} · ${row.customer_document}`
+                : row.customer_name,
+              row.plan_name,
+              formatDateShort(row.oldest_due_on),
+              money(Number(row.debt_amount)),
+            ])}
+          />
+        )}
+      </Card>
+
+      <Card variant="elevated" className="min-w-0 !p-4">
+        <h2 className="report-section-title mb-3">Ocupación de clases hoy</h2>
+        {r.occupancy.length === 0 ? (
+          <EmptyState
+            compact
+            icon={Dumbbell}
+            title="Sin clases hoy"
+            description="Cuando haya sesiones programadas, ves el cupo acá."
+          />
+        ) : (
+          <ReportGridList
+            columns={[
+              { label: "Clase" },
+              { label: "Profe", width: "minmax(0, 9rem)" },
+              { label: "Cupo", num: true },
+            ]}
+            rows={r.occupancy.map((s) => [
+              s.room?.trim() ? `${s.title} · ${s.room}` : s.title,
+              s.professional_name?.trim() || "—",
+              `${s.booked} / ${s.capacity}`,
+            ])}
+          />
+        )}
       </Card>
     </div>
   );

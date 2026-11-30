@@ -183,5 +183,6 @@ Carpetas: apps, branding, docs, public, scripts, src, src-tauri, tests, updater,
 - 2026-11-28 — Gimnasios Y1 slice 1 (OK «y1»): rubro `gimnasio` WEB_ONLY; mig 0083 planes/membresías/cuotas; recepción con semáforo; tope 15 socios en gratis; changelog 1.3.51. Queda: cobro cuota→sale, check-in QR, clases, profes, reportes. Sin publish.
 - 2026-11-29 — Gimnasios Y1 slice 2: cobro de cuota (total/parcial) con venta en caja y `sale_id`; mig 0084 `check_ins`; check-in con semáforo + QR `wqg:`; historial de ingresos del día en Inicio. Changelog 1.3.51. Queda: clases, profes, reportes. Sin publish.
 - 2026-11-29 — Gimnasios Y1 slice 3: mig 0085 `class_sessions`/`class_bookings`; cupo; crédito pack al asistir (Y0 §4.3); pantallas Clases y Profesores (`workshop_resources`); ocupación del día en Inicio. Changelog 1.3.51. Queda: reportes amplios; Y2 pausa/WhatsApp. Sin publish.
+- 2026-11-29 — Gimnasios Y1 MVP: Reportes Operación→Gimnasio; QR en ficha del socio; tips Ayuda; landing `/software-para-gimnasios/` + shots/videos; publish 1.3.51. Y2: pausa, WhatsApp, biometría, app socio.
 <!-- walplan:decisions:end -->
 

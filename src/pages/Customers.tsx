@@ -47,6 +47,7 @@ import CustomerHistoryModal from "../components/CustomerHistoryModal";
 import DentalChartModal from "../components/DentalChartModal";
 import CustomerOrganizationInput from "../components/CustomerOrganizationInput";
 import FiadoDetailModal from "../components/FiadoDetailModal";
+import GymMemberQr from "../components/GymMemberQr";
 import {
   isArgentinaStoredPhone,
   phoneToLocalDisplay,
@@ -659,6 +660,20 @@ export default function Customers() {
             onChange={(e) => setForm({ ...form, notes: e.target.value })}
             placeholder={labels.notesPlaceholder}
           />
+
+          {rubro === "gimnasio" && editing ? (
+            <div className="space-y-2 sm:col-span-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                Carnet QR
+              </p>
+              <GymMemberQr
+                customerId={editing.id}
+                customerName={form.name.trim() || editing.name}
+                document={form.document || editing.document}
+                compact
+              />
+            </div>
+          ) : null}
 
           {showVehicles && !editing && labels.vehicleSectionTitle && (
             <div className="rounded-xl border border-[var(--color-panel-border)] p-3 space-y-3">

@@ -414,6 +414,7 @@
     { id: "stock", title: "Stock", description: "Lo que queda y lo que hay que reponer.", src: "/assets/shots/kiosco/app-stock.jpg", alt: "Pantalla de stock de WalQo con alertas" },
     { id: "fiado", title: "Clientes y fiado", description: "La cuenta de cada cliente, sin cuaderno.", src: "/assets/shots/kiosco/app-fiado.jpg", alt: "Clientes de WalQo con la deuda del fiado" },
     { id: "mesas", title: "Restaurantes", description: "Mesas, comandas y la cuenta de cada una.", src: "/assets/shots/gastronomia/app-mesas.jpg", alt: "Salón de un restaurante en WalQo con mesas libres y ocupadas" },
+    { id: "gimnasio", title: "Gimnasios", description: "Recepción, check-in QR y membresías.", src: "/assets/shots/gimnasio/app-recepcion.jpg", alt: "Recepción de un gimnasio en WalQo con semáforo de acceso" },
     { id: "celulares", title: "Celulares", description: "Cada equipo con su IMEI y el dólar del día.", src: "/assets/shots/celulares/app-celulares.jpg", alt: "Pantalla de celulares de WalQo con buscador de IMEI" },
     { id: "taller", title: "Talleres", description: "Órdenes por patente, con su estado.", src: "/assets/shots/taller/app-ordenes.jpg", alt: "Órdenes de servicio de un taller en WalQo" },
     { id: "peluqueria", title: "Peluquerías", description: "La agenda del día y el cobro de cada turno.", src: "/assets/shots/peluqueria/app-agenda.jpg", alt: "Agenda de una peluquería en WalQo" },

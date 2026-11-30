@@ -84,6 +84,18 @@ export const CHANGELOG: ReleaseNote[] = [
         to: "/profesores-gym",
         when: (ctx) => ctx.rubroId === "gimnasio",
       },
+      {
+        kind: "nuevo",
+        text: "En Reportes del gym ves activos, vencimientos, deuda de cuotas, check-ins y ocupación de clases.",
+        to: "/reportes",
+        when: (ctx) => ctx.rubroId === "gimnasio",
+      },
+      {
+        kind: "mejora",
+        text: "En la ficha del socio podés ver e imprimir el carnet QR para el check-in.",
+        to: "/clientes",
+        when: (ctx) => ctx.rubroId === "gimnasio",
+      },
     ],
   },
   {

@@ -22,6 +22,7 @@ import {
   Landmark,
   Bike,
   HandCoins,
+  Dumbbell,
 } from "lucide-react";
 import { PageHeader, Button, PageContent } from "../components/ui";
 import SetupHintBanner from "../components/SetupHintBanner";
@@ -115,7 +116,9 @@ import {
   TablesSalesPanel,
   TipsOpsPanel,
   WaitersSalesPanel,
+  GymOpsPanel,
 } from "../components/reports/ReportDetailTabs";
+import { getGymOpsReport, type GymOpsReport } from "../db/gym";
 import { formatDateShort, formatMoney, formatQty, todayYmd } from "../lib/format";
 import {
   exportSalesCsv,
@@ -148,7 +151,7 @@ type SalesTab =
   | "clients"
   | "channels";
 type FinanceTab = "expenses" | "payments" | "debtors" | "stock" | "suppliers";
-type OpsTab = "employees" | "registers" | "hours_ops" | "cash" | "tips";
+type OpsTab = "employees" | "registers" | "hours_ops" | "cash" | "tips" | "gym";
 type TabId = SalesTab | FinanceTab | OpsTab;
 
 /** Pestañas que se pueden filtrar por cajero. */
@@ -172,7 +175,7 @@ const CASHIER_TABS: TabId[] = [
   "tips",
 ];
 /** Pestañas que son la foto de hoy, sin período. */
-const SNAPSHOT_TABS: TabId[] = ["debtors", "stock", "suppliers"];
+const SNAPSHOT_TABS: TabId[] = ["debtors", "stock", "suppliers", "gym"];
 
 type ReportSection = "ventas" | "finanzas" | "operacion";
 
@@ -270,7 +273,10 @@ export default function Reports() {
   const [cashDiff, setCashDiff] = useState<ClosedCashDiffSummary | null>(null);
   const [tipsSummary, setTipsSummary] = useState<TipsSummary | null>(null);
   const [tipsByDay, setTipsByDay] = useState<TipsByDayRow[]>([]);
+  const [gymOps, setGymOps] = useState<GymOpsReport | null>(null);
+  const [gymOpsLoading, setGymOpsLoading] = useState(false);
   const showGastroReports = tablesEnabled || rubroDef.id === "gastronomia";
+  const showGymReports = rubroDef.id === "gimnasio";
   const showChannelReports = Boolean(rubroDef.posFulfillment);
   const showTipsReports = Boolean(rubroDef.posTip);
   const sizeAttr =
@@ -450,6 +456,31 @@ export default function Reports() {
     if (tab === "suppliers") listSuppliersWithBalance().then(setSupplierRows).catch(showUserError);
   }, [tab]);
 
+  useEffect(() => {
+    if (!showGymReports) {
+      setGymOps(null);
+      return;
+    }
+    let cancelled = false;
+    setGymOpsLoading(true);
+    getGymOpsReport()
+      .then((r) => {
+        if (!cancelled) setGymOps(r);
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          setGymOps(null);
+          showUserError(e);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setGymOpsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showGymReports, reloadTick]);
+
   const showWaTurnosHint = isProModuleActive("appointments");
 
   useEffect(() => {
@@ -540,6 +571,9 @@ export default function Reports() {
       : []),
   ];
   const opsTabs: { id: OpsTab; label: string; icon: ReactNode }[] = [
+    ...(showGymReports
+      ? [{ id: "gym" as const, label: "Gimnasio", icon: <ReportIcon icon={Dumbbell} size="sm" /> }]
+      : []),
     { id: "employees", label: "Por empleado", icon: <ReportIcon icon={UserRound} size="sm" /> },
     ...(scope === "consolidado"
       ? [{ id: "registers" as const, label: "Por caja / PC", icon: <ReportIcon icon={Monitor} size="sm" /> }]
@@ -751,6 +785,47 @@ export default function Reports() {
             },
           ],
         };
+      case "gym": {
+        const g = gymOps;
+        return {
+          ...base,
+          title: "Gimnasio · operación",
+          summary: [
+            { label: "Socios activos", value: String(g?.activeCount ?? 0) },
+            { label: "Vencen en 7 días", value: String(g?.expiring.length ?? 0) },
+            { label: "Deuda de cuotas", value: money(g?.debtTotal ?? 0), grand: true },
+            {
+              label: "Check-ins hoy",
+              value: `${g?.checkIns.total ?? 0} (${g?.checkIns.ok ?? 0} ok)`,
+            },
+          ],
+          tables: [
+            {
+              heading: "Vencen en 7 días",
+              columns: [{ label: "Socio" }, { label: "Plan" }, { label: "Vence", num: true }],
+              rows: (g?.expiring ?? []).map((row) => [
+                row.customer_name,
+                row.plan_name,
+                formatDateShort(row.ends_on),
+              ]),
+            },
+            {
+              heading: "Deuda de cuotas",
+              columns: [{ label: "Socio" }, { label: "Plan" }, { label: "Debe", num: true }],
+              rows: (g?.debtors ?? []).map((row) => [
+                row.customer_name,
+                row.plan_name,
+                money(Number(row.debt_amount)),
+              ]),
+            },
+            {
+              heading: "Ocupación hoy",
+              columns: [{ label: "Clase" }, { label: "Cupo", num: true }],
+              rows: (g?.occupancy ?? []).map((s) => [s.title, `${s.booked} / ${s.capacity}`]),
+            },
+          ],
+        };
+      }
       case "sizes":
         return {
           ...base,
@@ -1157,6 +1232,10 @@ export default function Reports() {
 
       {tab === "tips" && showTipsReports && (
         <TipsOpsPanel summary={tipsSummary} byDay={tipsByDay} currency={currency} />
+      )}
+
+      {tab === "gym" && showGymReports && (
+        <GymOpsPanel report={gymOps} currency={currency} loading={gymOpsLoading} />
       )}
 
       {tab === "tables" && showGastroReports && (
