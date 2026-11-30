@@ -664,13 +664,16 @@ export default function Customers() {
           {rubro === "gimnasio" && editing ? (
             <div className="space-y-2 sm:col-span-2">
               <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                Carnet QR
+                Carnet QR · Mostrá en recepción
+              </p>
+              <p className="text-sm text-ink-muted">
+                Impresión o pantalla del celular: recepción lo escanea en Inicio para el check-in.
+                No es una app del socio.
               </p>
               <GymMemberQr
                 customerId={editing.id}
                 customerName={form.name.trim() || editing.name}
                 document={form.document || editing.document}
-                compact
               />
             </div>
           ) : null}

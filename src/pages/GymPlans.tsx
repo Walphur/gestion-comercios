@@ -13,6 +13,7 @@ import {
   Select,
   Switch,
 } from "../components/ui";
+import GymDemoSeedButton from "../components/GymDemoSeedButton";
 import { useAppConfig } from "../context/AppConfig";
 import {
   createMembershipPlan,
@@ -157,12 +158,15 @@ export default function GymPlans() {
           <EmptyState
             icon={Dumbbell}
             title="Todavía no hay planes"
-            description="Creá el plan mensual o un pack de clases para empezar a matricular socios."
+            description="Creá el plan mensual o un pack de clases para empezar a matricular socios. O cargá ejemplos del gimnasio."
             action={
-              <Button onClick={openNew}>
-                <Plus size={18} aria-hidden />
-                Crear plan
-              </Button>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button onClick={openNew}>
+                  <Plus size={18} aria-hidden />
+                  Crear plan
+                </Button>
+                <GymDemoSeedButton onSeeded={() => void reload()} />
+              </div>
             }
           />
         ) : (

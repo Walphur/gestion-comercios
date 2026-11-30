@@ -1,13 +1,25 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { QrCode, Search, UserRound } from "lucide-react";
+import {
+  CalendarDays,
+  Dumbbell,
+  IdCard,
+  QrCode,
+  Search,
+  Settings,
+  ShoppingCart,
+  UserRound,
+  Users,
+} from "lucide-react";
 import { Button, Input } from "./ui";
+import GymDemoSeedButton from "./GymDemoSeedButton";
 import GymMemberQr from "./GymMemberQr";
 import GymPayChargeModal from "./GymPayChargeModal";
 import { formatMoney, formatTime, todayYmd } from "../lib/format";
 import { useAppConfig } from "../context/AppConfig";
 import { showFlash, showUserError } from "../lib/notice";
 import {
+  countActiveMemberships,
   evaluateGymAccess,
   listCheckInsToday,
   listClassOccupancyToday,
@@ -57,6 +69,21 @@ const RESULT_LABEL: Record<CheckInResult, string> = {
   no_credit: "Sin crédito",
 };
 
+const QUICK_LINKS: {
+  to: string;
+  label: string;
+  icon: typeof Users;
+  hint?: string;
+}[] = [
+  { to: "/clientes", label: "Socios", icon: Users },
+  { to: "/planes-gym", label: "Planes", icon: Dumbbell },
+  { to: "/membresias", label: "Membresías", icon: IdCard },
+  { to: "/clases-gym", label: "Clases", icon: CalendarDays },
+  { to: "/profesores-gym", label: "Profesores", icon: UserRound },
+  { to: "/pos", label: "Tienda", icon: ShoppingCart, hint: "Bebidas y merch" },
+  { to: "/admin", label: "Config", icon: Settings },
+];
+
 type Hit = { id: number; name: string; document: string | null; phone: string | null };
 
 function formatCheckInTime(at: string): string {
@@ -78,6 +105,8 @@ export default function GymFrontDesk() {
   const [checkInBusy, setCheckInBusy] = useState(false);
   const [error, setError] = useState("");
   const [showQr, setShowQr] = useState(false);
+  const [emptyGym, setEmptyGym] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
 
   const [payCharge, setPayCharge] = useState<MembershipCharge | null>(null);
 
@@ -91,6 +120,9 @@ export default function GymFrontDesk() {
     listClassOccupancyToday()
       .then(setOccupancy)
       .catch(() => setOccupancy([]));
+    countActiveMemberships()
+      .then((n) => setEmptyGym(n === 0))
+      .catch(() => setEmptyGym(false));
   }, []);
 
   useEffect(() => {
@@ -198,9 +230,86 @@ export default function GymFrontDesk() {
 
   return (
     <div className="space-y-6">
+      <nav aria-label="Accesos rápidos del gimnasio" className="min-w-0">
+        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+          Accesos rápidos
+        </p>
+        <ul className="flex min-w-0 flex-wrap gap-2">
+          {QUICK_LINKS.map(({ to, label, icon: Icon, hint }) => (
+            <li key={to}>
+              <Link
+                to={to}
+                title={hint}
+                className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-panel-border)] bg-[var(--color-panel)] px-3 py-2 text-sm font-medium text-ink shadow-[var(--shadow-sm)] hover:border-brand-500/40 hover:text-brand-700"
+              >
+                <Icon size={16} className="shrink-0 text-ink-muted" aria-hidden />
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      {emptyGym ? (
+        <section className="min-w-0 rounded-2xl border border-[var(--color-panel-border)] bg-[var(--color-panel)] px-4 py-5 shadow-[var(--shadow-sm)] sm:px-6">
+          <h2 className="font-display text-lg font-semibold text-ink">Cómo empezar</h2>
+          <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-ink">
+            <li>
+              Creá <Link to="/planes-gym" className="font-semibold text-brand-700 hover:underline">planes</Link>{" "}
+              (mensual o pack de clases).
+            </li>
+            <li>
+              Cargá <Link to="/clientes" className="font-semibold text-brand-700 hover:underline">socios</Link>{" "}
+              con DNI.
+            </li>
+            <li>
+              Asigná una{" "}
+              <Link to="/membresias" className="font-semibold text-brand-700 hover:underline">membresía</Link>{" "}
+              y cobrá la cuota.
+            </li>
+            <li>
+              En recepción: buscá o escaneá el{" "}
+              <strong className="font-semibold">carnet QR</strong> del socio (no es una app: lo
+              muestra en el celular o impreso).
+            </li>
+          </ol>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <GymDemoSeedButton
+              variant="primary"
+              onSeeded={() => {
+                loadSidePanels();
+                setShowGuide(false);
+              }}
+            />
+            <Button variant="ghost" size="sm" onClick={() => setShowGuide((v) => !v)}>
+              {showGuide ? "Ocultar tip QR" : "Tip del carnet QR"}
+            </Button>
+            <a
+              href="https://walqo.pro/plantillas/gimnasio/socios-planes-gimnasio.csv"
+              className="text-sm font-medium text-brand-700 hover:underline"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Descargar plantilla
+            </a>
+          </div>
+          {showGuide ? (
+            <p className="mt-3 text-sm text-ink-muted">
+              El QR <code className="rounded bg-[var(--color-input-bg)] px-1">wqg:…</code> es el
+              carnet del socio. Lo imprimís desde la ficha o acá, y en recepción lo escaneás en
+              este buscador para ver plan, vencimiento, créditos y deuda.
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+
       <section className="min-w-0 space-y-3">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
           Recepción · {todayYmd()}
+        </p>
+        <p className="text-sm text-ink-muted">
+          Escaneá el carnet QR del socio o buscá por nombre / DNI. El código es su identificación
+          para el check-in (mostralo en recepción).
         </p>
         <label className="block min-w-0">
           <span className="sr-only">Buscar socio</span>
@@ -225,7 +334,7 @@ export default function GymFrontDesk() {
                   void pickCustomer(hits[0].id, hits[0].name);
                 }
               }}
-              placeholder="Buscar socio o escanear QR (wqg:…)"
+              placeholder="Buscar socio o escanear carnet QR (wqg:…)"
               className="w-full pl-10 text-base"
               autoComplete="off"
             />
@@ -264,10 +373,10 @@ export default function GymFrontDesk() {
           >
             <div className="flex flex-wrap items-start gap-4">
               <div
-                className={`mt-1 h-14 w-14 shrink-0 rounded-full ${style.dot} ring-4 ring-white/40 dark:ring-black/20`}
+                className={`mt-1 h-16 w-16 shrink-0 rounded-full ${style.dot} ring-4 ring-white/40 dark:ring-black/20`}
                 aria-hidden
               />
-              <div className="min-w-0 flex-1 space-y-1">
+              <div className="min-w-0 flex-1 space-y-2">
                 <p className="font-display text-xl font-semibold text-ink sm:text-2xl">
                   {(member?.customer_name ?? selectedName) || "Socio"}
                 </p>
@@ -276,26 +385,55 @@ export default function GymFrontDesk() {
                 </p>
                 <p className="text-sm text-ink-muted">{access.reason}</p>
                 {member ? (
-                  <p className="text-sm text-ink">
-                    {member.plan_name}
-                    {member.ends_on ? ` · vence ${member.ends_on}` : ""}
-                    {member.credits_remaining != null
-                      ? ` · ${member.credits_remaining} créditos`
-                      : ""}
-                  </p>
-                ) : null}
-                {access.hasDebt ? (
-                  <p className="text-sm font-medium text-ink">
-                    Deuda de cuota: {formatMoney(access.debtAmount, currency)}
-                  </p>
+                  <div className="grid min-w-0 gap-2 pt-1 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="min-w-0 rounded-xl bg-[var(--color-panel)]/70 px-3 py-2">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                        Plan
+                      </p>
+                      <p className="truncate font-display text-base font-semibold text-ink">
+                        {member.plan_name}
+                      </p>
+                    </div>
+                    <div className="min-w-0 rounded-xl bg-[var(--color-panel)]/70 px-3 py-2">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                        Vence
+                      </p>
+                      <p className="font-display text-lg font-semibold tabular-nums text-ink">
+                        {member.ends_on ?? "Sin fecha"}
+                      </p>
+                    </div>
+                    <div className="min-w-0 rounded-xl bg-[var(--color-panel)]/70 px-3 py-2">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                        Créditos
+                      </p>
+                      <p className="font-display text-lg font-semibold tabular-nums text-ink">
+                        {member.credits_remaining != null
+                          ? member.credits_remaining
+                          : "Ilimitado"}
+                      </p>
+                    </div>
+                    <div className="min-w-0 rounded-xl bg-[var(--color-panel)]/70 px-3 py-2">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                        Deuda
+                      </p>
+                      <p
+                        className={`font-display text-lg font-semibold tabular-nums ${
+                          access.hasDebt
+                            ? "text-[var(--color-danger)]"
+                            : "text-ink"
+                        }`}
+                      >
+                        {access.hasDebt
+                          ? formatMoney(access.debtAmount, currency)
+                          : "Sin deuda"}
+                      </p>
+                    </div>
+                  </div>
                 ) : null}
               </div>
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
-              <Button
-                onClick={() => doCheckIn()}
-                disabled={checkInBusy || !selectedId}
-              >
+              <Button onClick={() => doCheckIn()} disabled={checkInBusy || !selectedId}>
                 Check-in
               </Button>
               {member ? (
@@ -310,12 +448,12 @@ export default function GymFrontDesk() {
               {selectedId ? (
                 <>
                   <Button
-                    variant="ghost"
+                    variant="secondary"
                     onClick={() => setShowQr((v) => !v)}
-                    aria-label="Ver código QR del socio"
+                    aria-label="Ver carnet QR del socio para recepción"
                   >
                     <QrCode size={18} aria-hidden />
-                    QR
+                    {showQr ? "Ocultar carnet QR" : "Carnet QR"}
                   </Button>
                   <Link to={`/clientes?id=${selectedId}`}>
                     <Button variant="ghost">Ver ficha</Button>
@@ -324,14 +462,20 @@ export default function GymFrontDesk() {
               ) : null}
             </div>
             {showQr && selectedId ? (
-              <div className="mt-4 flex justify-center sm:justify-start">
-                <GymMemberQr
-                  customerId={selectedId}
-                  customerName={member?.customer_name ?? selectedName}
-                  document={member?.customer_document}
-                  planName={member?.plan_name}
-                  compact
-                />
+              <div className="mt-4 space-y-2">
+                <p className="text-sm text-ink-muted">
+                  Imprimí o mostrá este código en recepción para el check-in. No es una app del
+                  socio.
+                </p>
+                <div className="flex justify-center sm:justify-start">
+                  <GymMemberQr
+                    customerId={selectedId}
+                    customerName={member?.customer_name ?? selectedName}
+                    document={member?.customer_document}
+                    planName={member?.plan_name}
+                    compact
+                  />
+                </div>
               </div>
             ) : null}
           </div>
@@ -339,8 +483,8 @@ export default function GymFrontDesk() {
           <div className="rounded-2xl border border-dashed border-[var(--color-panel-border)] bg-[var(--color-panel)] px-4 py-10 text-center">
             <p className="font-display text-lg text-ink">Buscá un socio para ver si puede entrar</p>
             <p className="mt-1 text-sm text-ink-muted">
-              Nombre, DNI o código QR del carnet (wqg:…). El semáforo mira membresía, vigencia y
-              deuda de cuota.
+              Nombre, DNI o carnet QR (<code className="text-xs">wqg:…</code>). El semáforo mira
+              plan, vencimiento, créditos y deuda de cuota.
             </p>
           </div>
         )}

@@ -4,6 +4,8 @@ import { useNavModel } from "./Sidebar";
 
 /** Orden de preferencia; se muestran las primeras 4 que el usuario puede ver. */
 const PREFERRED = ["/", "/pos", "/productos", "/caja", "/clientes", "/ventas", "/stock", "/turnos"];
+/** En gimnasio: recepción + socios/membresías/clases (Tienda no domina). */
+const PREFERRED_GYM = ["/", "/clientes", "/membresias", "/clases-gym", "/caja", "/pos"];
 
 const SHORT_LABEL: Record<string, string> = {
   "/pos": "Vender",
@@ -14,9 +16,10 @@ interface Props {
 }
 
 export default function MobileBottomNav({ onMenu }: Props) {
-  const { mainMenu, proVisible, isItemActive } = useNavModel();
+  const { gymNav, mainMenu, proVisible, isItemActive } = useNavModel();
   const all = [...mainMenu, ...proVisible];
-  const picks = PREFERRED.flatMap((to) => all.filter((item) => item.to === to)).slice(0, 4);
+  const preferred = gymNav ? PREFERRED_GYM : PREFERRED;
+  const picks = preferred.flatMap((to) => all.filter((item) => item.to === to)).slice(0, 4);
 
   return (
     <nav

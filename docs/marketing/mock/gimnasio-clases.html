@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8" />
+  <title>WalQo · Clases</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { --brand:#0d9488; --surface:#f4f7f6; --panel:#fff; --border:#e2e8e4; --ink:#14201c; --muted:#5b6b64; --sidebar:#0f172a; --success:#15803d; --success-bg:#dcfce7; --warning:#a16207; --warning-bg:#fef3c7; }
+    *{box-sizing:border-box} body{margin:0;font-family:"DM Sans",system-ui,sans-serif;background:var(--surface);color:var(--ink)}
+    .mock-window{width:1440px;height:900px;display:flex;overflow:hidden}
+    .side{width:240px;background:var(--sidebar);color:#e2e8f0;padding:20px 14px}
+    .logo{font-family:Sora,sans-serif;font-weight:700;font-size:18px;margin:0 0 24px 10px;color:#fff}
+    .nav a{display:block;padding:9px 12px;border-radius:10px;color:#cbd5e1;text-decoration:none;font-size:14px;font-weight:600}
+    .nav a.on{background:rgba(13,148,136,.25);color:#5eead4}
+    .group-label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#94a3b8;margin:14px 10px 6px;font-weight:700}
+    .main{flex:1;padding:28px 32px}
+    h1{font-family:Sora,sans-serif;font-size:22px;margin:0}
+    .sub{color:var(--muted);font-size:13px;margin:4px 0 18px}
+    .btn{border:0;border-radius:12px;padding:10px 16px;font-weight:700;background:var(--brand);color:#fff;font:inherit;float:right}
+    .cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;clear:both}
+    .card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:16px 18px}
+    .card h2{font-family:Sora,sans-serif;font-size:17px;margin:0 0 6px}
+    .meta{color:var(--muted);font-size:13px;margin-bottom:10px}
+    .occ{display:inline-block;padding:4px 10px;border-radius:8px;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums;background:var(--success-bg);color:var(--success)}
+    .occ.warn{background:var(--warning-bg);color:var(--warning)}
+    .people{margin-top:12px;font-size:13px;color:var(--muted)}
+  </style>
+</head>
+<body>
+<div class="mock-window" id="capture">
+  <aside class="side">
+    <p class="logo">WalQo</p>
+    <nav class="nav">
+      <a href="#">Inicio</a>
+      <div class="group-label">Gimnasio</div>
+      <a href="#">Socios</a><a href="#">Planes</a><a href="#">Membresías</a>
+      <a class="on" href="#">Clases</a><a href="#">Profesores</a><a href="#">Productos</a><a href="#">Tienda</a>
+    </nav>
+  </aside>
+  <main class="main">
+    <button class="btn">Nueva clase</button>
+    <h1>Clases</h1>
+    <p class="sub">Cupo, reservas y profesores · hoy y mañana</p>
+    <div class="cards">
+      <div class="card">
+        <h2>Funcional</h2>
+        <div class="meta">Hoy 09:00–10:00 · María Coach · Sala A</div>
+        <span class="occ">2 / 12</span>
+        <div class="people">Reservas: Ana López, Diego Pérez</div>
+      </div>
+      <div class="card">
+        <h2>Spinning</h2>
+        <div class="meta">Hoy 18:00–19:00 · Lucas Trainer · Bike</div>
+        <span class="occ">1 / 10</span>
+        <div class="people">Reservas: Elena Soto</div>
+      </div>
+      <div class="card">
+        <h2>Yoga</h2>
+        <div class="meta">Mañana 10:00–11:00 · María Coach · Sala B</div>
+        <span class="occ">1 / 15</span>
+        <div class="people">Reservas: Ana López</div>
+      </div>
+      <div class="card">
+        <h2>HIIT</h2>
+        <div class="meta">Mañana 19:00–20:00 · Lucas Trainer · Sala A</div>
+        <span class="occ warn">0 / 8</span>
+        <div class="people">Sin reservas todavía</div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

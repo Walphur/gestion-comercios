@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8" />
+  <title>WalQo · Carnet QR</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { --brand:#0d9488; --surface:#f4f7f6; --panel:#fff; --border:#e2e8e4; --ink:#14201c; --muted:#5b6b64; --sidebar:#0f172a; --success-bg:#dcfce7; --success:#15803d; }
+    *{box-sizing:border-box} body{margin:0;font-family:"DM Sans",system-ui,sans-serif;background:var(--surface);color:var(--ink)}
+    .mock-window{width:1440px;height:900px;display:flex;overflow:hidden}
+    .side{width:240px;background:var(--sidebar);color:#e2e8f0;padding:20px 14px}
+    .logo{font-family:Sora,sans-serif;font-weight:700;font-size:18px;margin:0 0 24px 10px;color:#fff}
+    .nav a{display:block;padding:9px 12px;border-radius:10px;color:#cbd5e1;text-decoration:none;font-size:14px;font-weight:600}
+    .nav a.on{background:rgba(13,148,136,.25);color:#5eead4}
+    .main{flex:1;padding:28px 32px;display:flex;gap:28px}
+    .left{flex:1;min-width:0}
+    h1{font-family:Sora,sans-serif;font-size:22px;margin:0}
+    .sub{color:var(--muted);font-size:13px;margin:4px 0 18px}
+    .semaforo{background:var(--success-bg);border:1px solid rgba(21,128,61,.35);border-radius:16px;padding:20px;margin-bottom:16px}
+    .name{font-family:Sora,sans-serif;font-size:22px;font-weight:700;margin:0}
+    .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
+    .stat{background:rgba(255,255,255,.7);border-radius:12px;padding:10px}
+    .stat label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted)}
+    .stat strong{font-family:Sora,sans-serif;font-size:16px}
+    .carnet{width:320px;background:#f0f4f2;border:1px solid var(--border);border-radius:16px;padding:20px;text-align:center;align-self:flex-start}
+    .carnet .tip{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 12px}
+    .qr{width:200px;height:200px;margin:0 auto 12px;background:#fff;border:1px solid var(--border);display:grid;place-items:center}
+    .qr svg{width:180px;height:180px}
+    .code{font-family:ui-monospace,monospace;font-size:12px;color:var(--muted)}
+    .help{font-size:12px;color:var(--muted);margin:8px 0 12px}
+    .btn{border:0;border-radius:12px;padding:10px 16px;font-weight:700;background:var(--panel);border:1px solid var(--border);font:inherit}
+  </style>
+</head>
+<body>
+<div class="mock-window" id="capture">
+  <aside class="side">
+    <p class="logo">WalQo</p>
+    <nav class="nav">
+      <a class="on" href="#">Inicio</a>
+      <a href="#">Socios</a><a href="#">Planes</a><a href="#">Membresías</a>
+    </nav>
+  </aside>
+  <main class="main">
+    <div class="left">
+      <h1>Check-in con carnet QR</h1>
+      <p class="sub">El QR wqg:… es el carnet del socio. Lo muestra en recepción — no es una app.</p>
+      <div class="semaforo">
+        <p class="name">Ana López</p>
+        <p style="font-weight:700;text-transform:uppercase;font-size:13px;color:var(--success)">Puede entrar</p>
+        <div class="stats">
+          <div class="stat"><label>Plan</label><strong>Mensual Full</strong></div>
+          <div class="stat"><label>Vence</label><strong>2026-12-24</strong></div>
+          <div class="stat"><label>Créditos</label><strong>Ilimitado</strong></div>
+          <div class="stat"><label>Deuda</label><strong>Sin deuda</strong></div>
+        </div>
+      </div>
+    </div>
+    <div class="carnet">
+      <p class="tip">Carnet QR · Mostrá en recepción</p>
+      <div class="qr" aria-label="QR">
+        <!-- Simplified QR-like pattern -->
+        <svg viewBox="0 0 29 29" xmlns="http://www.w3.org/2000/svg">
+          <rect width="29" height="29" fill="#fff"/>
+          <g fill="#111">
+            <rect x="2" y="2" width="7" height="7"/><rect x="3" y="3" width="5" height="5" fill="#fff"/><rect x="4" y="4" width="3" height="3"/>
+            <rect x="20" y="2" width="7" height="7"/><rect x="21" y="3" width="5" height="5" fill="#fff"/><rect x="22" y="4" width="3" height="3"/>
+            <rect x="2" y="20" width="7" height="7"/><rect x="3" y="21" width="5" height="5" fill="#fff"/><rect x="4" y="22" width="3" height="3"/>
+            <rect x="11" y="2" width="2" height="2"/><rect x="14" y="2" width="2" height="2"/><rect x="11" y="5" width="2" height="2"/>
+            <rect x="12" y="11" width="2" height="2"/><rect x="15" y="12" width="2" height="2"/><rect x="18" y="11" width="2" height="2"/>
+            <rect x="11" y="14" width="2" height="2"/><rect x="14" y="15" width="2" height="2"/><rect x="17" y="14" width="2" height="2"/>
+            <rect x="20" y="14" width="2" height="2"/><rect x="23" y="15" width="2" height="2"/><rect x="26" y="14" width="2" height="2"/>
+            <rect x="11" y="20" width="2" height="2"/><rect x="14" y="21" width="2" height="2"/><rect x="17" y="23" width="2" height="2"/>
+            <rect x="20" y="20" width="2" height="2"/><rect x="23" y="22" width="2" height="2"/><rect x="26" y="20" width="2" height="2"/>
+            <rect x="2" y="11" width="2" height="2"/><rect x="5" y="12" width="2" height="2"/><rect x="8" y="14" width="2" height="2"/>
+          </g>
+        </svg>
+      </div>
+      <p class="code">wqg:12</p>
+      <p class="help">Tip: recepción lo escanea en Inicio. No hace falta una app del socio.</p>
+      <button class="btn">Imprimir carnet</button>
+    </div>
+  </main>
+</div>
+</body>
+</html>

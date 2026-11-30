@@ -1,0 +1,9 @@
+tipo,nombre,dni_telefono,detalle,precio_ars,notas
+plan,Mensual Full,,mensual 30 días,45000,Crear en Planes
+plan,Pack 8 clases,,pack 8 créditos,28000,Crear en Planes
+plan,Semanal,,semanal 7 días,15000,Crear en Planes
+socio,Ana López,30111222 / 11 5555-0101,Mensual Full,,Cargar en Socios y asignar membresía
+socio,Bruno Díaz,28444555 / 11 5555-0202,Mensual Full,,Ejemplo con deuda de cuota
+socio,Carla Ruiz,32777888 / 11 5555-0303,Mensual Full,,Por vencer en pocos días
+socio,Diego Pérez,25999000 / 11 5555-0404,Pack 8 clases,,Pack con créditos
+socio,Elena Soto,35222333 / 11 5555-0505,Semanal,,

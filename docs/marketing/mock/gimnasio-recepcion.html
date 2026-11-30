@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8" />
+  <title>WalQo · Recepción gimnasio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --brand: #0d9488;
+      --brand-700: #0f766e;
+      --surface: #f4f7f6;
+      --panel: #fff;
+      --border: #e2e8e4;
+      --ink: #14201c;
+      --muted: #5b6b64;
+      --success-bg: #dcfce7;
+      --success: #15803d;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --warning-bg: #fef3c7;
+      --warning: #a16207;
+      --sidebar: #0f172a;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "DM Sans", system-ui, sans-serif; background: var(--surface); color: var(--ink); }
+    .mock-window { width: 1440px; height: 900px; display: flex; overflow: hidden; background: var(--surface); }
+    .side { width: 240px; background: var(--sidebar); color: #e2e8f0; padding: 20px 14px; flex-shrink: 0; }
+    .side .logo { font-family: Sora, sans-serif; font-weight: 700; font-size: 18px; margin: 0 0 24px 10px; color: #fff; }
+    .nav-loose { margin-bottom: 12px; }
+    .nav a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; color: #cbd5e1; text-decoration: none; font-size: 14px; font-weight: 600; }
+    .nav a.on { background: rgba(13,148,136,.25); color: #5eead4; }
+    .group-label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #94a3b8; margin: 14px 10px 6px; font-weight: 700; }
+    .main { flex: 1; min-width: 0; padding: 28px 32px; overflow: hidden; }
+    h1 { font-family: Sora, sans-serif; font-size: 22px; margin: 0 0 4px; }
+    .sub { color: var(--muted); font-size: 13px; margin: 0 0 16px; }
+    .quick { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .quick a { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: none; }
+    .eyebrow { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; }
+    .search { width: 100%; padding: 12px 14px 12px 40px; border-radius: 12px; border: 1px solid var(--border); font-size: 16px; background: var(--panel); }
+    .wrap-search { position: relative; margin-bottom: 14px; }
+    .wrap-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+    .semaforo { background: var(--success-bg); border: 1px solid rgba(21,128,61,.35); border-radius: 16px; padding: 20px 24px; display: flex; gap: 16px; }
+    .dot { width: 64px; height: 64px; border-radius: 50%; background: var(--success); flex-shrink: 0; box-shadow: 0 0 0 4px rgba(255,255,255,.45); }
+    .name { font-family: Sora, sans-serif; font-size: 24px; font-weight: 700; margin: 0; }
+    .status { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin: 4px 0; }
+    .reason { color: var(--muted); font-size: 14px; margin: 0 0 10px; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; }
+    .stat { background: rgba(255,255,255,.7); border-radius: 12px; padding: 10px 12px; }
+    .stat label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+    .stat strong { font-family: Sora, sans-serif; font-size: 17px; font-variant-numeric: tabular-nums; }
+    .actions { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { border: 0; border-radius: 12px; padding: 10px 16px; font-weight: 700; font-size: 14px; cursor: default; font-family: inherit; }
+    .btn-primary { background: var(--brand); color: #fff; }
+    .btn-sec { background: var(--panel); border: 1px solid var(--border); color: var(--ink); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 22px; }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+    .panel h2 { font-family: Sora, sans-serif; font-size: 15px; margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+    .row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .row:last-child { border-bottom: 0; }
+    .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 8px; background: var(--success-bg); color: var(--success); }
+    .badge.warn { background: var(--warning-bg); color: var(--warning); }
+    .classes { grid-column: 1 / -1; }
+    .class-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; }
+    .class-card { border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+  </style>
+</head>
+<body>
+  <div class="mock-window" id="capture">
+    <aside class="side">
+      <p class="logo">WalQo</p>
+      <nav class="nav">
+        <div class="nav-loose"><a class="on" href="#">Inicio</a></div>
+        <div class="group-label">Gimnasio</div>
+        <a href="#">Socios</a>
+        <a href="#">Planes</a>
+        <a href="#">Membresías</a>
+        <a href="#">Clases</a>
+        <a href="#">Profesores</a>
+        <a href="#">Productos</a>
+        <a href="#">Tienda</a>
+        <div class="group-label">Caja y números</div>
+        <a href="#">Caja</a>
+        <a href="#">Ventas</a>
+        <a href="#">Reportes</a>
+      </nav>
+    </aside>
+    <main class="main">
+      <h1>Inicio</h1>
+      <p class="sub">Recepción del gimnasio · check-in con carnet QR</p>
+      <p class="eyebrow">Accesos rápidos</p>
+      <div class="quick">
+        <a href="#">Socios</a><a href="#">Planes</a><a href="#">Membresías</a>
+        <a href="#">Clases</a><a href="#">Profesores</a><a href="#">Tienda</a><a href="#">Config</a>
+      </div>
+      <p class="eyebrow">Recepción · hoy</p>
+      <p class="sub">Escaneá el carnet QR del socio o buscá por nombre / DNI. El código es su identificación para el check-in (mostralo en recepción).</p>
+      <div class="wrap-search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3-3"/></svg>
+        <input class="search" value="Ana López" readonly />
+      </div>
+      <div class="semaforo">
+        <div class="dot" aria-hidden="true"></div>
+        <div style="flex:1;min-width:0">
+          <p class="name">Ana López</p>
+          <p class="status">Puede entrar</p>
+          <p class="reason">Puede entrar</p>
+          <div class="stats">
+            <div class="stat"><label>Plan</label><strong>Mensual Full</strong></div>
+            <div class="stat"><label>Vence</label><strong>2026-12-24</strong></div>
+            <div class="stat"><label>Créditos</label><strong>Ilimitado</strong></div>
+            <div class="stat"><label>Deuda</label><strong>Sin deuda</strong></div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary">Check-in</button>
+            <button class="btn btn-sec">Cobrar cuota</button>
+            <button class="btn btn-sec">Carnet QR</button>
+            <button class="btn btn-sec">Ver ficha</button>
+          </div>
+        </div>
+      </div>
+      <div class="grid">
+        <section class="panel">
+          <h2>Check-ins hoy · 3</h2>
+          <div class="row"><span>09:12 Ana López</span><span class="badge">OK</span></div>
+          <div class="row"><span>09:40 Diego Pérez</span><span class="badge">OK</span></div>
+          <div class="row"><span>10:05 Elena Soto</span><span class="badge">OK</span></div>
+        </section>
+        <section class="panel">
+          <h2>Vencen en 7 días</h2>
+          <div class="row"><span>Carla Ruiz · Mensual Full · vence 2026-12-02</span><span class="badge warn">Renovar</span></div>
+        </section>
+        <section class="panel classes">
+          <h2>Clases de hoy</h2>
+          <div class="class-grid">
+            <div class="class-card"><strong>Funcional</strong><div class="sub">09:00–10:00 · María Coach</div><span class="badge">2/12</span></div>
+            <div class="class-card"><strong>Spinning</strong><div class="sub">18:00–19:00 · Lucas Trainer</div><span class="badge">1/10</span></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

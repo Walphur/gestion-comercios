@@ -13,6 +13,7 @@ import {
   Select,
 } from "../components/ui";
 import CustomerPicker from "../components/CustomerPicker";
+import GymDemoSeedButton from "../components/GymDemoSeedButton";
 import GymMemberQr from "../components/GymMemberQr";
 import GymPayChargeModal from "../components/GymPayChargeModal";
 import { useAppConfig } from "../context/AppConfig";
@@ -214,13 +215,14 @@ export default function GymMemberships() {
           <EmptyState
             icon={IdCard}
             title="Sin membresías"
-            description="Asigná un plan a un socio para empezar. Primero creá planes si todavía no hay."
+            description="Asigná un plan a un socio para empezar. Primero creá planes si todavía no hay. O cargá ejemplos para ver cómo queda."
             action={
               <div className="flex flex-wrap justify-center gap-2">
                 <Button onClick={() => setAssignOpen(true)}>Asignar plan</Button>
                 <Link to="/planes-gym">
                   <Button variant="secondary">Ir a planes</Button>
                 </Link>
+                <GymDemoSeedButton onSeeded={() => void reload()} />
               </div>
             }
           />

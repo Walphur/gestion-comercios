@@ -75,24 +75,38 @@ const SIDEBAR_GROUPS_KEY = "wt_sidebar_groups";
 
 type NavGroupId = "catalogo" | "plata" | "trabajos" | "mas";
 
-/** Lo que no está en ningún grupo (Inicio, Punto de venta) queda suelto arriba. */
+/** Catálogo genérico (otros rubros). Productos primero. */
+const CATALOGO_ROUTES_DEFAULT = [
+  "/productos",
+  "/productos?vista=servicios",
+  "/celulares",
+  "/stock",
+  "/proveedores",
+  "/clientes",
+  "/planes-gym",
+  "/membresias",
+  "/clases-gym",
+  "/profesores-gym",
+  "/obras-sociales",
+];
+
+/** Gimnasio: socios primero; Tienda (/pos) al final del grupo (no suelta arriba). */
+const CATALOGO_ROUTES_GYM = [
+  "/clientes",
+  "/planes-gym",
+  "/membresias",
+  "/clases-gym",
+  "/profesores-gym",
+  "/productos",
+  "/pos",
+];
+
+/** Lo que no está en ningún grupo (Inicio, y Punto de venta fuera de gym) queda suelto arriba. */
 const NAV_GROUPS: { id: NavGroupId; label: string; routes: string[] }[] = [
   {
     id: "catalogo",
     label: "Productos y clientes",
-    routes: [
-      "/productos",
-      "/productos?vista=servicios",
-      "/celulares",
-      "/stock",
-      "/proveedores",
-      "/clientes",
-      "/planes-gym",
-      "/membresias",
-      "/clases-gym",
-      "/profesores-gym",
-      "/obras-sociales",
-    ],
+    routes: CATALOGO_ROUTES_DEFAULT,
   },
   {
     id: "plata",
@@ -347,19 +361,35 @@ export function useNavModel() {
     return location.pathname === to || location.pathname.startsWith(`${to}/`);
   }
 
-  const topItems = mainMenu.filter((item) => !NAV_GROUPS.some((g) => g.routes.includes(item.to)));
-  const navGroups = NAV_GROUPS.map((g) => ({
-    id: g.id,
-    label: g.id === "trabajos" ? workGroupLabel(proVisible) : g.label,
-    items:
-      g.id === "trabajos"
-        ? proVisible
-        : mainMenu
-            .filter((item) => g.routes.includes(item.to))
-            .sort((a, b) => g.routes.indexOf(a.to) - g.routes.indexOf(b.to)),
-  })).filter((g) => g.items.length > 0);
+  const catalogRoutes = gymNav ? CATALOGO_ROUTES_GYM : CATALOGO_ROUTES_DEFAULT;
+  const groupRoutes = (id: NavGroupId): string[] => {
+    if (id === "catalogo") return catalogRoutes;
+    return NAV_GROUPS.find((g) => g.id === id)?.routes ?? [];
+  };
 
-  return { clinicNav, mainMenu, proVisible, historyItem, topItems, navGroups, isItemActive };
+  const topItems = mainMenu.filter(
+    (item) => !NAV_GROUPS.some((g) => groupRoutes(g.id).includes(item.to)),
+  );
+  const navGroups = NAV_GROUPS.map((g) => {
+    const routes = groupRoutes(g.id);
+    return {
+      id: g.id,
+      label:
+        g.id === "catalogo" && gymNav
+          ? "Gimnasio"
+          : g.id === "trabajos"
+            ? workGroupLabel(proVisible)
+            : g.label,
+      items:
+        g.id === "trabajos"
+          ? proVisible
+          : mainMenu
+              .filter((item) => routes.includes(item.to))
+              .sort((a, b) => routes.indexOf(a.to) - routes.indexOf(b.to)),
+    };
+  }).filter((g) => g.items.length > 0);
+
+  return { clinicNav, gymNav, mainMenu, proVisible, historyItem, topItems, navGroups, isItemActive };
 }
 
 interface SidebarProps {

@@ -39,6 +39,36 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.52",
+    date: "2026-11-29",
+    items: [
+      {
+        kind: "mejora",
+        text: "En gimnasio el menú pone Socios, Planes y Membresías primero; la Tienda queda al final.",
+        to: "/",
+        when: (ctx) => ctx.rubroId === "gimnasio",
+      },
+      {
+        kind: "nuevo",
+        text: "En Inicio del gym hay accesos rápidos, una guía para arrancar y el botón para cargar ejemplos.",
+        to: "/",
+        when: (ctx) => ctx.rubroId === "gimnasio",
+      },
+      {
+        kind: "mejora",
+        text: "Al buscar un socio ves grande el plan, el vencimiento, los créditos y la deuda.",
+        to: "/",
+        when: (ctx) => ctx.rubroId === "gimnasio",
+      },
+      {
+        kind: "mejora",
+        text: "El carnet QR dice «Mostrá en recepción»: es el código del socio para el check-in, no una app.",
+        to: "/clientes",
+        when: (ctx) => ctx.rubroId === "gimnasio",
+      },
+    ],
+  },
+  {
     version: "1.3.51",
     date: "2026-11-28",
     items: [

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8" />
+  <title>WalQo · Membresías</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { --brand:#0d9488; --surface:#f4f7f6; --panel:#fff; --border:#e2e8e4; --ink:#14201c; --muted:#5b6b64; --sidebar:#0f172a; --success:#15803d; --success-bg:#dcfce7; --danger:#b91c1c; --danger-bg:#fee2e2; --warning:#a16207; --warning-bg:#fef3c7; }
+    *{box-sizing:border-box} body{margin:0;font-family:"DM Sans",system-ui,sans-serif;background:var(--surface);color:var(--ink)}
+    .mock-window{width:1440px;height:900px;display:flex;overflow:hidden}
+    .side{width:240px;background:var(--sidebar);color:#e2e8f0;padding:20px 14px}
+    .logo{font-family:Sora,sans-serif;font-weight:700;font-size:18px;margin:0 0 24px 10px;color:#fff}
+    .nav a{display:block;padding:9px 12px;border-radius:10px;color:#cbd5e1;text-decoration:none;font-size:14px;font-weight:600}
+    .nav a.on{background:rgba(13,148,136,.25);color:#5eead4}
+    .group-label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#94a3b8;margin:14px 10px 6px;font-weight:700}
+    .main{flex:1;padding:28px 32px}
+    h1{font-family:Sora,sans-serif;font-size:22px;margin:0}
+    .sub{color:var(--muted);font-size:13px;margin:4px 0 18px}
+    .toolbar{display:flex;gap:10px;margin-bottom:14px;align-items:center}
+    input,select{border:1px solid var(--border);border-radius:12px;padding:10px 12px;font:inherit;background:var(--panel)}
+    .btn{border:0;border-radius:12px;padding:10px 16px;font-weight:700;background:var(--brand);color:#fff;font:inherit}
+    table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+    th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--border);background:#f8faf9}
+    td{padding:12px 14px;border-bottom:1px solid var(--border);font-size:14px}
+    tr:last-child td{border-bottom:0}
+    .pill{display:inline-block;padding:2px 8px;border-radius:8px;font-size:12px;font-weight:700}
+    .ok{background:var(--success-bg);color:var(--success)}
+    .debt{background:var(--danger-bg);color:var(--danger)}
+    .soon{background:var(--warning-bg);color:var(--warning)}
+    .link{color:var(--brand);font-weight:700;text-decoration:none}
+  </style>
+</head>
+<body>
+<div class="mock-window" id="capture">
+  <aside class="side">
+    <p class="logo">WalQo</p>
+    <nav class="nav">
+      <a href="#">Inicio</a>
+      <div class="group-label">Gimnasio</div>
+      <a href="#">Socios</a><a href="#">Planes</a><a class="on" href="#">Membresías</a>
+      <a href="#">Clases</a><a href="#">Profesores</a><a href="#">Productos</a><a href="#">Tienda</a>
+    </nav>
+  </aside>
+  <main class="main">
+    <h1>Membresías</h1>
+    <p class="sub">Socios activos con plan, vigencia y cobro de cuota</p>
+    <div class="toolbar">
+      <input value="" placeholder="Buscar socio…" style="flex:1" />
+      <select><option>Activas</option></select>
+      <button class="btn">Asignar plan</button>
+    </div>
+    <table>
+      <thead><tr><th>Socio</th><th>Plan</th><th>Estado</th><th>Inicio</th><th>Vence</th><th>Acciones</th></tr></thead>
+      <tbody>
+        <tr><td>Ana López<br><span style="color:var(--muted);font-size:12px">301: 30111222</span></td><td>Mensual Full</td><td><span class="pill ok">Activa</span></td><td>2026-11-24</td><td>2026-12-24</td><td><a class="link" href="#">Detalle</a></td></tr>
+        <tr><td>Bruno Díaz<br><span style="color:var(--muted);font-size:12px">DNI 28444555</span></td><td>Mensual Full</td><td><span class="pill debt">Deuda</span></td><td>2026-11-17</td><td>2026-12-17</td><td><a class="link" href="#">Cobrar</a></td></tr>
+        <tr><td>Carla Ruiz<br><span style="color:var(--muted);font-size:12px">DNI 32777888</span></td><td>Mensual Full</td><td><span class="pill soon">Por vencer</span></td><td>2026-11-02</td><td>2026-12-02</td><td><a class="link" href="#">Renovar</a></td></tr>
+        <tr><td>Diego Pérez</td><td>Pack 8 clases</td><td><span class="pill ok">Activa · 3 créd.</span></td><td>2026-11-19</td><td>—</td><td><a class="link" href="#">Detalle</a></td></tr>
+        <tr><td>Elena Soto</td><td>Semanal</td><td><span class="pill ok">Activa</span></td><td>2026-11-27</td><td>2026-12-04</td><td><a class="link" href="#">Detalle</a></td></tr>
+        <tr><td>Facundo Méndez</td><td>Mensual Full</td><td><span class="pill ok">Activa</span></td><td>2026-11-29</td><td>2026-12-29</td><td><a class="link" href="#">Detalle</a></td></tr>
+        <tr><td>Gisela Torres</td><td>Pack 8 clases</td><td><span class="pill debt">Deuda · 5 créd.</span></td><td>2026-11-09</td><td>—</td><td><a class="link" href="#">Cobrar</a></td></tr>
+      </tbody>
+    </table>
+  </main>
+</div>
+</body>
+</html>

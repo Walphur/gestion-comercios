@@ -15,6 +15,11 @@ export interface FirstStepsSnapshot {
   diningTablesPlaced: number;
   kitchenEnabled: boolean;
   tablesEnabled: boolean;
+  /** Gimnasio: planes / socios / membresías / clases. */
+  gymPlans: number;
+  gymCustomers: number;
+  gymMemberships: number;
+  gymSessions: number;
   goal: string;
   teamSize: string;
   seen: Record<string, boolean>;
@@ -48,6 +53,10 @@ export async function getFirstStepsSnapshot(): Promise<FirstStepsSnapshot> {
     appointments,
     diningTables,
     diningTablesPlaced,
+    gymPlans,
+    gymCustomers,
+    gymMemberships,
+    gymSessions,
     rubro,
     tablesFlag,
     kitchenFlag,
@@ -68,6 +77,10 @@ export async function getFirstStepsSnapshot(): Promise<FirstStepsSnapshot> {
     count(
       "SELECT COUNT(*) AS n FROM dining_tables WHERE active = 1 AND pos_x IS NOT NULL AND pos_y IS NOT NULL",
     ),
+    count("SELECT COUNT(*) AS n FROM membership_plans WHERE active = 1"),
+    count("SELECT COUNT(*) AS n FROM customers WHERE active = 1"),
+    count("SELECT COUNT(*) AS n FROM memberships WHERE status = 'active'"),
+    count("SELECT COUNT(*) AS n FROM class_sessions"),
     getSetting("rubro").catch(() => null),
     getSetting("tables_enabled").catch(() => null),
     getSetting("kitchen_enabled").catch(() => null),
@@ -85,6 +98,8 @@ export async function getFirstStepsSnapshot(): Promise<FirstStepsSnapshot> {
   const tablesEnabled = isGastro && tablesFlag !== "0";
   const kitchenEnabled = isGastro && kitchenFlag !== "0";
 
+  const isGym = rubro === "gimnasio";
+
   return {
     accountVerified: accountVerified === "1",
     ownProducts,
@@ -97,6 +112,10 @@ export async function getFirstStepsSnapshot(): Promise<FirstStepsSnapshot> {
     diningTablesPlaced: isGastro ? diningTablesPlaced : 0,
     kitchenEnabled,
     tablesEnabled,
+    gymPlans: isGym ? gymPlans : 0,
+    gymCustomers: isGym ? gymCustomers : 0,
+    gymMemberships: isGym ? gymMemberships : 0,
+    gymSessions: isGym ? gymSessions : 0,
     goal: goal ?? "",
     teamSize: teamSize ?? "",
     seen,

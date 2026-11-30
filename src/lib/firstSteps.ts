@@ -25,8 +25,9 @@ const GOAL_STEP: Record<string, string> = {
 
 export function buildFirstSteps(snap: FirstStepsSnapshot, ctx: HelpContext): FirstStep[] {
   const clinic = ctx.rubro.id === "clinica";
+  const gym = ctx.rubro.id === "gimnasio";
   const services = ctx.rubro.group === "servicios";
-  const sells = ctx.features.pos && !clinic;
+  const sells = ctx.features.pos && !clinic && !gym;
   const example = rubroExample(ctx.rubro.id);
   const steps: FirstStep[] = [];
 
@@ -40,7 +41,36 @@ export function buildFirstSteps(snap: FirstStepsSnapshot, ctx: HelpContext): Fir
     });
   }
 
-  if (ctx.features.products) {
+  if (gym) {
+    steps.push({
+      id: "gymPlanes",
+      title: "Creá un plan del gym",
+      detail: "Mensual, semanal o pack de clases. Después asignás socios.",
+      to: "/planes-gym",
+      done: snap.gymPlans > 0,
+    });
+    steps.push({
+      id: "gymSocios",
+      title: "Cargá socios",
+      detail: "Nombre y DNI. Desde la ficha imprimís el carnet QR para recepción.",
+      to: "/clientes",
+      done: snap.gymCustomers > 0,
+    });
+    steps.push({
+      id: "gymMembresias",
+      title: "Asigná una membresía",
+      detail: "Uní socio + plan y cobrá la cuota. En Inicio ves el semáforo.",
+      to: "/membresias",
+      done: snap.gymMemberships > 0,
+    });
+    steps.push({
+      id: "gymClases",
+      title: "Programá una clase",
+      detail: "Cupo, profesor y reservas. Opcional: cargá ejemplos desde Inicio.",
+      to: "/clases-gym",
+      done: snap.gymSessions > 0,
+    });
+  } else if (ctx.features.products) {
     steps.push({
       id: "catalogo",
       title: services ? "Cargá tu primer servicio" : "Cargá tu primer producto",

@@ -1,2 +1,10 @@
-﻿Clips promo WalQo Gimnasios (generados).
+﻿Clips promo WalQo Gimnasios.
+
+Shots actualizados (docs/assets/shots/gimnasio/) al menú gym-first, semáforo con plan/vence/créditos/deuda y carnet QR «Mostrá en recepción».
+
+Videos 01-recepcion / 02-checkin-qr: siguen los clips previos. Para regrabar desde la UI real:
+1) WalQo Web rubro Gimnasio → «Cargar ejemplos del gimnasio»
+2) Grabar Inicio (socio + check-in) y carnet QR
+3) Opcional: node scripts/capture-gym-shots-local.mjs (web+worker locales)
+
 Si querés filmación real del local: recepción buscando socio + check-in QR + cobro de cuota + clase con cupo.

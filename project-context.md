@@ -185,5 +185,6 @@ Carpetas: apps, branding, docs, public, scripts, src, src-tauri, tests, updater,
 - 2026-11-29 — Gimnasios Y1 slice 3: mig 0085 `class_sessions`/`class_bookings`; cupo; crédito pack al asistir (Y0 §4.3); pantallas Clases y Profesores (`workshop_resources`); ocupación del día en Inicio. Changelog 1.3.51. Queda: reportes amplios; Y2 pausa/WhatsApp. Sin publish.
 - 2026-11-29 — Gimnasios Y1 MVP: Reportes Operación→Gimnasio; QR en ficha del socio; tips Ayuda; landing `/software-para-gimnasios/` + shots/videos; publish 1.3.51. Y2: pausa, WhatsApp, biometría, app socio.
 - 2026-11-29 — Publicado v1.3.51: gym Y1 MVP. Worker walqo-web `a0f71fe7`; tag `v1.3.51`; `publish:web` docs/web. license-api sin cambios.
+- 2026-11-29 — Gym UX (feedback Juan): menú gym-first; `seedGymDemo`; recepción con accesos/guía/semáforo grande; carnet QR «Mostrá en recepción»; firstSteps gym; plantilla CSV; shots. Changelog 1.3.52. Sin publish.
 <!-- walplan:decisions:end -->
 
