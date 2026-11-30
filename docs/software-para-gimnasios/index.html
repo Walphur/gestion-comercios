@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Sistema para gimnasios | WalQo Gimnasios</title>
-  <meta name="description" content="WalQo para gimnasios: recepción con semáforo, check-in QR, planes y membresías, cobro de cuotas, clases con cupo y profesores. En WalQo Web. Completo incluye gym; gratis hasta 15 socios." />
+  <meta name="description" content="WalQo para gimnasios: recepción con semáforo, check-in con pistola USB, cámara o modo puerta (DNI), planes y membresías, cobro de cuotas y clases con cupo. En WalQo Web. Completo incluye gym; gratis hasta 15 socios." />
   <link rel="canonical" href="https://walqo.pro/software-para-gimnasios/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="WalQo" />
@@ -43,7 +43,7 @@
         "priceCurrency": "ARS",
         "description": "WalQo Completo, por mes (incluye gimnasio)"
       },
-      "description": "Sistema para gimnasios: recepción con semáforo, check-in QR, planes y membresías, cobro de cuotas, clases con cupo y profesores en WalQo Web."
+      "description": "Sistema para gimnasios: recepción con semáforo, check-in con pistola USB, cámara o modo puerta (DNI), planes y membresías, cobro de cuotas y clases con cupo en WalQo Web."
     },
     {
       "@type": "BreadcrumbList",
@@ -66,10 +66,10 @@
         },
         {
           "@type": "Question",
-          "name": "¿Tiene check-in con QR?",
+          "name": "¿Cómo hace el check-in el socio?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Sí. Cada socio tiene un carnet QR (código wqg:). En recepción buscás o escaneás y el semáforo dice si puede entrar según membresía, vigencia y deuda."
+            "text": "Tres formas: 1) pistola USB o lector de códigos en la PC de recepción (el carnet se lee solo y Enter registra el ingreso); 2) cámara de la tablet leyendo el QR del carnet; 3) modo puerta, donde el socio pone su DNI en la pantalla. El semáforo mira membresía, vigencia y deuda. El crédito del pack se descuenta al asistir a la clase, no al pasar por la puerta."
           }
         },
         {
@@ -144,10 +144,10 @@
         <p class="gastro-brand">WalQo</p>
         <p class="eyebrow gastro-eyebrow">Gimnasios · Argentina</p>
         <h1 id="gym-title">Recepción, cuotas y clases.<br />Un solo sistema web.</h1>
-        <p class="lede gastro-lede">Semáforo de acceso, check-in con QR, planes y membresías, cobro de cuotas y clases con cupo. Hecho para el gym de barrio que quiere orden en la recepción sin armar otra planilla.</p>
+        <p class="lede gastro-lede">Semáforo de acceso, check-in con pistola, cámara o DNI en la puerta, planes y membresías, cobro de cuotas y clases con cupo. Hecho para el gym de barrio que quiere orden en la recepción sin armar otra planilla.</p>
         <div class="btn-row">
           <a class="btn btn-primary" href="/web/" data-track="cta_web_gym">Probar en WalQo Web</a>
-          <a class="btn btn-ghost" href="#flujo" data-track="ver_flujo_gym">Cómo funciona</a>
+          <a class="btn btn-ghost" href="#ingreso" data-track="ver_ingreso_gym">Cómo entra el socio</a>
         </div>
         <ul class="gastro-trust">
           <li>Completo a $35.000 / mes (incluye gym)</li>
@@ -169,6 +169,30 @@
     </div>
   </section>
 
+  <section class="gastro-flow reveal" id="ingreso" aria-labelledby="ingreso-title">
+    <div class="wrap">
+      <h2 id="ingreso-title">Tres formas de registrar el ingreso</h2>
+      <p class="section-intro">En la PC no hace falta cámara. Elegís el modo que te conviene; el semáforo siempre mira plan, vigencia y deuda.</p>
+      <ol class="gastro-steps">
+        <li>
+          <span class="gastro-step-n" aria-hidden="true">1</span>
+          <h3>Pistola USB en recepción</h3>
+          <p>Conectás un lector de códigos (como teclado). Apuntás al carnet QR del socio: se escribe solo y con Enter queda el check-in si puede entrar.</p>
+        </li>
+        <li>
+          <span class="gastro-step-n" aria-hidden="true">2</span>
+          <h3>Cámara en la tablet</h3>
+          <p>En Inicio tocás «Cámara» y leés el carnet con la cámara del celular o tablet. Ideal en la puerta o el mostrador.</p>
+        </li>
+        <li>
+          <span class="gastro-step-n" aria-hidden="true">3</span>
+          <h3>Modo puerta (DNI)</h3>
+          <p>El socio pone su DNI en la pantalla grande y toca Entrar. Ve el semáforo: verde / amarillo / rojo. Los créditos del pack se muestran; se descuentan al asistir a la clase.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
   <section class="gastro-flow reveal" id="flujo" aria-labelledby="flujo-title">
     <div class="wrap">
       <h2 id="flujo-title">Del socio al cobro, sin planilla aparte</h2>
@@ -177,7 +201,7 @@
         <li>
           <span class="gastro-step-n" aria-hidden="true">1</span>
           <h3>Recepción</h3>
-          <p>Buscás o escaneás el QR del carnet. El semáforo mira membresía, vigencia y deuda.</p>
+          <p>Pistola, cámara o DNI en la puerta. El semáforo mira membresía, vigencia y deuda.</p>
         </li>
         <li>
           <span class="gastro-step-n" aria-hidden="true">2</span>
@@ -201,9 +225,9 @@
         <p>En Inicio buscás por nombre, DNI o el código del carnet. Ves el plan, si vence pronto y si puede entrar hoy.</p>
         <p>Configurás qué pasa con la deuda de cuota: bloquear, avisar o dejar pasar. El plan vencido siempre bloquea.</p>
         <ul>
+          <li>Pistola USB, cámara o modo puerta</li>
           <li>Check-in con historial del día</li>
-          <li>Quiénes vencen en 7 días</li>
-          <li>Ocupación de las clases de hoy</li>
+          <li>Quiénes vencen en 7 días y ocupación de clases</li>
         </ul>
       </div>
       <figure class="shot reveal rise-sm" data-d="1">
@@ -304,8 +328,8 @@
         <p>Sí. Gimnasios corre en WalQo Web: recepción en notebook o tablet, misma base para todo el equipo.</p>
       </article>
       <article>
-        <h3>¿Tiene check-in con QR?</h3>
-        <p>Sí. Cada socio tiene un carnet QR (código wqg:). En recepción buscás o escaneás y el semáforo dice si puede entrar.</p>
+        <h3>¿Cómo hace el check-in el socio?</h3>
+        <p>Tres modos: pistola USB en la PC de recepción, cámara de la tablet leyendo el carnet QR, o modo puerta donde el socio pone su DNI. El semáforo dice si puede entrar. El crédito del pack se descuenta al asistir a la clase, no al pasar por la puerta.</p>
       </article>
       <article>
         <h3>¿Incluye WhatsApp de vencimientos, biometría o app del socio?</h3>
