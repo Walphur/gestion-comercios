@@ -186,5 +186,6 @@ Carpetas: apps, branding, docs, public, scripts, src, src-tauri, tests, updater,
 - 2026-11-29 — Gimnasios Y1 MVP: Reportes Operación→Gimnasio; QR en ficha del socio; tips Ayuda; landing `/software-para-gimnasios/` + shots/videos; publish 1.3.51. Y2: pausa, WhatsApp, biometría, app socio.
 - 2026-11-29 — Publicado v1.3.51: gym Y1 MVP. Worker walqo-web `a0f71fe7`; tag `v1.3.51`; `publish:web` docs/web. license-api sin cambios.
 - 2026-11-29 — Gym UX (feedback Juan): menú gym-first; `seedGymDemo`; recepción con accesos/guía/semáforo grande; carnet QR «Mostrá en recepción»; firstSteps gym; plantilla CSV; shots. Changelog 1.3.52. Sin publish.
+- 2026-11-29 — Gym check-in práctico: pistola USB/Enter auto (verde/amarillo); cámara `BarcodeDetector`; «Modo puerta» con DNI; búsqueda no confunde DNI con id; créditos pack solo se muestran (descuenta en clase). Portal público deferred. Changelog 1.3.53. Sin publish.
 <!-- walplan:decisions:end -->
 

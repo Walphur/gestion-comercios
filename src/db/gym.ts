@@ -882,7 +882,9 @@ export async function searchGymCustomers(query: string): Promise<
   const byId = parseGymMemberQr(q);
   if (byId != null) {
     const one = await getGymCustomerBrief(byId);
-    return one ? [one] : [];
+    if (one) return [one];
+    // `wqg:id` inexistente: no hay socio. Dígitos sueltos pueden ser DNI → seguir abajo.
+    if (q.toLowerCase().startsWith(GYM_MEMBER_QR_PREFIX)) return [];
   }
 
   const db = await getDb();

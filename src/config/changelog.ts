@@ -39,6 +39,30 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.53",
+    date: "2026-11-29",
+    items: [
+      {
+        kind: "nuevo",
+        text: "En el gym, el lector USB o la pistola QR registra el ingreso solo con escanear el carnet.",
+        to: "/",
+        when: (ctx) => ctx.rubroId === "gimnasio",
+      },
+      {
+        kind: "nuevo",
+        text: "En una tablet podés abrir la cámara para leer el carnet QR, o usar «Modo puerta» para que el socio ponga su DNI.",
+        to: "/",
+        when: (ctx) => ctx.rubroId === "gimnasio",
+      },
+      {
+        kind: "mejora",
+        text: "Al ingresar ves los créditos del pack; el check-in de puerta no los descuenta (eso es al marcar la clase).",
+        to: "/",
+        when: (ctx) => ctx.rubroId === "gimnasio",
+      },
+    ],
+  },
+  {
     version: "1.3.52",
     date: "2026-11-29",
     items: [

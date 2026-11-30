@@ -175,10 +175,10 @@ export const HELP_TOPICS: HelpTopic[] = [
           ]
         : ctx.rubro.id === "gimnasio"
           ? [
-              "Buscá al socio por nombre, DNI o el carnet QR (wqg:…). Es el código del socio para recepción, no una app.",
-              "Al encontrar al socio ves grande plan, vencimiento, créditos y deuda. El semáforo dice si puede entrar.",
-              "Si arrancás vacío, usá «Cargar ejemplos del gimnasio» o seguí la guía de 4 pasos.",
-              "Con deuda de cuota, Configuración define si bloqueás, avisás o dejás pasar. El plan vencido siempre bloquea.",
+              "En recepción: pistola / lector USB al buscador (escribe el código solo), nombre o DNI. Con Enter, si puede entrar, se registra el check-in.",
+              "«Cámara» en una tablet lee el carnet QR. «Modo puerta» deja un DNI grande para que el socio se identifique solo.",
+              "Al encontrar al socio ves plan, vencimiento, créditos y deuda. El ingreso de puerta no descuenta créditos de pack (eso es en la clase).",
+              "Si arrancás vacío, usá «Cargar ejemplos del gimnasio» o seguí la guía. Con deuda, Configuración define si bloqueás o avisás.",
             ]
           : [
             "La franja de arriba te dice si la caja está abierta y cuánto llevás vendido hoy.",
