@@ -78,6 +78,7 @@ interface OrderRow {
   title: string;
   status: string;
   odometer_km: number | null;
+  service_date: string | null;
   created_at: string;
   vehicle_id: number;
 }
@@ -169,7 +170,7 @@ export async function buildWorkshopPortalVehicles(): Promise<WorkshopPortalVehic
 
   const [orders, quotes, inspections, orderItems, quoteItems] = await Promise.all([
     db.select<OrderRow[]>(
-      `SELECT o.id, o.order_number, o.title, o.status, o.odometer_km, o.created_at, o.vehicle_id
+      `SELECT o.id, o.order_number, o.title, o.status, o.odometer_km, o.service_date, o.created_at, o.vehicle_id
        FROM service_orders o
        WHERE o.vehicle_id IN (${placeholders}) AND o.status != 'cancelled'
        ORDER BY o.id DESC
@@ -244,7 +245,7 @@ export async function buildWorkshopPortalVehicles(): Promise<WorkshopPortalVehic
     if (!vehicle || vehicle.orders.length >= 80) continue;
     vehicle.orders.push({
       order_number: o.order_number,
-      date: o.created_at,
+      date: o.service_date ?? o.created_at,
       title: o.title,
       status: o.status,
       odometer_km: o.odometer_km,

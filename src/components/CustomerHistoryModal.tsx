@@ -856,7 +856,7 @@ export default function CustomerHistoryModal({ customer, open, onClose }: Props)
                   {o.order_number} · {o.title}
                 </span>
                 <span className="mt-0.5 block truncate text-xs text-ink-muted">
-                  {statusLabel[o.status]} · {formatDateShort(o.created_at)}
+                  {statusLabel[o.status]} · {formatDateShort(o.service_date ?? o.created_at)}
                   {vehicle ? ` · ${vehicle}` : ""}
                 </span>
               </span>

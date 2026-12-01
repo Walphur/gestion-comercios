@@ -35,7 +35,7 @@ import {
 } from "../db/serviceOrders";
 import { logAuditAction } from "../lib/tauri";
 import type { Product, ServiceOrder, ServiceOrderStatus } from "../types";
-import { formatMoney, formatQty } from "../lib/format";
+import { formatMoney, formatQty, todayYmd } from "../lib/format";
 import { confirmDelete } from "../lib/confirm";
 import {
   getServiceOrderLabels,
@@ -89,6 +89,7 @@ export default function ServiceOrderEditor() {
   const [saleNote, setSaleNote] = useState("");
   const [vehicleId, setVehicleId] = useState<number | "">("");
   const [odometerKm, setOdometerKm] = useState<number | "">("");
+  const [serviceDate, setServiceDate] = useState(todayYmd());
   const [quoteId, setQuoteId] = useState<number | null>(null);
   const [appointmentId, setAppointmentId] = useState<number | null>(null);
   const [linkedDocs, setLinkedDocs] = useState<{
@@ -164,6 +165,7 @@ export default function ServiceOrderEditor() {
       setGlobalDiscount(o.discount_pct);
       setVehicleId(o.vehicle_id ?? "");
       setOdometerKm(o.odometer_km ?? "");
+      setServiceDate((o.service_date ?? o.created_at ?? todayYmd()).slice(0, 10));
       setQuoteId(o.quote_id);
       setAppointmentId(o.appointment_id);
       setLinkedDocs(await getLinkedDocumentsForOrder(orderId));
@@ -249,6 +251,7 @@ export default function ServiceOrderEditor() {
         appointment_id: appointmentId,
         quote_id: quoteId,
         odometer_km: odometerKm === "" ? null : odometerKm,
+        service_date: serviceDate.trim() || todayYmd(),
         title,
         subject_notes: subjectNotes.trim() || null,
         discount_pct: globalDiscount,
@@ -410,6 +413,15 @@ export default function ServiceOrderEditor() {
                 setVehicleId("");
               }}
             />
+            <Input
+              label="Fecha del trabajo"
+              type="date"
+              value={serviceDate}
+              disabled={!editable}
+              onChange={(e) => setServiceDate(e.target.value)}
+            />
+          </div>
+          <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
             <Input
               label="Descuento global %"
               type="number"

@@ -32,12 +32,22 @@ export interface ServiceOrderInput {
   appointment_id?: number | null;
   quote_id?: number | null;
   odometer_km?: number | null;
+  /** Día del trabajo (YYYY-MM-DD). Si viene vacío, al guardar se usa hoy. */
+  service_date?: string | null;
   title: string;
   subject_notes?: string | null;
   discount_pct: number;
   notes?: string | null;
   items: ServiceOrderItemInput[];
   user_id?: number | null;
+}
+
+function resolveServiceDate(raw: string | null | undefined): string {
+  const trimmed = (raw ?? "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 const ORDER_SELECT = `o.*,
@@ -166,11 +176,12 @@ export async function createServiceOrder(input: ServiceOrderInput): Promise<numb
     const db = await getDb();
     const number = await nextOrderNumber();
     const { subtotal, total } = calcTotals(input.items, input.discount_pct);
+    const serviceDate = resolveServiceDate(input.service_date);
     const res = await db.execute(
       `INSERT INTO service_orders
          (order_number, customer_id, vehicle_id, appointment_id, quote_id, odometer_km,
-          title, subject_notes, subtotal, discount_pct, total, notes, user_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+          service_date, title, subject_notes, subtotal, discount_pct, total, notes, user_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
       [
         number,
         input.customer_id,
@@ -178,6 +189,7 @@ export async function createServiceOrder(input: ServiceOrderInput): Promise<numb
         input.appointment_id ?? null,
         input.quote_id ?? null,
         input.odometer_km ?? null,
+        serviceDate,
         input.title.trim(),
         input.subject_notes?.trim() || null,
         subtotal,
@@ -208,18 +220,20 @@ export async function updateServiceOrder(id: number, input: ServiceOrderInput): 
     if (order.stock_applied) {
       await revertPartsStock(id, input.user_id ?? null);
     }
+    const serviceDate = resolveServiceDate(input.service_date);
     await db.execute(
       `UPDATE service_orders SET
          customer_id=$1, vehicle_id=$2, appointment_id=$3, quote_id=$4, odometer_km=$5,
-         title=$6, subject_notes=$7, subtotal=$8, discount_pct=$9,
-         total=$10, notes=$11, updated_at=datetime('now','localtime')
-       WHERE id=$12`,
+         service_date=$6, title=$7, subject_notes=$8, subtotal=$9, discount_pct=$10,
+         total=$11, notes=$12, updated_at=datetime('now','localtime')
+       WHERE id=$13`,
       [
         input.customer_id,
         input.vehicle_id ?? null,
         input.appointment_id ?? null,
         input.quote_id ?? null,
         input.odometer_km ?? null,
+        serviceDate,
         input.title.trim(),
         input.subject_notes?.trim() || null,
         subtotal,

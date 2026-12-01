@@ -17,7 +17,7 @@ use crate::product_search::rebuild_products_fts_safe;
 use crate::settings_util::{read_setting_or, write_setting};
 
 use super::errors::{LanResult, LanSyncError};
-use super::outbox::ensure_device_id;
+use super::outbox::{ensure_device_id, has_column};
 
 /// Versión de schema del snapshot (independiente del nº de migración app).
 /// v2: incluye sync_id de brands + tablas taller (resources, vehicles, appointments, quotes, OTs, remitos, peritajes).
@@ -380,15 +380,20 @@ fn attach_and_copy(live: &Connection, staging_path: &Path) -> LanResult<Snapshot
                FROM main.quote_items;",
             "quote_items",
         )?;
-        copy_table_if_exists(
-            live,
+        let so_select = if has_column(live, "service_orders", "service_date") {
+            "CREATE TABLE snap.service_orders AS
+               SELECT id, order_number, customer_id, vehicle_id, appointment_id, quote_id,
+                      odometer_km, service_date, title, subject_notes, status, subtotal, discount_pct, total,
+                      notes, stock_applied, sync_id, created_at, updated_at
+               FROM main.service_orders;"
+        } else {
             "CREATE TABLE snap.service_orders AS
                SELECT id, order_number, customer_id, vehicle_id, appointment_id, quote_id,
                       odometer_km, title, subject_notes, status, subtotal, discount_pct, total,
                       notes, stock_applied, sync_id, created_at, updated_at
-               FROM main.service_orders;",
-            "service_orders",
-        )?;
+               FROM main.service_orders;"
+        };
+        copy_table_if_exists(live, so_select, "service_orders")?;
         copy_table_if_exists(
             live,
             "CREATE TABLE snap.service_order_items AS
@@ -1572,35 +1577,65 @@ pub fn validate_and_import(
         }
 
         if table_exists(&snap, "service_orders") {
-            let mut stmt = snap
-                .prepare(
-                    "SELECT id, order_number, customer_id, vehicle_id, appointment_id, quote_id,
-                            odometer_km, title, subject_notes, status, subtotal, discount_pct, total,
-                            notes, stock_applied, sync_id, created_at, updated_at FROM service_orders",
-                )
-                .map_err(LanSyncError::db)?;
+            let snap_has_service_date = has_column(&snap, "service_orders", "service_date");
+            let dest_has_service_date = has_column(&tx, "service_orders", "service_date");
+            let so_sql = if snap_has_service_date {
+                "SELECT id, order_number, customer_id, vehicle_id, appointment_id, quote_id,
+                        odometer_km, service_date, title, subject_notes, status, subtotal, discount_pct, total,
+                        notes, stock_applied, sync_id, created_at, updated_at FROM service_orders"
+            } else {
+                "SELECT id, order_number, customer_id, vehicle_id, appointment_id, quote_id,
+                        odometer_km, title, subject_notes, status, subtotal, discount_pct, total,
+                        notes, stock_applied, sync_id, created_at, updated_at FROM service_orders"
+            };
+            let mut stmt = snap.prepare(so_sql).map_err(LanSyncError::db)?;
             let rows = stmt
                 .query_map([], |r| {
-                    Ok((
-                        r.get::<_, i64>(0)?,
-                        r.get::<_, String>(1)?,
-                        r.get::<_, Option<i64>>(2)?,
-                        r.get::<_, Option<i64>>(3)?,
-                        r.get::<_, Option<i64>>(4)?,
-                        r.get::<_, Option<i64>>(5)?,
-                        r.get::<_, Option<i64>>(6)?,
-                        r.get::<_, String>(7)?,
-                        r.get::<_, Option<String>>(8)?,
-                        r.get::<_, String>(9)?,
-                        r.get::<_, f64>(10)?,
-                        r.get::<_, f64>(11)?,
-                        r.get::<_, f64>(12)?,
-                        r.get::<_, Option<String>>(13)?,
-                        r.get::<_, i64>(14).unwrap_or(0),
-                        r.get::<_, Option<String>>(15)?,
-                        r.get::<_, Option<String>>(16)?,
-                        r.get::<_, Option<String>>(17)?,
-                    ))
+                    if snap_has_service_date {
+                        Ok((
+                            r.get::<_, i64>(0)?,
+                            r.get::<_, String>(1)?,
+                            r.get::<_, Option<i64>>(2)?,
+                            r.get::<_, Option<i64>>(3)?,
+                            r.get::<_, Option<i64>>(4)?,
+                            r.get::<_, Option<i64>>(5)?,
+                            r.get::<_, Option<i64>>(6)?,
+                            r.get::<_, Option<String>>(7)?,
+                            r.get::<_, String>(8)?,
+                            r.get::<_, Option<String>>(9)?,
+                            r.get::<_, String>(10)?,
+                            r.get::<_, f64>(11)?,
+                            r.get::<_, f64>(12)?,
+                            r.get::<_, f64>(13)?,
+                            r.get::<_, Option<String>>(14)?,
+                            r.get::<_, i64>(15).unwrap_or(0),
+                            r.get::<_, Option<String>>(16)?,
+                            r.get::<_, Option<String>>(17)?,
+                            r.get::<_, Option<String>>(18)?,
+                        ))
+                    } else {
+                        Ok((
+                            r.get::<_, i64>(0)?,
+                            r.get::<_, String>(1)?,
+                            r.get::<_, Option<i64>>(2)?,
+                            r.get::<_, Option<i64>>(3)?,
+                            r.get::<_, Option<i64>>(4)?,
+                            r.get::<_, Option<i64>>(5)?,
+                            r.get::<_, Option<i64>>(6)?,
+                            None,
+                            r.get::<_, String>(7)?,
+                            r.get::<_, Option<String>>(8)?,
+                            r.get::<_, String>(9)?,
+                            r.get::<_, f64>(10)?,
+                            r.get::<_, f64>(11)?,
+                            r.get::<_, f64>(12)?,
+                            r.get::<_, Option<String>>(13)?,
+                            r.get::<_, i64>(14).unwrap_or(0),
+                            r.get::<_, Option<String>>(15)?,
+                            r.get::<_, Option<String>>(16)?,
+                            r.get::<_, Option<String>>(17)?,
+                        ))
+                    }
                 })
                 .map_err(LanSyncError::db)?;
             for row in rows {
@@ -1612,6 +1647,7 @@ pub fn validate_and_import(
                     appointment_id,
                     quote_id,
                     odometer_km,
+                    service_date,
                     title,
                     subject_notes,
                     status,
@@ -1630,34 +1666,66 @@ pub fn validate_and_import(
                 let appt = appointment_id.and_then(|a| appointment_map.get(&a).copied());
                 let quot = quote_id.and_then(|q| quote_map.get(&q).copied());
                 // stock_applied se copia como metadata; no se regeneran movimientos acá
-                tx.execute(
-                    "INSERT INTO service_orders (order_number, customer_id, vehicle_id, appointment_id, quote_id,
-                     odometer_km, title, subject_notes, status, subtotal, discount_pct, total, notes,
-                     stock_applied, sync_id, created_at, updated_at)
-                     VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,
-                             COALESCE(?16, datetime('now','localtime')),
-                             COALESCE(?17, datetime('now','localtime')))",
-                    params![
-                        order_number,
-                        cust,
-                        veh,
-                        appt,
-                        quot,
-                        odometer_km,
-                        title,
-                        subject_notes,
-                        status,
-                        subtotal,
-                        discount_pct,
-                        total,
-                        notes,
-                        stock_applied,
-                        sync_id,
-                        created,
-                        updated
-                    ],
-                )
-                .map_err(LanSyncError::db)?;
+                if dest_has_service_date {
+                    tx.execute(
+                        "INSERT INTO service_orders (order_number, customer_id, vehicle_id, appointment_id, quote_id,
+                         odometer_km, service_date, title, subject_notes, status, subtotal, discount_pct, total, notes,
+                         stock_applied, sync_id, created_at, updated_at)
+                         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,
+                                 COALESCE(?17, datetime('now','localtime')),
+                                 COALESCE(?18, datetime('now','localtime')))",
+                        params![
+                            order_number,
+                            cust,
+                            veh,
+                            appt,
+                            quot,
+                            odometer_km,
+                            service_date,
+                            title,
+                            subject_notes,
+                            status,
+                            subtotal,
+                            discount_pct,
+                            total,
+                            notes,
+                            stock_applied,
+                            sync_id,
+                            created,
+                            updated
+                        ],
+                    )
+                    .map_err(LanSyncError::db)?;
+                } else {
+                    tx.execute(
+                        "INSERT INTO service_orders (order_number, customer_id, vehicle_id, appointment_id, quote_id,
+                         odometer_km, title, subject_notes, status, subtotal, discount_pct, total, notes,
+                         stock_applied, sync_id, created_at, updated_at)
+                         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,
+                                 COALESCE(?16, datetime('now','localtime')),
+                                 COALESCE(?17, datetime('now','localtime')))",
+                        params![
+                            order_number,
+                            cust,
+                            veh,
+                            appt,
+                            quot,
+                            odometer_km,
+                            title,
+                            subject_notes,
+                            status,
+                            subtotal,
+                            discount_pct,
+                            total,
+                            notes,
+                            stock_applied,
+                            sync_id,
+                            created,
+                            updated
+                        ],
+                    )
+                    .map_err(LanSyncError::db)?;
+                }
                 so_map.insert(sid, tx.last_insert_rowid());
             }
             if table_exists(&snap, "service_order_items") {

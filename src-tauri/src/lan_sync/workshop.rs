@@ -306,44 +306,86 @@ pub fn build_quote(conn: &Connection, sync_id: &str) -> LanResult<Value> {
 }
 
 pub fn build_service_order(conn: &Connection, sync_id: &str) -> LanResult<Value> {
+    let has_service_date = has_column(conn, "service_orders", "service_date");
+    let select_sql = if has_service_date {
+        "SELECT so.id, so.sync_id, so.order_number, so.title, so.subject_notes,
+                so.status, so.subtotal, so.discount_pct, so.total, so.notes,
+                so.stock_applied, so.odometer_km, so.service_date,
+                so.created_at, so.updated_at,
+                c.sync_id, v.sync_id, a.sync_id, q.sync_id
+         FROM service_orders so
+         LEFT JOIN customers c ON c.id = so.customer_id
+         LEFT JOIN vehicles v ON v.id = so.vehicle_id
+         LEFT JOIN appointments a ON a.id = so.appointment_id
+         LEFT JOIN quotes q ON q.id = so.quote_id
+         WHERE so.sync_id = ?1"
+    } else {
+        "SELECT so.id, so.sync_id, so.order_number, so.title, so.subject_notes,
+                so.status, so.subtotal, so.discount_pct, so.total, so.notes,
+                so.stock_applied, so.odometer_km,
+                so.created_at, so.updated_at,
+                c.sync_id, v.sync_id, a.sync_id, q.sync_id
+         FROM service_orders so
+         LEFT JOIN customers c ON c.id = so.customer_id
+         LEFT JOIN vehicles v ON v.id = so.vehicle_id
+         LEFT JOIN appointments a ON a.id = so.appointment_id
+         LEFT JOIN quotes q ON q.id = so.quote_id
+         WHERE so.sync_id = ?1"
+    };
     let (order_id, mut payload) = conn
         .query_row(
-            "SELECT so.id, so.sync_id, so.order_number, so.title, so.subject_notes,
-                    so.status, so.subtotal, so.discount_pct, so.total, so.notes,
-                    so.stock_applied, so.odometer_km,
-                    so.created_at, so.updated_at,
-                    c.sync_id, v.sync_id, a.sync_id, q.sync_id
-             FROM service_orders so
-             LEFT JOIN customers c ON c.id = so.customer_id
-             LEFT JOIN vehicles v ON v.id = so.vehicle_id
-             LEFT JOIN appointments a ON a.id = so.appointment_id
-             LEFT JOIN quotes q ON q.id = so.quote_id
-             WHERE so.sync_id = ?1",
+            select_sql,
             [sync_id],
             |r| {
-                Ok((
-                    r.get::<_, i64>(0)?,
-                    json!({
-                        "sync_id":             r.get::<_, String>(1)?,
-                        "order_number":        r.get::<_, String>(2)?,
-                        "title":               r.get::<_, String>(3)?,
-                        "subject_notes":       r.get::<_, Option<String>>(4)?,
-                        "status":              r.get::<_, String>(5)?,
-                        "subtotal":            r.get::<_, f64>(6)?,
-                        "discount_pct":        r.get::<_, f64>(7)?,
-                        "total":               r.get::<_, f64>(8)?,
-                        "notes":               r.get::<_, Option<String>>(9)?,
-                        // Metadata: el applier NO toca stock con este campo.
-                        "stock_applied":       r.get::<_, i64>(10)?,
-                        "odometer_km":         r.get::<_, Option<i64>>(11)?,
-                        "created_at":          r.get::<_, Option<String>>(12)?,
-                        "updated_at":          r.get::<_, Option<String>>(13)?,
-                        "customer_sync_id":    r.get::<_, Option<String>>(14)?,
-                        "vehicle_sync_id":     r.get::<_, Option<String>>(15)?,
-                        "appointment_sync_id": r.get::<_, Option<String>>(16)?,
-                        "quote_sync_id":       r.get::<_, Option<String>>(17)?,
-                    }),
-                ))
+                if has_service_date {
+                    Ok((
+                        r.get::<_, i64>(0)?,
+                        json!({
+                            "sync_id":             r.get::<_, String>(1)?,
+                            "order_number":        r.get::<_, String>(2)?,
+                            "title":               r.get::<_, String>(3)?,
+                            "subject_notes":       r.get::<_, Option<String>>(4)?,
+                            "status":              r.get::<_, String>(5)?,
+                            "subtotal":            r.get::<_, f64>(6)?,
+                            "discount_pct":        r.get::<_, f64>(7)?,
+                            "total":               r.get::<_, f64>(8)?,
+                            "notes":               r.get::<_, Option<String>>(9)?,
+                            // Metadata: el applier NO toca stock con este campo.
+                            "stock_applied":       r.get::<_, i64>(10)?,
+                            "odometer_km":         r.get::<_, Option<i64>>(11)?,
+                            "service_date":        r.get::<_, Option<String>>(12)?,
+                            "created_at":          r.get::<_, Option<String>>(13)?,
+                            "updated_at":          r.get::<_, Option<String>>(14)?,
+                            "customer_sync_id":    r.get::<_, Option<String>>(15)?,
+                            "vehicle_sync_id":     r.get::<_, Option<String>>(16)?,
+                            "appointment_sync_id": r.get::<_, Option<String>>(17)?,
+                            "quote_sync_id":       r.get::<_, Option<String>>(18)?,
+                        }),
+                    ))
+                } else {
+                    Ok((
+                        r.get::<_, i64>(0)?,
+                        json!({
+                            "sync_id":             r.get::<_, String>(1)?,
+                            "order_number":        r.get::<_, String>(2)?,
+                            "title":               r.get::<_, String>(3)?,
+                            "subject_notes":       r.get::<_, Option<String>>(4)?,
+                            "status":              r.get::<_, String>(5)?,
+                            "subtotal":            r.get::<_, f64>(6)?,
+                            "discount_pct":        r.get::<_, f64>(7)?,
+                            "total":               r.get::<_, f64>(8)?,
+                            "notes":               r.get::<_, Option<String>>(9)?,
+                            "stock_applied":       r.get::<_, i64>(10)?,
+                            "odometer_km":         r.get::<_, Option<i64>>(11)?,
+                            "created_at":          r.get::<_, Option<String>>(12)?,
+                            "updated_at":          r.get::<_, Option<String>>(13)?,
+                            "customer_sync_id":    r.get::<_, Option<String>>(14)?,
+                            "vehicle_sync_id":     r.get::<_, Option<String>>(15)?,
+                            "appointment_sync_id": r.get::<_, Option<String>>(16)?,
+                            "quote_sync_id":       r.get::<_, Option<String>>(17)?,
+                        }),
+                    ))
+                }
             },
         )
         .optional()
@@ -830,8 +872,10 @@ pub fn apply_service_order(conn: &Connection, event: &SyncEvent) -> LanResult<()
     // stock_applied = metadata solo. NO toca products.stock.
     let stock_applied = i64_f(p, "stock_applied", 0);
     let odometer_km = p.get("odometer_km").and_then(|v| v.as_i64());
+    let service_date = str_f(p, "service_date").map(|s| s.to_string());
     let updated_at = payload_updated_at(p);
     let created_at = str_f(p, "created_at");
+    let has_service_date = has_column(conn, "service_orders", "service_date");
 
     // customer deferir si falta
     let customer_sync = str_f(p, "customer_sync_id");
@@ -855,18 +899,46 @@ pub fn apply_service_order(conn: &Connection, event: &SyncEvent) -> LanResult<()
         .map_err(LanSyncError::db)?;
 
     let order_id = if let Some(id) = existing {
+        if has_service_date {
+            conn.execute(
+                "UPDATE service_orders SET order_number = COALESCE(?1, order_number),
+                 title = ?2, subject_notes = ?3, status = ?4, subtotal = ?5, discount_pct = ?6,
+                 total = ?7, notes = ?8, stock_applied = ?9, odometer_km = ?10, service_date = COALESCE(?11, service_date),
+                 customer_id = ?12, vehicle_id = ?13, appointment_id = ?14, quote_id = ?15,
+                 updated_at = COALESCE(?16, datetime('now','localtime')) WHERE id = ?17",
+                params![order_number, title, subject_notes, status, subtotal, discount_pct, total, notes,
+                        stock_applied, odometer_km, service_date, customer_id, vehicle_id, appointment_id, quote_id,
+                        updated_at, id],
+            )
+            .map_err(LanSyncError::db)?;
+        } else {
+            conn.execute(
+                "UPDATE service_orders SET order_number = COALESCE(?1, order_number),
+                 title = ?2, subject_notes = ?3, status = ?4, subtotal = ?5, discount_pct = ?6,
+                 total = ?7, notes = ?8, stock_applied = ?9, odometer_km = ?10,
+                 customer_id = ?11, vehicle_id = ?12, appointment_id = ?13, quote_id = ?14,
+                 updated_at = COALESCE(?15, datetime('now','localtime')) WHERE id = ?16",
+                params![order_number, title, subject_notes, status, subtotal, discount_pct, total, notes,
+                        stock_applied, odometer_km, customer_id, vehicle_id, appointment_id, quote_id,
+                        updated_at, id],
+            )
+            .map_err(LanSyncError::db)?;
+        }
+        id
+    } else if has_service_date {
         conn.execute(
-            "UPDATE service_orders SET order_number = COALESCE(?1, order_number),
-             title = ?2, subject_notes = ?3, status = ?4, subtotal = ?5, discount_pct = ?6,
-             total = ?7, notes = ?8, stock_applied = ?9, odometer_km = ?10,
-             customer_id = ?11, vehicle_id = ?12, appointment_id = ?13, quote_id = ?14,
-             updated_at = COALESCE(?15, datetime('now','localtime')) WHERE id = ?16",
+            "INSERT INTO service_orders (order_number, title, subject_notes, status,
+             subtotal, discount_pct, total, notes, stock_applied, odometer_km, service_date,
+             customer_id, vehicle_id, appointment_id, quote_id, sync_id, created_at, updated_at)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,
+                     COALESCE(?17, datetime('now','localtime')),
+                     COALESCE(?18, datetime('now','localtime')))",
             params![order_number, title, subject_notes, status, subtotal, discount_pct, total, notes,
-                    stock_applied, odometer_km, customer_id, vehicle_id, appointment_id, quote_id,
-                    updated_at, id],
+                    stock_applied, odometer_km, service_date, customer_id, vehicle_id, appointment_id, quote_id,
+                    event.entity_sync_id, created_at, updated_at],
         )
         .map_err(LanSyncError::db)?;
-        id
+        conn.last_insert_rowid()
     } else {
         conn.execute(
             "INSERT INTO service_orders (order_number, title, subject_notes, status,
@@ -1173,6 +1245,7 @@ mod tests {
               subject_notes TEXT, status TEXT DEFAULT 'pending',
               subtotal REAL DEFAULT 0, discount_pct REAL DEFAULT 0, total REAL DEFAULT 0,
               notes TEXT, stock_applied INTEGER DEFAULT 0, odometer_km INTEGER,
+              service_date TEXT,
               sync_id TEXT, created_at TEXT, updated_at TEXT,
               sync_lamport INTEGER DEFAULT 0, sync_origin TEXT
             );

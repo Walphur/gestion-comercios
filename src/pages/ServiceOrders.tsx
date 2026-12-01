@@ -6,7 +6,7 @@ import { PageHeader, Card, PageContent, EmptyState, Button, IconButton } from ".
 import { useAppConfig } from "../context/AppConfig";
 import { listServiceOrders } from "../db/serviceOrders";
 import type { ServiceOrder, ServiceOrderStatus } from "../types";
-import { formatMoney } from "../lib/format";
+import { formatDateShort, formatMoney } from "../lib/format";
 import { statusBadgeClass } from "../lib/statusStyles";
 import {
   getServiceOrderLabels,
@@ -207,7 +207,10 @@ export default function ServiceOrders() {
                               <p className="mt-2 text-xs text-ink-muted">
                                 {o.customer_name ?? "Sin cliente"}
                               </p>
-                              <p className="mt-1 text-sm font-semibold tabular-nums text-ink">
+                              <p className="mt-1 text-xs font-medium tabular-nums text-ink">
+                                {formatDateShort(o.service_date ?? o.created_at)}
+                              </p>
+                              <p className="mt-0.5 text-sm font-semibold tabular-nums text-ink">
                                 {formatMoney(o.total, currency)}
                               </p>
                             </Card>
@@ -242,6 +245,7 @@ export default function ServiceOrders() {
                     <th className="px-4 py-3">Nº</th>
                     <th className="px-4 py-3">{labels.workColumnHeader}</th>
                     <th className="px-4 py-3">Cliente</th>
+                    <th className="px-4 py-3">Fecha</th>
                     <th className="px-4 py-3">Estado</th>
                     <th className="px-4 py-3 text-right">Total</th>
                     <th className="px-4 py-3" />
@@ -258,6 +262,9 @@ export default function ServiceOrders() {
                           {vehicle && <span className="block text-xs text-ink-muted">{vehicle}</span>}
                         </td>
                         <td className="px-4 py-3 text-ink-muted">{o.customer_name ?? "—"}</td>
+                        <td className="px-4 py-3 tabular-nums text-ink">
+                          {formatDateShort(o.service_date ?? o.created_at)}
+                        </td>
                         <td className="px-4 py-3">
                           <span className={statusBadgeClass(STATUS_TONE[o.status])}>
                             {statusLabel[o.status]}

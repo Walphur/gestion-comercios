@@ -39,6 +39,24 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.56",
+    date: "2026-12-01",
+    items: [
+      {
+        kind: "mejora",
+        text: "En la orden de servicio podés cargar la fecha del trabajo; si la dejás vacía, al guardar queda el día de hoy.",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+      {
+        kind: "mejora",
+        text: "La fecha del trabajo se ve en el listado, en la ficha y al imprimir la orden.",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+    ],
+  },
+  {
     version: "1.3.55",
     date: "2026-11-30",
     items: [

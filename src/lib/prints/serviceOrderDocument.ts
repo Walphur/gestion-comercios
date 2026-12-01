@@ -47,7 +47,7 @@ export async function printServiceOrderDocument(
 
   const header = buildPrintHeader(branding, [
     `Orden de servicio ${order.order_number} · ${STATUS[order.status] ?? order.status}`,
-    `Fecha: ${formatDateShort(order.created_at)}`,
+    `Fecha del trabajo: ${formatDateShort(order.service_date ?? order.created_at)}`,
   ]);
 
   const body = `

@@ -377,6 +377,8 @@ export interface ServiceOrder {
   vehicle_brand?: string | null;
   vehicle_model?: string | null;
   odometer_km: number | null;
+  /** Día del trabajo (YYYY-MM-DD). Visible en listado, ficha e impresión. */
+  service_date: string | null;
   sale_id: number | null;
   stock_applied: number;
   user_id: number | null;
