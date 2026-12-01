@@ -50,6 +50,8 @@ async function loadExpandNode(productId: number): Promise<StockExpandNode | unde
 export interface BarcodeLookup {
   product_id: number;
   quantity_factor: number;
+  /** Si el código es de una variante (talle/color), ya no hace falta elegirla en el POS. */
+  variant_id?: number | null;
 }
 
 /** Busca producto por cualquier código de barras / SKU / ref. proveedor (sin distinguir mayúsculas). */
@@ -72,6 +74,29 @@ export async function findProductByBarcode(code: string): Promise<BarcodeLookup 
     return {
       product_id: fromBarcodes[0].product_id,
       quantity_factor: fromBarcodes[0].quantity_factor,
+      variant_id: null,
+    };
+  }
+
+  // Código propio de una variante (ropa: cada talle/color con su etiqueta).
+  const fromVariant = await db.select<{ product_id: number; variant_id: number }[]>(
+    `SELECT v.product_id, v.id AS variant_id
+       FROM product_variants v
+       INNER JOIN products p ON p.id = v.product_id
+      WHERE p.active = 1
+        AND (
+          (v.barcode IS NOT NULL AND TRIM(v.barcode) <> '' AND v.barcode = $1 COLLATE NOCASE)
+          OR (v.sku IS NOT NULL AND TRIM(v.sku) <> '' AND v.sku = $1 COLLATE NOCASE)
+        )
+      ORDER BY v.id DESC
+      LIMIT 1`,
+    [trimmed],
+  );
+  if (fromVariant.length) {
+    return {
+      product_id: fromVariant[0].product_id,
+      quantity_factor: 1,
+      variant_id: fromVariant[0].variant_id,
     };
   }
 
@@ -83,7 +108,7 @@ export async function findProductByBarcode(code: string): Promise<BarcodeLookup 
     [trimmed],
   );
   if (legacy.length) {
-    return { product_id: legacy[0].id, quantity_factor: 1 };
+    return { product_id: legacy[0].id, quantity_factor: 1, variant_id: null };
   }
   return null;
 }

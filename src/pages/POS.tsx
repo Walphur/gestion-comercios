@@ -63,7 +63,7 @@ import ProductFilters, {
   type CatalogFilterValues,
 } from "../components/ProductFilters";
 import type { Brand, Category, Supplier, WorkshopResource } from "../types";
-import { listVariants } from "../db/variants";
+import { getVariant, listVariants } from "../db/variants";
 import { syncCashSessionStorage } from "../db/cash";
 import { recordSale, type SaleOrderType } from "../db/sales";
 import {
@@ -717,14 +717,20 @@ export default function POS() {
     return false;
   }
 
-  async function openModsOrAdd(p: Product, cook: string | null, stockFactor = 1, qty = 1) {
+  async function openModsOrAdd(
+    p: Product,
+    cook: string | null,
+    stockFactor = 1,
+    qty = 1,
+    variant: ProductVariant | null = null,
+  ) {
     if (!ensureOnMenuSchedule(p)) return;
     const mods = await listProductModifiers(p.id);
     if (mods.length > 0) {
-      setModifierPick({ product: p, modifiers: mods, cook });
+      setModifierPick({ product: p, modifiers: mods, cook, variant });
       return;
     }
-    addItem(p, null, stockFactor, qty, null, [], cook);
+    addItem(p, variant, stockFactor, qty, null, [], cook);
   }
 
   function unitPriceArs(unit: ProductUnit, product: Product): number {
@@ -802,15 +808,24 @@ export default function POS() {
     scanRef.current?.focus();
   }
 
-  async function addProduct(p: Product) {
+  async function addProduct(p: Product, presetVariant: ProductVariant | null = null) {
     if (!ensureOnMenuSchedule(p)) return;
     if (phoneStore && p.serialized) {
       await openUnitPicker(p);
       return;
     }
+    if (presetVariant) {
+      await openModsOrAdd(p, null, 1, 1, presetVariant);
+      return;
+    }
     if (p.has_variants) {
       const variants = await listVariants(p.id);
-      if (variants.length > 0) {
+      if (variants.length === 1) {
+        // Una sola variante: no hay nada que elegir.
+        await openModsOrAdd(p, null, 1, 1, variants[0]!);
+        return;
+      }
+      if (variants.length > 1) {
         setPicker({ product: p, variants });
         return;
       }
@@ -1035,6 +1050,18 @@ export default function POS() {
     const hit = await findProductForScan(code);
     if (hit) {
       const exact = hit.product;
+      // Código de una variante concreta → al carrito sin pedir talle/color.
+      if (hit.variantId != null) {
+        const variant = await getVariant(hit.variantId);
+        if (variant && variant.product_id === exact.id) {
+          if (phoneStore && exact.serialized) {
+            await addProduct(exact);
+            return;
+          }
+          await openModsOrAdd(exact, null, hit.quantityFactor, 1, variant);
+          return;
+        }
+      }
       if (exact.has_variants || (phoneStore && exact.serialized)) await addProduct(exact);
       else if (needsBagLooseModal(exact)) setBagLooseProduct(exact);
       else if (needsBulkModal(exact)) setBulkProduct(exact);

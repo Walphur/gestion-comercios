@@ -63,6 +63,16 @@ export async function listVariants(productId: number): Promise<ProductVariant[]>
   return rows.map(parseRow);
 }
 
+export async function getVariant(id: number): Promise<ProductVariant | null> {
+  await ensureVariantMinStockColumn();
+  const db = await getDb();
+  const rows = await db.select<VariantRow[]>(
+    "SELECT * FROM product_variants WHERE id = $1 LIMIT 1",
+    [id],
+  );
+  return rows.length ? parseRow(rows[0]!) : null;
+}
+
 /**
  * Reemplaza todas las variantes de un producto y actualiza el flag has_variants
  * y el stock total del producto (suma de las variantes).

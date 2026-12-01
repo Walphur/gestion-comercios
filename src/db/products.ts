@@ -282,12 +282,21 @@ export async function findActiveProductByName(name: string): Promise<Product | n
 /** Producto + factor de cantidad para un código escaneado (una sola búsqueda). */
 export async function findProductForScan(
   code: string,
-): Promise<{ product: Product; quantityFactor: number } | null> {
+): Promise<{
+  product: Product;
+  quantityFactor: number;
+  /** Variante concreta si el código era de esa variante. */
+  variantId: number | null;
+} | null> {
   const lookup = await findProductByBarcode(code);
   if (!lookup) return null;
   const product = await getProduct(lookup.product_id);
   if (!product || product.active === 0) return null;
-  return { product, quantityFactor: lookup.quantity_factor || 1 };
+  return {
+    product,
+    quantityFactor: lookup.quantity_factor || 1,
+    variantId: lookup.variant_id ?? null,
+  };
 }
 
 export async function getProduct(id: number): Promise<Product | null> {

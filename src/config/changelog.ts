@@ -39,6 +39,22 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.55",
+    date: "2026-11-30",
+    items: [
+      {
+        kind: "mejora",
+        text: "Al escanear el código de una prenda (talle/color) va directo al carrito, sin pedir la variante a mano.",
+        to: "/pos",
+      },
+      {
+        kind: "mejora",
+        text: "Si el producto tiene una sola variante, al sumarlo no aparece el paso de elegirla.",
+        to: "/pos",
+      },
+    ],
+  },
+  {
     version: "1.3.54",
     date: "2026-11-30",
     items: [
