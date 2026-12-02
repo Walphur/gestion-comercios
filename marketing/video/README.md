@@ -7,7 +7,8 @@ Auditoría de producto: `../VIDEO_AUDITORIA_PRODUCTO.md`.
 
 **WALQO: TU NEGOCIO, BAJO CONTROL.**
 
-Pieza ~105 s, español argentino, capturas reales, claims alineados a la auditoría.
+**Pieza principal:** spots de **15 s** (vertical + horizontal) para redes y WhatsApp.  
+La versión ~105 s queda como archivo extendido (`npm run build:long`).
 
 ## Requisitos
 
@@ -19,8 +20,7 @@ Pieza ~105 s, español argentino, capturas reales, claims alineados a la auditor
 ```bash
 cd marketing/video
 npm install
-npm run voice
-npm run music
+npm run voice:shorts
 ```
 
 ## Studio
@@ -29,21 +29,28 @@ npm run music
 npm run start
 ```
 
-Abrí `WalqoInstitutional` (16:9) o `WalqoInstitutionalVertical` (9:16).
+Abrí `Short-control-vertical`, `Short-mostrador-vertical`, `Short-gastro-vertical`.
 
-## Render
+## Render (shorts)
 
 ```bash
-npm run build:horizontal
-npm run build:vertical
-# o
 npm run build
 ```
 
 Salida:
 
-- `renders/walqo-institucional-1080p.mp4`
-- `renders/walqo-institucional-vertical.mp4`
+- `renders/shorts/walqo-*-vertical.mp4`
+- `renders/shorts/walqo-*-horizontal.mp4`
+- Copias en `docs/marketing/videos/shorts/`
+
+### Locución más natural / humana
+
+```bash
+npm run voice:shorts
+# o reemplazá public/audio/shorts/control.wav (y mostrador/gastro)
+```
+
+Voz por defecto: `es-AR-ElenaNeural` + normalización. Sin API de locutor humano en el repo.
 
 ## Estructura
 

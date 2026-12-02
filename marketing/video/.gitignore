@@ -4,4 +4,6 @@ out/
 *.log
 .DS_Store
 public/audio/_voice_parts/
+public/audio/shorts/_work/
 renders/qa-frames/
+renders/shorts/qa-*.jpg
