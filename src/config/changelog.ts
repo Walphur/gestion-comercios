@@ -39,6 +39,17 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.57",
+    date: "2026-12-02",
+    items: [
+      {
+        kind: "arreglo",
+        text: "Al cerrar la caja, los cobros de fiado o cuenta corriente en efectivo entran en lo que debería haber, para que se note si falta plata.",
+        to: "/caja",
+      },
+    ],
+  },
+  {
     version: "1.3.56",
     date: "2026-12-01",
     items: [

@@ -242,7 +242,8 @@ export async function registerCustomerPayment(
  * Anula un cobro cargado por error (solo el administrador, desde la UI). El libro no se edita:
  * se agrega un movimiento `payment_void` que devuelve el importe a la deuda. El cobro deja de
  * contar en caja, Tesorería y reportes porque esas sumas filtran con PAYMENT_NOT_VOIDED_SQL.
- * El cobro de fiado nunca generó un ingreso en la caja, así que no hay egreso que crear.
+ * El cobro de fiado no crea un movimiento de caja: el arqueo y Tesorería lo suman
+ * directo desde customer_payments, así que al anular alcanza con el filtro de void.
  */
 export async function voidCustomerPayment(
   paymentId: number,

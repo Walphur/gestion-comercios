@@ -226,7 +226,34 @@ pub fn close_cash_session_blind(
         )
         .unwrap_or(0.0);
 
-    let expected = sales_cash + movements_net;
+    // Cobros de fiado/cuenta corriente en efectivo del turno: van al cajón y deben
+    // entrar en el esperado (si no, el arqueo da «bien» aunque falte esa plata).
+    let opened_at: String = conn
+        .query_row(
+            "SELECT opened_at FROM cash_sessions WHERE id = ?1",
+            [session_id],
+            |r| r.get(0),
+        )
+        .map_err(|e| e.to_string())?;
+    let debt_cash: f64 = conn
+        .query_row(
+            "SELECT COALESCE(SUM(amount), 0) FROM customer_payments
+             WHERE lower(payment_method) = 'efectivo'
+               AND created_at >= ?1
+               AND NOT EXISTS (
+                 SELECT 1 FROM customer_balance_movements pv
+                 WHERE pv.reason = 'payment_void'
+                   AND pv.reference_type = 'customer_payment'
+                   AND pv.reference_id = customer_payments.id
+                   AND pv.customer_id = customer_payments.customer_id
+                   AND ABS(pv.delta - customer_payments.amount) < 0.005
+               )",
+            [&opened_at],
+            |r| r.get(0),
+        )
+        .unwrap_or(0.0);
+
+    let expected = sales_cash + movements_net + debt_cash;
     let diff = declared_cash - expected;
 
     let tx = conn

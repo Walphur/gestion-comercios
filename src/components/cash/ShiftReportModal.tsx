@@ -171,6 +171,12 @@ export default function ShiftReportModal({ sessionId, onClose, showArqueo, onDel
                 <span>Ventas en efectivo</span>
                 <span>{money(data.cash.cashSales)}</span>
               </li>
+              {data.debtCash > 0 && (
+                <li className="report-result__row">
+                  <span>Cobros de fiado en efectivo</span>
+                  <span>{money(data.debtCash)}</span>
+                </li>
+              )}
               {data.cash.otherIncome > 0 && (
                 <li className="report-result__row">
                   <span>Ingresos</span>
@@ -206,12 +212,6 @@ export default function ShiftReportModal({ sessionId, onClose, showArqueo, onDel
               <p className="mt-2 text-xs text-ink-muted">
                 Quedó a cuenta (fiado): <strong className="text-ink">{money(data.inflow.onAccount)}</strong> en{" "}
                 {data.inflow.onAccountCount} {data.inflow.onAccountCount === 1 ? "venta" : "ventas"}. No entró plata.
-              </p>
-            )}
-            {data.debtCash > 0 && (
-              <p className="mt-2 text-xs text-ink-muted">
-                En el horario del turno se cobraron <strong className="text-ink">{money(data.debtCash)}</strong> de
-                fiado en efectivo. No están en «Debería haber»: si los guardaste en el cajón, explican la diferencia.
               </p>
             )}
           </section>

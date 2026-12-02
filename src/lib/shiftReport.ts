@@ -44,10 +44,10 @@ export interface ShiftReport {
     cashSales: number;
     otherIncome: number;
     expense: number;
-    /** Igual que el cierre: ventas en efectivo + ingresos − egresos. */
+    /** Igual que el cierre: ventas en efectivo + cobros de fiado en efectivo + ingresos − egresos. */
     expected: number;
   };
-  /** Cobros de fiado en efectivo dentro del horario del turno (no entran en el esperado). */
+  /** Cobros de fiado en efectivo dentro del horario del turno (entran en el esperado). */
   debtCash: number;
   debtCashCount: number;
   movements: CashMovement[];
@@ -145,7 +145,8 @@ export async function loadShiftReport(sessionId: number): Promise<ShiftReport> {
       expense += m.amount;
     }
   }
-  const liveExpected = roundMoney(cashSales + income - expense);
+  const debtCash = roundMoney(debt[0]?.total ?? 0);
+  const liveExpected = roundMoney(cashSales + income - expense + debtCash);
 
   return {
     session,
@@ -164,7 +165,7 @@ export async function loadShiftReport(sessionId: number): Promise<ShiftReport> {
       expense: roundMoney(expense),
       expected: session.status === "closed" && session.expected_cash != null ? session.expected_cash : liveExpected,
     },
-    debtCash: roundMoney(debt[0]?.total ?? 0),
+    debtCash,
     debtCashCount: debt[0]?.count ?? 0,
     movements: [...movements].reverse(),
     items,
@@ -254,6 +255,7 @@ export function buildShiftMessage(
   lines.push("", "Efectivo del cajon:");
   if (r.cash.opening > 0) lines.push(`- Apertura: ${money(r.cash.opening)}`);
   lines.push(`- Ventas en efectivo: ${money(r.cash.cashSales)}`);
+  if (r.debtCash > 0) lines.push(`- Cobros de fiado en efectivo: ${money(r.debtCash)}`);
   if (r.cash.otherIncome > 0) lines.push(`- Ingresos: ${money(r.cash.otherIncome)}`);
   if (r.cash.expense > 0) lines.push(`- Egresos: ${money(r.cash.expense)}`);
   const a = arqueo(r);
@@ -262,9 +264,6 @@ export function buildShiftMessage(
     if (a) lines.push(`- Contado: ${money(a.declared)}`, `- ${differenceLabel(a.diff, currency)}`);
   } else if (a) {
     lines.push(`- Contado: ${money(a.declared)}`);
-  }
-  if (r.debtCash > 0) {
-    lines.push(`Cobros de fiado en efectivo en el horario: ${money(r.debtCash)}`);
   }
 
   lines.push("", "Walqo - Waltech");
@@ -277,6 +276,7 @@ export function shiftPrintReport(currency: string, r: ShiftReport, showArqueo: b
   const cashRows: string[][] = [];
   if (r.cash.opening > 0) cashRows.push(["Apertura", money(r.cash.opening)]);
   cashRows.push(["Ventas en efectivo", money(r.cash.cashSales)]);
+  if (r.debtCash > 0) cashRows.push(["Cobros de fiado en efectivo", money(r.debtCash)]);
   if (r.cash.otherIncome > 0) cashRows.push(["Ingresos", money(r.cash.otherIncome)]);
   if (r.cash.expense > 0) cashRows.push(["Egresos", `− ${money(r.cash.expense)}`]);
   if (showArqueo) cashRows.push(["Debería haber", money(r.cash.expected)]);
@@ -286,7 +286,7 @@ export function shiftPrintReport(currency: string, r: ShiftReport, showArqueo: b
   const notes: string[] = [];
   if (r.debtCash > 0) {
     notes.push(
-      `En el horario del turno se cobraron ${money(r.debtCash)} de fiado en efectivo. No están en «Debería haber»: si están en el cajón, explican la diferencia.`,
+      `Los cobros de fiado en efectivo del turno (${money(r.debtCash)}) entran en «Debería haber».`,
     );
   }
 

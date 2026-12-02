@@ -3,6 +3,7 @@
  * con las mismas consultas, para la base del comercio en la web.
  */
 import { getDb } from "../../../src/db/index";
+import { PAYMENT_NOT_VOIDED_SQL } from "../../../src/db/customerPaymentSql";
 import { withImmediateTransaction } from "../../../src/db/tx";
 import type { ImportRow } from "../../../src/lib/productImport";
 import { ARCA_COMMANDS } from "./arca/commands";
@@ -141,6 +142,11 @@ export const NATIVE_COMMANDS: Record<string, Handler> = {
     const userId = num(args.userId);
     return withImmediateTransaction(async () => {
       const db = await getDb();
+      const [session] = await db.select<{ opened_at: string }[]>(
+        "SELECT opened_at FROM cash_sessions WHERE id = ?1",
+        [sessionId],
+      );
+      if (!session?.opened_at) throw new Error("No se encontró el turno de caja.");
       const [sales] = await db.select<{ total: number }[]>(
         `SELECT COALESCE(SUM(sp.amount), 0) AS total
          FROM sale_payments sp
@@ -154,7 +160,17 @@ export const NATIVE_COMMANDS: Record<string, Handler> = {
          FROM cash_movements WHERE cash_session_id = ?1`,
         [sessionId],
       );
-      const expected = Number(sales?.total ?? 0) + Number(moves?.total ?? 0);
+      // Mismo criterio que Desktop: cobros de fiado en efectivo del turno van al esperado.
+      const [debt] = await db.select<{ total: number }[]>(
+        `SELECT COALESCE(SUM(amount), 0) AS total
+         FROM customer_payments
+         WHERE lower(payment_method) = 'efectivo'
+           AND created_at >= ?1
+           AND ${PAYMENT_NOT_VOIDED_SQL}`,
+        [session.opened_at],
+      );
+      const expected =
+        Number(sales?.total ?? 0) + Number(moves?.total ?? 0) + Number(debt?.total ?? 0);
       const diff = declared - expected;
       await db.execute(
         `UPDATE cash_sessions SET status = 'closed', closed_at = datetime('now','localtime'),

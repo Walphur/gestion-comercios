@@ -305,7 +305,7 @@ export async function getSalesByPayment(
   );
 }
 
-/** Cobros de fiado por medio en el período (y del cajero, si se elige). No llevan caja. */
+/** Cobros de fiado por medio en el período (y del cajero, si se elige). No tienen cash_session_id; el arqueo los suma por horario del turno. */
 export async function getCustomerPaymentsByMethod(window: ReportWindow): Promise<SalesByPaymentRow[]> {
   const db = await getDb();
   const params: (string | number)[] = [];
