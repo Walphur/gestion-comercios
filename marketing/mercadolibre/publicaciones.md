@@ -6,25 +6,25 @@ Una publicación por rubro, lista para copiar y pegar. Las imágenes están en l
 
 | Rubro | Título | Plan | Precio a publicar | Te queda |
 |---|---|---|---|---|
-| Kiosco / Almacén (con carnicería y fiambrería por kilo) | Sistema punto de venta kiosco almacén stock facturación | WalQo Completo | $1.600 | $22 |
-| Supermercado / Autoservicio | Software punto de venta supermercado stock facturación | WalQo Pro | $1.600 | $22 |
-| Gastronomía / Restaurante / Bar / Cafetería | Sistema para restaurante y bar mesas QR comandas stock | WalQo Completo | $1.600 | $22 |
-| Venta de celulares / Electrónica | Sistema venta de celulares IMEI garantía stock dólar | WalQo Completo | $1.600 | $22 |
-| Taller mecánico / Tren delantero | Software taller mecánico órdenes presupuestos stock | WalQo Pro | $1.600 | $22 |
-| Peluquería / Barbería / Estética | Sistema peluquería barbería turnos online comisiones | WalQo Completo | $1.600 | $22 |
-| Consultorio / Clínica | Software consultorio agenda turnos pacientes odontograma | WalQo Pro | $1.600 | $22 |
-| Verdulería / Frutería | Sistema punto de venta verdulería balanza por kilo stock | WalQo Completo | $1.600 | $22 |
-| Pet shop / Forrajería | Sistema punto de venta pet shop forrajería stock y caja | WalQo Completo | $1.600 | $22 |
-| Ferretería / Repuestos | Sistema punto de venta ferretería stock facturación caja | WalQo Completo | $1.600 | $22 |
-| Ropa / Indumentaria / Calzado | Software punto de venta para indumentaria talles y colores | WalQo Completo | $1.600 | $22 |
-| Comercio en general (licencia permanente, pago único) | Sistema punto de venta licencia permanente stock y caja | WalQo Permanente | $17.500 | $12.048 |
+| Kiosco / Almacén (con carnicería y fiambrería por kilo) | Sistema punto de venta kiosco almacén stock facturación | WalQo Completo | $1.800 | $137 |
+| Supermercado / Autoservicio | Software punto de venta supermercado stock facturación | WalQo Pro | $1.800 | $137 |
+| Gastronomía / Restaurante / Bar / Cafetería | Sistema para restaurante y bar mesas QR comandas stock | WalQo Completo | $1.800 | $137 |
+| Venta de celulares / Electrónica | Sistema venta de celulares IMEI garantía stock dólar | WalQo Completo | $1.800 | $137 |
+| Taller mecánico / Tren delantero | Software taller mecánico órdenes presupuestos stock | WalQo Pro | $1.800 | $137 |
+| Peluquería / Barbería / Estética | Sistema peluquería barbería turnos online comisiones | WalQo Completo | $1.800 | $137 |
+| Consultorio / Clínica | Software consultorio agenda turnos pacientes odontograma | WalQo Pro | $1.800 | $137 |
+| Verdulería / Frutería | Sistema punto de venta verdulería balanza por kilo stock | WalQo Completo | $1.800 | $137 |
+| Pet shop / Forrajería | Sistema punto de venta pet shop forrajería stock y caja | WalQo Completo | $1.800 | $137 |
+| Ferretería / Repuestos | Sistema punto de venta ferretería stock facturación caja | WalQo Completo | $1.800 | $137 |
+| Ropa / Indumentaria / Calzado | Software punto de venta para indumentaria talles y colores | WalQo Completo | $1.800 | $137 |
+| Comercio en general (licencia permanente, pago único) | Sistema punto de venta licencia permanente stock y caja | WalQo Permanente | $18.100 | $12.011 |
 
 ## Cómo conviene publicar
 
-- **Promo vigente: Primer mes gratis.** En Completo y Pro el precio publicado es solo el cargo de Mercado Libre (neto ~$0). El comprador recibe igual 30 días de licencia. La Permanente sigue a precio normal.
+- **Promo vigente: Primer mes gratis.** En Completo y Pro el precio publicado es el mínimo con colchón en «Recibís» (neto objetivo ~$100; hoy ~$1.800). El comprador recibe igual 30 días de licencia. La Permanente sigue a precio normal.
 - **Aplicar en las publicaciones vivas:** `node scripts/mercadolibre/promo-primer-mes.mjs` (dry-run) o con `--apply`. Credenciales en `%LOCALAPPDATA%\WalQo\mercadolibre\credentials.json`.
 - **Tipo de publicación: Clásica** (`gold_special`). La Premium cobra más comisión a cambio de cuotas sin interés; para un software que se puede probar gratis, la Clásica alcanza.
-- **Comisión usada:** 15,5% de la Clásica en Computación > Software (MLA1728), más el costo fijo por unidad: $1.330 hasta $14.999, $2.740 hasta $23.999, $3.320 hasta $32.999; desde $33.000 no hay costo fijo. Fuente: API de Mercado Libre (listing_prices, 25/10/2026): Clásica Computación/Software 15,5% + costo fijo por unidad debajo de $33.000. Algunas tablas suman IVA sobre el costo fijo: confirmalo en la calculadora de costos de Mercado Libre antes de publicar.
+- **Comisión usada:** 15,5% de la Clásica en Computación > Software (MLA1728), más el costo fijo por unidad: $1.330 hasta $14.999, $2.740 hasta $23.999, $3.320 hasta $32.999; desde $33.000 no hay costo fijo. «Recibís» también resta ~3% (IIBB/retención). Fuente: API listing_prices 01/12/2026 (15,5% + fijo) + ~3% retención/IIBB del panel «Recibís». Confirmá en la calculadora de costos de Mercado Libre antes de publicar.
 - **Renovación:** en la publicación, las imágenes y las respuestas decí solo que «la renovación se hace desde el programa». Sin links, teléfonos ni invitaciones a comprar por fuera.
 - **Entrega:** producto digital, sin envío. En el formulario elegí que no tiene envío por Mercado Envíos (acordar la entrega) y entregá por la mensajería de la venta.
 - **Reglas de Mercado Libre:** sin teléfonos, mails, links ni redes en la publicación, las imágenes ni las respuestas. Antes de la compra no invites a seguir la charla por WhatsApp. Después de la compra, la mensajería de la venta sirve para mandar el instalador y la clave.
@@ -32,9 +32,9 @@ Una publicación por rubro, lista para copiar y pegar. Las imágenes están en l
 
 | Qué se publica | Neto buscado | Precio en Mercado Libre | Comisión | Costo fijo | Te queda |
 |---|---|---|---|---|---|
-| Completo, primer mes (promo gratis) | $0 | $1.600 | $248 | $1.330 | $22 |
-| Pro, primer mes (promo gratis) | $0 | $1.600 | $248 | $1.330 | $22 |
-| Permanente (pago único) | $12.000 | $17.500 | $2.713 | $2.740 | $12.048 |
+| Completo, primer mes (promo gratis) | $100 | $1.800 | $279 | $1.330 | $137 |
+| Pro, primer mes (promo gratis) | $100 | $1.800 | $279 | $1.330 | $137 |
+| Permanente (pago único) | $12.000 | $18.100 | $2.806 | $2.740 | $12.011 |
 
 Renovaciones desde WalQo (fuera de Mercado Libre, sin comisión): Completo $35.000 por mes, $94.500 por 3 meses, $350.000 por año · Pro $60.000 por mes, $162.000 por 3 meses, $600.000 por año.
 
@@ -48,7 +48,7 @@ Renovaciones desde WalQo (fuera de Mercado Libre, sin comisión): Completo $35.0
 
 **Tipo de entrega:** digital, licencia de software (sin envío físico).
 
-**Plan y precio:** WalQo Completo, Primer mes gratis (solo pagás el cargo de Mercado Libre); con instalación y activación (después se renueva desde WalQo): **$1.600** (promo Primer mes gratis: te quedan ~$22 (solo cubre el cargo ML; el mes vale $35.000)).
+**Plan y precio:** WalQo Completo, Primer mes gratis (precio mínimo de publicación; después se renueva desde WalQo): **$1.800** (te quedan $137 después de la comisión; precio de lista $100).
 Renovaciones desde WalQo: Renovación por mes $35.000 · Renovación por 3 meses, 10% menos $94.500 · Renovación por 12 meses, pagás 10 $350.000.
 
 **Descripción** (copiar tal cual):
@@ -138,7 +138,7 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 
 **Tipo de entrega:** digital, licencia de software (sin envío físico).
 
-**Plan y precio:** WalQo Pro, Primer mes gratis (solo pagás el cargo de Mercado Libre); con instalación y activación (después se renueva desde WalQo): **$1.600** (promo Primer mes gratis: te quedan ~$22 (solo cubre el cargo ML; el mes vale $60.000)).
+**Plan y precio:** WalQo Pro, Primer mes gratis (precio mínimo de publicación; después se renueva desde WalQo): **$1.800** (te quedan $137 después de la comisión; precio de lista $100).
 Renovaciones desde WalQo: Renovación por mes $60.000 · Renovación por 3 meses, 10% menos $162.000 · Renovación por 12 meses, pagás 10 $600.000.
 
 **Descripción** (copiar tal cual):
@@ -227,7 +227,7 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 
 **Tipo de entrega:** digital, licencia de software (sin envío físico).
 
-**Plan y precio:** WalQo Completo, Primer mes gratis (solo pagás el cargo de Mercado Libre); con instalación y activación (después se renueva desde WalQo): **$1.600** (promo Primer mes gratis: te quedan ~$22 (solo cubre el cargo ML; el mes vale $35.000)).
+**Plan y precio:** WalQo Completo, Primer mes gratis (precio mínimo de publicación; después se renueva desde WalQo): **$1.800** (te quedan $137 después de la comisión; precio de lista $100).
 Renovaciones desde WalQo: Renovación por mes $35.000 · Renovación por 3 meses, 10% menos $94.500 · Renovación por 12 meses, pagás 10 $350.000.
 
 **Descripción** (copiar tal cual):
@@ -321,7 +321,7 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 
 **Tipo de entrega:** digital, licencia de software (sin envío físico).
 
-**Plan y precio:** WalQo Completo, Primer mes gratis (solo pagás el cargo de Mercado Libre); con instalación y activación (después se renueva desde WalQo): **$1.600** (promo Primer mes gratis: te quedan ~$22 (solo cubre el cargo ML; el mes vale $35.000)).
+**Plan y precio:** WalQo Completo, Primer mes gratis (precio mínimo de publicación; después se renueva desde WalQo): **$1.800** (te quedan $137 después de la comisión; precio de lista $100).
 Renovaciones desde WalQo: Renovación por mes $35.000 · Renovación por 3 meses, 10% menos $94.500 · Renovación por 12 meses, pagás 10 $350.000.
 
 **Descripción** (copiar tal cual):
@@ -414,7 +414,7 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 
 **Tipo de entrega:** digital, licencia de software (sin envío físico).
 
-**Plan y precio:** WalQo Pro, Primer mes gratis (solo pagás el cargo de Mercado Libre); con instalación y activación (después se renueva desde WalQo): **$1.600** (promo Primer mes gratis: te quedan ~$22 (solo cubre el cargo ML; el mes vale $60.000)).
+**Plan y precio:** WalQo Pro, Primer mes gratis (precio mínimo de publicación; después se renueva desde WalQo): **$1.800** (te quedan $137 después de la comisión; precio de lista $100).
 Renovaciones desde WalQo: Renovación por mes $60.000 · Renovación por 3 meses, 10% menos $162.000 · Renovación por 12 meses, pagás 10 $600.000.
 
 **Descripción** (copiar tal cual):
@@ -503,7 +503,7 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 
 **Tipo de entrega:** digital, licencia de software (sin envío físico).
 
-**Plan y precio:** WalQo Completo, Primer mes gratis (solo pagás el cargo de Mercado Libre); con instalación y activación (después se renueva desde WalQo): **$1.600** (promo Primer mes gratis: te quedan ~$22 (solo cubre el cargo ML; el mes vale $35.000)).
+**Plan y precio:** WalQo Completo, Primer mes gratis (precio mínimo de publicación; después se renueva desde WalQo): **$1.800** (te quedan $137 después de la comisión; precio de lista $100).
 Renovaciones desde WalQo: Renovación por mes $35.000 · Renovación por 3 meses, 10% menos $94.500 · Renovación por 12 meses, pagás 10 $350.000.
 Nota: Hasta 2 profesionales: WalQo Completo. Con más de 2 profesionales corresponde WalQo Pro.
 
@@ -599,7 +599,7 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 
 **Tipo de entrega:** digital, licencia de software (sin envío físico).
 
-**Plan y precio:** WalQo Pro, Primer mes gratis (solo pagás el cargo de Mercado Libre); con instalación y activación (después se renueva desde WalQo): **$1.600** (promo Primer mes gratis: te quedan ~$22 (solo cubre el cargo ML; el mes vale $60.000)).
+**Plan y precio:** WalQo Pro, Primer mes gratis (precio mínimo de publicación; después se renueva desde WalQo): **$1.800** (te quedan $137 después de la comisión; precio de lista $100).
 Renovaciones desde WalQo: Renovación por mes $60.000 · Renovación por 3 meses, 10% menos $162.000 · Renovación por 12 meses, pagás 10 $600.000.
 
 **Descripción** (copiar tal cual):
@@ -688,7 +688,7 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 
 **Tipo de entrega:** digital, licencia de software (sin envío físico).
 
-**Plan y precio:** WalQo Completo, Primer mes gratis (solo pagás el cargo de Mercado Libre); con instalación y activación (después se renueva desde WalQo): **$1.600** (promo Primer mes gratis: te quedan ~$22 (solo cubre el cargo ML; el mes vale $35.000)).
+**Plan y precio:** WalQo Completo, Primer mes gratis (precio mínimo de publicación; después se renueva desde WalQo): **$1.800** (te quedan $137 después de la comisión; precio de lista $100).
 Renovaciones desde WalQo: Renovación por mes $35.000 · Renovación por 3 meses, 10% menos $94.500 · Renovación por 12 meses, pagás 10 $350.000.
 
 **Descripción** (copiar tal cual):
@@ -778,7 +778,7 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 
 **Tipo de entrega:** digital, licencia de software (sin envío físico).
 
-**Plan y precio:** WalQo Completo, Primer mes gratis (solo pagás el cargo de Mercado Libre); con instalación y activación (después se renueva desde WalQo): **$1.600** (promo Primer mes gratis: te quedan ~$22 (solo cubre el cargo ML; el mes vale $35.000)).
+**Plan y precio:** WalQo Completo, Primer mes gratis (precio mínimo de publicación; después se renueva desde WalQo): **$1.800** (te quedan $137 después de la comisión; precio de lista $100).
 Renovaciones desde WalQo: Renovación por mes $35.000 · Renovación por 3 meses, 10% menos $94.500 · Renovación por 12 meses, pagás 10 $350.000.
 
 **Descripción** (copiar tal cual):
@@ -869,7 +869,7 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 
 **Tipo de entrega:** digital, licencia de software (sin envío físico).
 
-**Plan y precio:** WalQo Completo, Primer mes gratis (solo pagás el cargo de Mercado Libre); con instalación y activación (después se renueva desde WalQo): **$1.600** (promo Primer mes gratis: te quedan ~$22 (solo cubre el cargo ML; el mes vale $35.000)).
+**Plan y precio:** WalQo Completo, Primer mes gratis (precio mínimo de publicación; después se renueva desde WalQo): **$1.800** (te quedan $137 después de la comisión; precio de lista $100).
 Renovaciones desde WalQo: Renovación por mes $35.000 · Renovación por 3 meses, 10% menos $94.500 · Renovación por 12 meses, pagás 10 $350.000.
 
 **Descripción** (copiar tal cual):
@@ -959,7 +959,7 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 
 **Tipo de entrega:** digital, licencia de software (sin envío físico).
 
-**Plan y precio:** WalQo Completo, Primer mes gratis (solo pagás el cargo de Mercado Libre); con instalación y activación (después se renueva desde WalQo): **$1.600** (promo Primer mes gratis: te quedan ~$22 (solo cubre el cargo ML; el mes vale $35.000)).
+**Plan y precio:** WalQo Completo, Primer mes gratis (precio mínimo de publicación; después se renueva desde WalQo): **$1.800** (te quedan $137 después de la comisión; precio de lista $100).
 Renovaciones desde WalQo: Renovación por mes $35.000 · Renovación por 3 meses, 10% menos $94.500 · Renovación por 12 meses, pagás 10 $350.000.
 
 **Descripción** (copiar tal cual):
@@ -1047,7 +1047,7 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 
 **Tipo de entrega:** digital, licencia de software (sin envío físico).
 
-**Plan y precio:** WalQo Permanente, Pago único (sin vencimiento): **$17.500** (te quedan $12.048 después de la comisión; precio de lista $12.000).
+**Plan y precio:** WalQo Permanente, Pago único (sin vencimiento): **$18.100** (te quedan $12.011 después de la comisión; precio de lista $12.000).
 
 **Descripción** (copiar tal cual):
 

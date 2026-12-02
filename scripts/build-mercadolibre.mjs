@@ -248,14 +248,14 @@ function toMarkdown() {
   lines.push("## Cómo conviene publicar");
   lines.push("");
   if (ML_FIRST_MONTH_FREE.active) {
-    lines.push(`- **Promo vigente: ${ML_FIRST_MONTH_FREE.name}.** En Completo y Pro el precio publicado es solo el cargo de Mercado Libre (neto ~$0). El comprador recibe igual 30 días de licencia. La Permanente sigue a precio normal.`);
+    lines.push(`- **Promo vigente: ${ML_FIRST_MONTH_FREE.name}.** En Completo y Pro el precio publicado es el mínimo con colchón en «Recibís» (neto objetivo ~${formatPrice(ML_FIRST_MONTH_FREE.netTarget)}; hoy ~${formatPrice(priceWithFee(ML_FIRST_MONTH_FREE.netTarget))}). El comprador recibe igual 30 días de licencia. La Permanente sigue a precio normal.`);
     lines.push("- **Aplicar en las publicaciones vivas:** `node scripts/mercadolibre/promo-primer-mes.mjs` (dry-run) o con `--apply`. Credenciales en `%LOCALAPPDATA%\\WalQo\\mercadolibre\\credentials.json`.");
   } else {
     lines.push("- **Lo que se vende en Mercado Libre es el primer mes**, con la instalación y la activación incluidas. Después el comercio renueva desde WalQo, sin pasar por Mercado Libre: por mes, por 3 meses con 10% menos o por año (12 meses al precio de 10). Quien quiere probar antes tiene los 7 días gratis.");
     lines.push("- **El precio ya trae la comisión adentro**, para que te quede lo mismo que el precio de lista. La Permanente sube más porque debajo de $33.000 Mercado Libre suma un costo fijo por unidad.");
   }
   lines.push("- **Tipo de publicación: Clásica** (`gold_special`). La Premium cobra más comisión a cambio de cuotas sin interés; para un software que se puede probar gratis, la Clásica alcanza.");
-  lines.push(`- **Comisión usada:** ${(ML_FEE.percent * 100).toLocaleString("es-AR")}% de la Clásica en Computación > Software (MLA1728), más el costo fijo por unidad: ${ML_FEE.fixed.filter((t) => t.fee > 0).map((t) => `${formatPrice(t.fee)} hasta ${formatPrice(t.upTo)}`).join(", ")}; desde $33.000 no hay costo fijo. Fuente: ${ML_FEE.source}. Algunas tablas suman IVA sobre el costo fijo: confirmalo en la calculadora de costos de Mercado Libre antes de publicar.`);
+  lines.push(`- **Comisión usada:** ${(ML_FEE.percent * 100).toLocaleString("es-AR")}% de la Clásica en Computación > Software (MLA1728), más el costo fijo por unidad: ${ML_FEE.fixed.filter((t) => t.fee > 0).map((t) => `${formatPrice(t.fee)} hasta ${formatPrice(t.upTo)}`).join(", ")}; desde $33.000 no hay costo fijo. «Recibís» también resta ~${((ML_FEE.taxPercent ?? 0) * 100).toLocaleString("es-AR")}% (IIBB/retención). Fuente: ${ML_FEE.source}. Confirmá en la calculadora de costos de Mercado Libre antes de publicar.`);
   lines.push("- **Renovación:** en la publicación, las imágenes y las respuestas decí solo que «la renovación se hace desde el programa». Sin links, teléfonos ni invitaciones a comprar por fuera.");
   lines.push("- **Entrega:** producto digital, sin envío. En el formulario elegí que no tiene envío por Mercado Envíos (acordar la entrega) y entregá por la mensajería de la venta.");
   lines.push("- **Reglas de Mercado Libre:** sin teléfonos, mails, links ni redes en la publicación, las imágenes ni las respuestas. Antes de la compra no invites a seguir la charla por WhatsApp. Después de la compra, la mensajería de la venta sirve para mandar el instalador y la clave.");

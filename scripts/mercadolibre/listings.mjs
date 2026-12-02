@@ -27,15 +27,19 @@ export const PLANS = {
 };
 
 /**
- * Promo ML: el primer mes de Completo/Pro se publica a neto ~0 (solo cargo de ML).
+ * Promo ML: el primer mes de Completo/Pro se publica a un neto chico (colchón ~$50–200).
+ * El precio cubre comisión ML + retención aproximada que muestra «Recibís» en el panel.
  * La Permanente no entra (sigue a precio de lista). Apagá `active` para volver al precio normal.
  * Aplicar en vivo: `node scripts/mercadolibre/promo-primer-mes.mjs --apply`
  */
 export const ML_FIRST_MONTH_FREE = {
   active: true,
   name: "Primer mes gratis",
-  /** Neto después de comisión (0 = el comprador solo cubre el cargo de ML). */
-  netTarget: 0,
+  /**
+   * Neto mínimo después de comisión + retención (IIBB ~3% que ML muestra en «Recibís»).
+   * 100 ≈ colchón seguro; con taxPercent, priceWithFee(100) → $1.800 y Recibís ~$137.
+   */
+  netTarget: 100,
   /** Precio de lista del mes que se regala (para el copy). */
   listHintCompleto: PLANS.completo.monthly,
   listHintPro: PLANS.pro.monthly,
@@ -44,32 +48,43 @@ export const ML_FIRST_MONTH_FREE = {
 /**
  * Cargo por vender de ML Argentina, publicación Clásica, Computación > Software (MLA1728).
  * 15,5% + costo fijo por unidad según el precio (desde $33.000 no hay costo fijo).
- * Confirmado con la API (/sites/MLA/listing_prices) el 25/10/2026.
+ * Confirmado con la API (/sites/MLA/listing_prices) el 01/12/2026.
+ * «Recibís» del panel resta además ~3% (IIBB / retención): a $1.600 daba −$26 aunque
+ * «Pagás» coincidía con 15,5%+$1.330. Por eso mlNet incluye taxPercent.
  */
 export const ML_FEE = {
   percent: 0.155,
+  /** Aprox. de lo que el panel resta además del cargo por vender (IIBB). */
+  taxPercent: 0.03,
   fixed: [
     { upTo: 14_999, fee: 1_330 },
     { upTo: 23_999, fee: 2_740 },
     { upTo: 32_999, fee: 3_320 },
     { upTo: Infinity, fee: 0 },
   ],
-  source: "API de Mercado Libre (listing_prices, 25/10/2026): Clásica Computación/Software 15,5% + costo fijo por unidad debajo de $33.000",
+  source:
+    "API listing_prices 01/12/2026 (15,5% + fijo) + ~3% retención/IIBB del panel «Recibís»",
 };
 
 export function mlFixedFee(price) {
   return ML_FEE.fixed.find((t) => price <= t.upTo).fee;
 }
 
-/** Lo que queda después del cargo de ML. */
-export function mlNet(price) {
-  return Math.round(price * (1 - ML_FEE.percent) - mlFixedFee(price));
+/** Fracción del precio que queda antes del costo fijo (1 − comisión − retención). */
+export function mlKeepRate() {
+  return 1 - ML_FEE.percent - (ML_FEE.taxPercent ?? 0);
 }
 
-/** Precio más bajo (redondeado a centenas) que deja al menos `net` después del cargo de ML. */
+/** Lo que queda después del cargo de ML y la retención que muestra «Recibís». */
+export function mlNet(price) {
+  return Math.round(price * mlKeepRate() - mlFixedFee(price));
+}
+
+/** Precio más bajo (redondeado a centenas) que deja al menos `net` en «Recibís». */
 export function priceWithFee(net) {
+  const keep = mlKeepRate();
   for (const tier of ML_FEE.fixed) {
-    const p = Math.ceil((net + tier.fee) / (1 - ML_FEE.percent) / 100) * 100;
+    const p = Math.ceil((net + tier.fee) / keep / 100) * 100;
     const prevUpTo = ML_FEE.fixed[ML_FEE.fixed.indexOf(tier) - 1]?.upTo ?? 0;
     if (p > prevUpTo && p <= tier.upTo) return p;
   }
@@ -137,7 +152,7 @@ function firstMonthPricing(planKey) {
   return {
     plan: p.name,
     period: promo
-      ? "Primer mes gratis (solo pagás el cargo de Mercado Libre); con instalación y activación (después se renueva desde WalQo)"
+      ? "Primer mes gratis (precio mínimo de publicación; después se renueva desde WalQo)"
       : "Primer mes, con instalación y activación (después se renueva desde WalQo)",
     price: priceWithFee(net),
     net_price: net,

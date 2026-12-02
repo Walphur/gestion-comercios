@@ -1,7 +1,7 @@
 /**
  * Promo «Primer mes gratis» en las publicaciones vivas de Mercado Libre.
- * Baja el precio de Completo/Pro al mínimo que cubre el cargo de ML (~$1.600)
- * y actualiza la descripción desde publicaciones.json.
+ * Baja el precio de Completo/Pro al mínimo con colchón en «Recibís» (ver ML_FIRST_MONTH_FREE)
+ * y actualiza la descripción desde publicaciones.json. Si la ficha está paused, intenta activarla.
  *
  *   node scripts/mercadolibre/promo-primer-mes.mjs              dry-run
  *   node scripts/mercadolibre/promo-primer-mes.mjs --apply      aplica precio + descripción
@@ -61,29 +61,49 @@ for (const item of todo) {
     continue;
   }
 
-  const live = await api(token, "GET", `/items/${pub.id}?attributes=price,status,title`);
+  const live = await api(token, "GET", `/items/${pub.id}?attributes=price,status,sub_status,tags,title`);
   if (!live.ok) {
     console.log(`${item.slug.padEnd(32)} GET ${live.status}`);
     failed++;
     continue;
   }
   const curPrice = live.data?.price;
-  const bits = [`live ${formatPrice(curPrice)} → ${formatPrice(wantPrice)}`];
+  const curStatus = live.data?.status;
+  const tags = live.data?.tags ?? [];
+  const bits = [
+    `live ${formatPrice(curPrice)} → ${formatPrice(wantPrice)}`,
+    `status ${curStatus}`,
+  ];
+  if (tags.includes("moderation_penalty")) bits.push("tag:moderation_penalty");
 
   if (!apply) {
     console.log(`${item.slug.padEnd(32)} ${bits.join(" · ")} · se actualizaría`);
     continue;
   }
 
-  if (!descOnly && curPrice !== wantPrice) {
-    const r = await api(token, "PUT", `/items/${pub.id}`, { price: wantPrice });
+  const patch = {};
+  if (!descOnly && curPrice !== wantPrice) patch.price = wantPrice;
+  if (curStatus === "paused") patch.status = "active";
+
+  if (Object.keys(patch).length) {
+    const r = await api(token, "PUT", `/items/${pub.id}`, patch);
     if (!r.ok) {
-      console.log(`${item.slug.padEnd(32)} precio ERROR ${r.status} ${r.data?.message ?? ""}`);
+      const msg = r.data?.message ?? r.data?.cause?.[0]?.message ?? "";
+      console.log(`${item.slug.padEnd(32)} PATCH ERROR ${r.status} ${msg}`);
+      if (r.data?.cause) console.log(`  cause ${JSON.stringify(r.data.cause).slice(0, 400)}`);
       failed++;
       continue;
     }
-    bits.push("precio OK");
-    published[item.slug] = { ...pub, price: wantPrice };
+    if (patch.price != null) {
+      bits.push("precio OK");
+      published[item.slug] = { ...pub, price: wantPrice, status: r.data?.status ?? published[item.slug]?.status };
+    } else {
+      bits.push("precio igual");
+    }
+    if (patch.status === "active") {
+      bits.push(r.data?.status === "active" ? "reactivada OK" : `status ahora ${r.data?.status}`);
+      published[item.slug] = { ...published[item.slug], ...pub, status: r.data?.status ?? "active" };
+    }
   } else if (!descOnly) {
     bits.push("precio igual");
   }
@@ -96,6 +116,18 @@ for (const item of todo) {
       continue;
     }
     bits.push("desc OK");
+  }
+
+  const after = await api(token, "GET", `/items/${pub.id}?attributes=price,status,tags`);
+  if (after.ok) {
+    published[item.slug] = {
+      ...published[item.slug],
+      price: after.data.price,
+      status: after.data.status,
+    };
+    if ((after.data.tags ?? []).includes("moderation_penalty")) {
+      bits.push("sigue moderation_penalty (revisar a mano si el panel la muestra inactiva)");
+    }
   }
 
   console.log(`${item.slug.padEnd(32)} ${bits.join(" · ")}`);
