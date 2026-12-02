@@ -47,6 +47,11 @@ export const CHANGELOG: ReleaseNote[] = [
         text: "Al cerrar la caja, los cobros de fiado o cuenta corriente en efectivo entran en lo que debería haber, para que se note si falta plata.",
         to: "/caja",
       },
+      {
+        kind: "mejora",
+        text: "En el resumen del turno también ves los cobros de cuenta corriente por transferencia, tarjeta, QR y demás medios, aparte del efectivo del cajón.",
+        to: "/caja",
+      },
     ],
   },
   {

@@ -373,7 +373,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       "Abrí turno con el efectivo que hay en el cajón al empezar.",
       "Anotá ingresos y egresos (un retiro, un gasto) para que el arqueo cierre.",
       "Si le pagás a un proveedor con efectivo del cajón desde WalQo, el egreso se anota solo en la caja.",
-      "Los cobros de fiado o cuenta corriente en efectivo también entran en lo que debería haber al cerrar.",
+      "Los cobros de fiado o cuenta corriente del turno salen en el resumen por medio (efectivo, transferencia, tarjeta, QR…). El efectivo también entra en lo que debería haber al cerrar; los otros medios no se mezclan con el cajón.",
       "Al cerrar turno contás el efectivo y WalQo te muestra si sobra o falta.",
       "Si el egreso es un gasto del negocio (luz, alquiler, un arreglo), cargalo en Gastos: sale de la caja igual y cuenta en la ganancia.",
     ],

@@ -6,6 +6,7 @@ import type { SalesByPaymentRow } from "../db/reports";
 import { roundMoney } from "../db/supplierAccounts";
 import { getMethodMap, listTreasuryAccounts } from "../db/treasury";
 import { formatMoney } from "./format";
+import { formatPaymentMethod } from "./paymentLabels";
 import type { PrintableReport } from "./prints/reportDocument";
 import { inflowPrintTable } from "./dailySummary";
 
@@ -47,7 +48,12 @@ export interface ShiftReport {
     /** Igual que el cierre: ventas en efectivo + cobros de fiado en efectivo + ingresos − egresos. */
     expected: number;
   };
-  /** Cobros de fiado en efectivo dentro del horario del turno (entran en el esperado). */
+  /**
+   * Cobros de fiado/cuenta corriente del turno por medio.
+   * Solo el efectivo entra en expected_cash; transferencia/tarjeta/QR/etc. salen en el resumen.
+   */
+  debtPayments: SalesByPaymentRow[];
+  /** Cobros de fiado en efectivo (entran en el esperado del cajón). */
   debtCash: number;
   debtCashCount: number;
   movements: CashMovement[];
@@ -64,6 +70,10 @@ export interface ShiftListRow {
   total: number;
 }
 
+function isCashMethod(method: string): boolean {
+  return method.trim().toLowerCase() === "efectivo";
+}
+
 export async function loadShiftReport(sessionId: number): Promise<ShiftReport> {
   const db = await getDb();
   const sessions = await db.select<ShiftSession[]>(
@@ -77,62 +87,67 @@ export async function loadShiftReport(sessionId: number): Promise<ShiftReport> {
   const session = sessions[0];
   if (!session) throw new Error("No se encontró el turno.");
 
-  const [byPayment, saleTotals, voided, items, tips, movements, debt, accounts, map] = await Promise.all([
-    db.select<SalesByPaymentRow[]>(
-      `SELECT sp.payment_method AS payment_method,
-              COUNT(DISTINCT s.id) AS count,
-              COALESCE(SUM(sp.amount), 0) AS total
-       FROM sale_payments sp
-       JOIN sales s ON s.id = sp.sale_id
-       WHERE s.cash_session_id = $1 AND s.voided = 0
-       GROUP BY sp.payment_method ORDER BY total DESC`,
-      [sessionId],
-    ),
-    db.select<{ count: number; total: number }[]>(
-      `SELECT COUNT(*) AS count, COALESCE(SUM(total), 0) AS total
-       FROM sales WHERE cash_session_id = $1 AND voided = 0`,
-      [sessionId],
-    ),
-    db.select<{ count: number; total: number }[]>(
-      `SELECT COUNT(*) AS count, COALESCE(SUM(total), 0) AS total
-       FROM sales WHERE cash_session_id = $1 AND voided = 1`,
-      [sessionId],
-    ),
-    db.select<ShiftItem[]>(
-      `SELECT si.name AS name, SUM(si.qty) AS qty, COALESCE(SUM(si.line_total), 0) AS total
-       FROM sale_items si
-       JOIN sales s ON s.id = si.sale_id
-       WHERE s.cash_session_id = $1 AND s.voided = 0
-       GROUP BY si.name ORDER BY total DESC`,
-      [sessionId],
-    ),
-    db.select<{ tip_total: number; tip_sales: number }[]>(
-      `SELECT COALESCE(SUM(si.line_total), 0) AS tip_total,
-              COUNT(DISTINCT s.id) AS tip_sales
-       FROM sale_items si
-       JOIN sales s ON s.id = si.sale_id
-       WHERE s.cash_session_id = $1 AND s.voided = 0
-         AND si.product_id IS NULL AND LOWER(TRIM(si.name)) = 'propina'`,
-      [sessionId],
-    ),
-    listCashMovements(sessionId),
-    db.select<{ count: number; total: number }[]>(
-      `SELECT COUNT(*) AS count, COALESCE(SUM(amount), 0) AS total
-       FROM customer_payments
-       WHERE payment_method = 'efectivo'
-         AND ${PAYMENT_NOT_VOIDED_SQL}
-         AND created_at >= $1
-         AND created_at <= COALESCE($2, datetime('now', 'localtime'))`,
-      [session.opened_at, session.closed_at],
-    ),
-    listTreasuryAccounts(),
-    getMethodMap(),
-  ]);
+  const [byPayment, saleTotals, voided, items, tips, movements, debtPayments, accounts, map] =
+    await Promise.all([
+      db.select<SalesByPaymentRow[]>(
+        `SELECT sp.payment_method AS payment_method,
+                COUNT(DISTINCT s.id) AS count,
+                COALESCE(SUM(sp.amount), 0) AS total
+         FROM sale_payments sp
+         JOIN sales s ON s.id = sp.sale_id
+         WHERE s.cash_session_id = $1 AND s.voided = 0
+         GROUP BY sp.payment_method ORDER BY total DESC`,
+        [sessionId],
+      ),
+      db.select<{ count: number; total: number }[]>(
+        `SELECT COUNT(*) AS count, COALESCE(SUM(total), 0) AS total
+         FROM sales WHERE cash_session_id = $1 AND voided = 0`,
+        [sessionId],
+      ),
+      db.select<{ count: number; total: number }[]>(
+        `SELECT COUNT(*) AS count, COALESCE(SUM(total), 0) AS total
+         FROM sales WHERE cash_session_id = $1 AND voided = 1`,
+        [sessionId],
+      ),
+      db.select<ShiftItem[]>(
+        `SELECT si.name AS name, SUM(si.qty) AS qty, COALESCE(SUM(si.line_total), 0) AS total
+         FROM sale_items si
+         JOIN sales s ON s.id = si.sale_id
+         WHERE s.cash_session_id = $1 AND s.voided = 0
+         GROUP BY si.name ORDER BY total DESC`,
+        [sessionId],
+      ),
+      db.select<{ tip_total: number; tip_sales: number }[]>(
+        `SELECT COALESCE(SUM(si.line_total), 0) AS tip_total,
+                COUNT(DISTINCT s.id) AS tip_sales
+         FROM sale_items si
+         JOIN sales s ON s.id = si.sale_id
+         WHERE s.cash_session_id = $1 AND s.voided = 0
+           AND si.product_id IS NULL AND LOWER(TRIM(si.name)) = 'propina'`,
+        [sessionId],
+      ),
+      listCashMovements(sessionId),
+      // Todos los cobros de deuda del horario del turno (efectivo, transferencia, tarjeta, QR, …).
+      db.select<SalesByPaymentRow[]>(
+        `SELECT payment_method AS payment_method,
+                COUNT(*) AS count,
+                COALESCE(SUM(amount), 0) AS total
+         FROM customer_payments
+         WHERE ${PAYMENT_NOT_VOIDED_SQL}
+           AND created_at >= $1
+           AND created_at <= COALESCE($2, datetime('now', 'localtime'))
+         GROUP BY payment_method
+         ORDER BY total DESC`,
+        [session.opened_at, session.closed_at],
+      ),
+      listTreasuryAccounts(),
+      getMethodMap(),
+    ]);
 
   const count = saleTotals[0]?.count ?? 0;
   const total = roundMoney(saleTotals[0]?.total ?? 0);
   const cashSales = roundMoney(
-    byPayment.filter((r) => r.payment_method === "efectivo").reduce((a, r) => a + r.total, 0),
+    byPayment.filter((r) => isCashMethod(r.payment_method)).reduce((a, r) => a + r.total, 0),
   );
   let opening = 0;
   let income = 0;
@@ -145,7 +160,15 @@ export async function loadShiftReport(sessionId: number): Promise<ShiftReport> {
       expense += m.amount;
     }
   }
-  const debtCash = roundMoney(debt[0]?.total ?? 0);
+
+  const debtRows = debtPayments.map((r) => ({
+    payment_method: r.payment_method,
+    count: Number(r.count) || 0,
+    total: roundMoney(r.total),
+  }));
+  const cashDebt = debtRows.filter((r) => isCashMethod(r.payment_method));
+  const debtCash = roundMoney(cashDebt.reduce((a, r) => a + r.total, 0));
+  const debtCashCount = cashDebt.reduce((a, r) => a + r.count, 0);
   const liveExpected = roundMoney(cashSales + income - expense + debtCash);
 
   return {
@@ -157,16 +180,20 @@ export async function loadShiftReport(sessionId: number): Promise<ShiftReport> {
     voidedTotal: roundMoney(voided[0]?.total ?? 0),
     tipTotal: roundMoney(Number(tips[0]?.tip_total) || 0),
     tipSales: Number(tips[0]?.tip_sales) || 0,
-    inflow: buildMoneyInflow(byPayment, [], map, accounts),
+    inflow: buildMoneyInflow(byPayment, debtRows, map, accounts),
     cash: {
       opening: roundMoney(opening),
       cashSales,
       otherIncome: roundMoney(income - opening),
       expense: roundMoney(expense),
-      expected: session.status === "closed" && session.expected_cash != null ? session.expected_cash : liveExpected,
+      expected:
+        session.status === "closed" && session.expected_cash != null
+          ? session.expected_cash
+          : liveExpected,
     },
+    debtPayments: debtRows,
     debtCash,
-    debtCashCount: debt[0]?.count ?? 0,
+    debtCashCount,
     movements: [...movements].reverse(),
     items,
   };
@@ -252,6 +279,19 @@ export function buildShiftMessage(
   }
   if (r.inflow.onAccount > 0) lines.push(`Quedo a cuenta (fiado): ${money(r.inflow.onAccount)}`);
 
+  if (r.debtPayments.length > 0) {
+    lines.push("", "Cobros de cuenta corriente:");
+    for (const row of r.debtPayments) {
+      lines.push(
+        `- ${formatPaymentMethod(row.payment_method)}: ${money(row.total)} (${row.count} ${
+          row.count === 1 ? "cobro" : "cobros"
+        })`,
+      );
+    }
+    const debtTotal = roundMoney(r.debtPayments.reduce((a, row) => a + row.total, 0));
+    lines.push(`Total cobrado de deudas: ${money(debtTotal)}`);
+  }
+
   lines.push("", "Efectivo del cajon:");
   if (r.cash.opening > 0) lines.push(`- Apertura: ${money(r.cash.opening)}`);
   lines.push(`- Ventas en efectivo: ${money(r.cash.cashSales)}`);
@@ -289,6 +329,17 @@ export function shiftPrintReport(currency: string, r: ShiftReport, showArqueo: b
       `Los cobros de fiado en efectivo del turno (${money(r.debtCash)}) entran en «Debería haber».`,
     );
   }
+  const otherDebt = r.debtPayments.filter((row) => !isCashMethod(row.payment_method));
+  if (otherDebt.length > 0) {
+    const detail = otherDebt
+      .map((row) => `${formatPaymentMethod(row.payment_method)} ${money(row.total)}`)
+      .join(", ");
+    notes.push(
+      `Cobros de cuenta corriente por otros medios (no van al cajón): ${detail}.`,
+    );
+  }
+
+  const debtTotal = roundMoney(r.debtPayments.reduce((a, row) => a + row.total, 0));
 
   return {
     title: `Cierre de caja · Turno #${r.session.id}`,
@@ -303,10 +354,31 @@ export function shiftPrintReport(currency: string, r: ShiftReport, showArqueo: b
         ? [{ label: "Anuladas", value: `${r.voidedCount} (${money(r.voidedTotal)})` }]
         : []),
       ...(r.inflow.onAccount > 0 ? [{ label: "Quedó a cuenta (fiado)", value: money(r.inflow.onAccount) }] : []),
+      ...(debtTotal > 0 ? [{ label: "Cobros de cuenta corriente", value: money(debtTotal) }] : []),
       { label: "Total vendido", value: money(r.total), grand: true },
     ],
     tables: [
       inflowPrintTable(r.inflow, currency),
+      ...(r.debtPayments.length > 0
+        ? [
+            {
+              heading: "Cobros de cuenta corriente",
+              columns: [
+                { label: "Medio" },
+                { label: "Cobros", num: true },
+                { label: "Total", num: true },
+              ],
+              rows: [
+                ...r.debtPayments.map((row) => [
+                  formatPaymentMethod(row.payment_method),
+                  String(row.count),
+                  money(row.total),
+                ]),
+                ["Total", "", money(debtTotal)],
+              ],
+            },
+          ]
+        : []),
       { heading: "Efectivo del cajón", columns: [{ label: "Concepto" }, { label: "Monto", num: true }], rows: cashRows },
       ...(r.movements.length > 0
         ? [

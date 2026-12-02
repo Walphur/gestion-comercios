@@ -15,6 +15,7 @@ import { shareDailySummary } from "../../lib/dailySummary";
 import { copyToClipboard } from "../../lib/openExternal";
 import { printReport } from "../../lib/prints/reportDocument";
 import { formatMoney } from "../../lib/format";
+import { formatPaymentMethod } from "../../lib/paymentLabels";
 import { showUserError, showUserSuccess } from "../../lib/notice";
 
 interface Props {
@@ -157,6 +158,35 @@ export default function ShiftReportModal({ sessionId, onClose, showArqueo, onDel
           )}
 
           <MoneyInflowCard inflow={data.inflow} currency={currency} bare />
+
+          {data.debtPayments.length > 0 && (
+            <section className="min-w-0">
+              <h4 className="mb-2 text-sm font-semibold text-ink">Cobros de cuenta corriente</h4>
+              <ul className="report-result">
+                {data.debtPayments.map((row) => (
+                  <li key={row.payment_method} className="report-result__row">
+                    <span>
+                      {formatPaymentMethod(row.payment_method)}
+                      <span className="ml-1 text-xs font-normal text-ink-muted">
+                        ({row.count} {row.count === 1 ? "cobro" : "cobros"})
+                      </span>
+                    </span>
+                    <span>{money(row.total)}</span>
+                  </li>
+                ))}
+                <li className="report-result__row is-total">
+                  <span>Total cobrado de deudas</span>
+                  <span>
+                    {money(data.debtPayments.reduce((a, row) => a + row.total, 0))}
+                  </span>
+                </li>
+              </ul>
+              <p className="mt-2 text-xs text-ink-muted">
+                El efectivo de estas deudas entra en el cajón. Transferencia, tarjeta, QR y demás medios
+                se ven acá y en «¿Dónde entró la plata?», pero no se mezclan con el arqueo de billetes.
+              </p>
+            </section>
+          )}
 
           <section className="min-w-0">
             <h4 className="mb-2 text-sm font-semibold text-ink">Efectivo del cajón</h4>

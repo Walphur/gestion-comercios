@@ -145,20 +145,18 @@ export function buildMoneyInflow(
 
   out.places = [...places.values()]
     .sort((a, b) => (orderOf.get(a.key) ?? 0) - (orderOf.get(b.key) ?? 0) || b.total - a.total)
-    .map((place) => {
-      const debtLines = place.lines.filter((l) => l.fromDebt).length;
-      return {
-        ...place,
-        total: roundMoney(place.total),
-        lines: place.lines
-          .map((l) => ({
-            ...l,
-            total: roundMoney(l.total),
-            label: !l.fromDebt ? l.label : debtLines > 1 ? `Cobros de fiado · ${l.label}` : "Cobros de fiado",
-          }))
-          .sort((a, b) => Number(a.fromDebt) - Number(b.fromDebt) || b.total - a.total),
-      };
-    });
+    .map((place) => ({
+      ...place,
+      total: roundMoney(place.total),
+      lines: place.lines
+        .map((l) => ({
+          ...l,
+          total: roundMoney(l.total),
+          // Siempre el medio: el dueño ve «Cobros de fiado · Transferencia», no un total genérico.
+          label: l.fromDebt ? `Cobros de fiado · ${l.label}` : l.label,
+        }))
+        .sort((a, b) => Number(a.fromDebt) - Number(b.fromDebt) || b.total - a.total),
+    }));
   out.salesCollected = roundMoney(out.salesCollected);
   out.debtPayments = roundMoney(out.debtPayments);
   out.onAccount = roundMoney(out.onAccount);
