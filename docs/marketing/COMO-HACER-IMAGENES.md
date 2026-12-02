@@ -29,11 +29,19 @@ Genera:
 
 Después de editar, volvé a correr `npm run marketing:shots`.
 
+## Facebook grupos (por rubro)
+
+```bash
+npm run marketing:facebook
+```
+
+Genera JPG listos (&lt;150 KB, 1080×1080 y 1200×630) en `docs/marketing/facebook/<rubro>/` a partir de `docs/assets/shots/` y `docs/marketing/shots/`. Ver tabla «Pegá esta imagen» en `VENTA-FACEBOOK-WHATSAPP.md`.
+
 ## Orden sugerido para publicar
 
 **Grupo WhatsApp / Instagram:**
-1. `portada-redes.png` (primera imagen — planes)
-2. `pos.png`
+1. `portada-redes.png` (primera imagen — planes) — o `facebook/general/portada-planes-1080.jpg`
+2. `pos.png` — o shot del rubro en `facebook/<rubro>/`
 3. `productos.png` o `stock.png`
 
 **Mercado Libre:**

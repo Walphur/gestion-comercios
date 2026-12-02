@@ -11,7 +11,7 @@ Playbook corto para Juan (dueño). Actualizado mar-2026 estilo: **Promo Fin de A
 | Trial Fin de Año | 30 días con todo (arrancar prueba hasta **31/12**) |
 | ML gancho | Publicación ~**$1.800** = primer mes (cubre fees) |
 | Recomendá | 1 mes gratis por comercio que se suscribe con tu código |
-| Materiales | `docs/marketing/shots/`, videos, `videos/*/WHATSAPP.txt` |
+| Materiales | `docs/marketing/facebook/` (JPG listos FB), videos, `videos/*/WHATSAPP.txt` |
 
 > `docs/VENTA-MARKETPLACE.md` está **viejo** (marca Gestión Comercios / precios viejos). Usá este archivo.
 
@@ -136,13 +136,27 @@ Grupo / Marketplace  →  Privado o WA  →  walqo.pro (trial) o ML $1800
    Día 2 + día 5 follow-up  →  pago Completo/Pro o renovación ML
 ```
 
-**Assets para pegar en WA** (ya en el repo):
+**Assets para pegar en Facebook / WA** (carpeta lista: `docs/marketing/facebook/`):
 
-- Restó: `docs/marketing/videos/restaurante/` + `WHATSAPP.txt`
-- Gym: `docs/marketing/videos/gimnasio/` + shots en `docs/assets/shots/gimnasio/`
-- General: `docs/marketing/shots/pos.png`, `portada-redes.png`, videos venta/instalación
+Formato: JPG **1080×1080** (post grupo) o **1200×630** (cover/link). Todos &lt; 150 KB. Regenerar: `npm run marketing:facebook`.
+
+| Rubro | Pegá esta imagen (primera) | Extras del mismo post / WA |
+|-------|----------------------------|----------------------------|
+| **Kiosco / almacén** | `facebook/kiosco/caja-1080.jpg` | `inicio-1080.jpg`, `cobrar-1080.jpg`, `stock-1080.jpg`, `fiado-1080.jpg` · cover: `inicio-1200x630.jpg` |
+| **Gimnasio / box** | `facebook/gimnasio/recepcion-1080.jpg` | `checkin-1080.jpg`, `membresias-1080.jpg`, `carnet-qr-1080.jpg` · cover: `recepcion-1200x630.jpg` · videos: `videos/gimnasio/` |
+| **Restaurante / bar** | `facebook/restaurante/mesas-1080.jpg` | `cuenta-1080.jpg`, `caja-1080.jpg`, `inicio-1080.jpg` · cover: `mesas-1200x630.jpg` · videos: `videos/restaurante/` + `WHATSAPP.txt` |
+| **Peluquería / estética** | `facebook/peluqueria/agenda-1080.jpg` | `inicio-1080.jpg`, `comisiones-1080.jpg` · cover: `agenda-1200x630.jpg` |
+| **Ropa / indumentaria** | `facebook/ropa/productos-1080.jpg` | `listado-1080.jpg`, `stock-1080.jpg`, `pos-1080.jpg` · cover: `productos-1200x630.jpg` · *no hay shot de talles/colores todavía; proxy productos/stock* |
+| **Ferretería** | `facebook/ferreteria/reportes-1080.jpg` | `productos-1080.jpg`, `stock-1080.jpg` · cover: `reportes-1200x630.jpg` |
+| **Taller / service** | `facebook/taller/ordenes-1080.jpg` | `detalle-1080.jpg`, `turnos-1080.jpg` · cover: `ordenes-1200x630.jpg` |
+| **Celulares** | `facebook/celulares/equipos-1080.jpg` | `imei-1080.jpg`, `caja-1080.jpg` · cover: `equipos-1200x630.jpg` |
+| **Clínica / consultorio** | `facebook/clinica/agenda-1080.jpg` | `inicio-1200x630.jpg`, `pacientes-1080.jpg`, `ficha-1080.jpg` |
+| **General / primer contacto** | `facebook/general/portada-planes-1080.jpg` | `pos-1080.jpg`, `og-1200x630.jpg` · PNG fuente: `shots/portada-redes.png` |
+
+Rutas relativas a `docs/marketing/`. En el Explorer: abrí `docs\marketing\facebook\<rubro>\` y arrastrá el JPG al post o al chat de WA.
 
 ---
+
 
 ## Ritmo sugerido (dueño solo)
 
