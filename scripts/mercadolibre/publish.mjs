@@ -6,6 +6,8 @@
  *   node scripts/mercadolibre/publish.mjs --publish kiosco-almacen
  *   node scripts/mercadolibre/publish.mjs --update-pictures kiosco-almacen   reemplaza las fotos
  *   node scripts/mercadolibre/publish.mjs --update-title ropa-indumentaria   cambia el título
+ *   node scripts/mercadolibre/publish.mjs --update-price                    actualiza precios desde publicaciones.json
+ *   node scripts/mercadolibre/publish.mjs --update-description              actualiza descripciones
  *   node scripts/mercadolibre/publish.mjs --republish consultorio-clinica  publica una nueva y guarda la vieja como <slug>-replaced
  *     --live-pictures: la nueva usa las fotos que ML ya aprobó en la vieja (no sube las locales)
  *     --close-old: cierra la vieja después de publicar la nueva
@@ -130,6 +132,31 @@ async function main() {
         else {
           failed++;
           console.log(`X ${item.slug}: título (${r.status})\n${errorText(r.data)}`);
+        }
+        continue;
+      }
+      if (args.includes("--update-price")) {
+        const { id } = published[item.slug];
+        const r = await api(token, "PUT", `/items/${id}`, { price: item.price });
+        if (r.ok) {
+          published[item.slug] = { ...published[item.slug], price: item.price };
+          await writeFile(PUBLISHED_PATH, JSON.stringify(published, null, 2) + "\n", "utf8");
+          console.log(`OK ${item.slug}: precio ${item.price} (${r.data.status})`);
+        } else {
+          failed++;
+          console.log(`X ${item.slug}: precio (${r.status})\n${errorText(r.data)}`);
+        }
+        continue;
+      }
+      if (args.includes("--update-description")) {
+        const { id } = published[item.slug];
+        const r = await api(token, "PUT", `/items/${id}/description`, {
+          plain_text: item.description.plain_text,
+        });
+        if (r.ok) console.log(`OK ${item.slug}: descripción actualizada`);
+        else {
+          failed++;
+          console.log(`X ${item.slug}: descripción (${r.status})\n${errorText(r.data)}`);
         }
         continue;
       }

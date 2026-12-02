@@ -201,7 +201,9 @@ export function buyerMessage(plan: PlanName, key: string, expiresAt: string | nu
   const what = expiresAt ? `${plan} (hasta el ${fmtDate(expiresAt)})` : `${plan} (no vence)`;
   const parts = [
     `¡Gracias por tu compra! Tu clave de ${what}: ${key}.`,
-    "Descargá WalQo desde https://walqo.pro e instalalo en tu PC. Activala en Configuración > Funciones adicionales > Cambiar licencia.",
+    expiresAt
+      ? "Primer mes incluido (promo). Descargá WalQo en https://walqo.pro e activala en Configuración > Funciones adicionales > Cambiar licencia."
+      : "Descargá WalQo desde https://walqo.pro e instalalo en tu PC. Activala en Configuración > Funciones adicionales > Cambiar licencia.",
     "Si te trabás, escribinos por acá.",
     "Cuando lo tengas andando, ¡nos ayuda mucho tu calificación!",
   ];

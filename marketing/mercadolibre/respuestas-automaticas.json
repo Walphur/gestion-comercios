@@ -80,9 +80,25 @@
         "(licencia|plan|suscripcion|abono).{0,25}venc", "venc.{0,25}(la licencia|el plan|el mes|la suscripcion)"
       ],
       "texto": {
-        "WalQo Completo": "Esta publicación incluye el primer mes. Unos días antes de que se venza, WalQo te avisa y la renovación se hace desde el mismo programa: por mes, por 3 meses o por año. Seguís con la misma clave y todo lo que cargaste. Si no renovás, pasa al plan gratis y no se borra nada.",
-        "WalQo Pro": "Esta publicación incluye el primer mes. Unos días antes de que se venza, WalQo te avisa y la renovación se hace desde el mismo programa: por mes, por 3 meses o por año. Seguís con la misma clave y todo lo que cargaste. Si no renovás, pasa al plan gratis y no se borra nada.",
+        "WalQo Completo": "En esta publicación el primer mes te queda gratis: el precio que ves es solo el cargo de Mercado Libre. Después, WalQo te avisa antes de que se venza y la renovación se hace desde el mismo programa al precio normal: por mes, por 3 meses o por año. Seguís con la misma clave y todo lo que cargaste. Si no renovás, pasa al plan gratis y no se borra nada.",
+        "WalQo Pro": "En esta publicación el primer mes te queda gratis: el precio que ves es solo el cargo de Mercado Libre. Después, WalQo te avisa antes de que se venza y la renovación se hace desde el mismo programa al precio normal: por mes, por 3 meses o por año. Seguís con la misma clave y todo lo que cargaste. Si no renovás, pasa al plan gratis y no se borra nada.",
         "WalQo Permanente": "Es pago único: la licencia no vence y no tiene cuota mensual. Es para 1 PC, con hasta 1.000 productos, y queda en la versión que compraste, sin actualizaciones."
+      }
+    },
+    {
+      "id": "primer_mes_gratis",
+      "detectar": [
+        "primer mes gratis",
+        "mes gratis",
+        "es gratis el (primer )?mes",
+        "promo(cion)?",
+        "solo (pago|pagas|pagás) (el )?cargo",
+        "gratis (el )?primer"
+      ],
+      "texto": {
+        "WalQo Completo": "Sí: el primer mes te queda gratis. El precio de la publicación es solo el cargo de Mercado Libre. Te mandamos la clave por la mensajería después de la compra. Después renovás desde WalQo al precio normal.",
+        "WalQo Pro": "Sí: el primer mes te queda gratis. El precio de la publicación es solo el cargo de Mercado Libre. Te mandamos la clave por la mensajería después de la compra. Después renovás desde WalQo al precio normal.",
+        "WalQo Permanente": "Esta publicación es licencia permanente (pago único), no un mes de promo. El primer mes gratis está en las publicaciones mensuales de cada rubro."
       }
     },
     {
@@ -117,13 +133,14 @@
     },
     {
       "id": "prueba",
-      "detectar": ["prueba", "probar", "\\bdemo\\b", "version gratis", "es gratis", "gratuit", "\\btrial\\b", "testear"],
+      "detectar": ["prueba", "probar", "\\bdemo\\b", "version de prueba", "gratuit", "\\btrial\\b", "testear"],
       "texto": {
-        "todos": "Sí. Al instalarlo tenés 7 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis (hasta 25 productos y 50 ventas por mes) sin perder lo que cargaste."
+        "todos": "Sí. Al instalarlo tenés 7 días de prueba con todas las funciones. Además, en esta publicación el primer mes te queda gratis (el precio es solo el cargo de Mercado Libre). Si no comprás, después de la prueba sigue el plan gratis (hasta 25 productos y 50 ventas por mes) sin perder lo que cargaste."
       },
       "por_publicacion": {
-        "peluqueria-barberia-estetica": "Sí. Al instalarlo tenés 7 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis (5 servicios y 10 ventas por mes) sin perder lo que cargaste.",
-        "celulares": "Sí. Al instalarlo tenés 7 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis (25 productos, 10 ventas por mes y 5 equipos de prueba) sin perder lo que cargaste."
+        "peluqueria-barberia-estetica": "Sí. Al instalarlo tenés 7 días de prueba con todas las funciones. Además, en esta publicación el primer mes te queda gratis (el precio es solo el cargo de Mercado Libre). Si no comprás, después de la prueba sigue el plan gratis (5 servicios y 10 ventas por mes) sin perder lo que cargaste.",
+        "celulares": "Sí. Al instalarlo tenés 7 días de prueba con todas las funciones. Además, en esta publicación el primer mes te queda gratis (el precio es solo el cargo de Mercado Libre). Si no comprás, después de la prueba sigue el plan gratis (25 productos, 10 ventas por mes y 5 equipos de prueba) sin perder lo que cargaste.",
+        "general-permanente": "Sí. Al instalarlo tenés 7 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis (hasta 25 productos y 50 ventas por mes) sin perder lo que cargaste."
       }
     }
   ],

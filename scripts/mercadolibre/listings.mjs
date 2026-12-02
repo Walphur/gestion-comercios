@@ -27,6 +27,21 @@ export const PLANS = {
 };
 
 /**
+ * Promo ML: el primer mes de Completo/Pro se publica a neto ~0 (solo cargo de ML).
+ * La Permanente no entra (sigue a precio de lista). Apagá `active` para volver al precio normal.
+ * Aplicar en vivo: `node scripts/mercadolibre/promo-primer-mes.mjs --apply`
+ */
+export const ML_FIRST_MONTH_FREE = {
+  active: true,
+  name: "Primer mes gratis",
+  /** Neto después de comisión (0 = el comprador solo cubre el cargo de ML). */
+  netTarget: 0,
+  /** Precio de lista del mes que se regala (para el copy). */
+  listHintCompleto: PLANS.completo.monthly,
+  listHintPro: PLANS.pro.monthly,
+};
+
+/**
  * Cargo por vender de ML Argentina, publicación Clásica, Computación > Software (MLA1728).
  * 15,5% + costo fijo por unidad según el precio (desde $33.000 no hay costo fijo).
  * Confirmado con la API (/sites/MLA/listing_prices) el 25/10/2026.
@@ -97,6 +112,16 @@ const PERIODO_PRIMER_MES = "por el primer mes";
 /** Qué se compra en ML y cómo se sigue después (la renovación se cobra dentro de WalQo). */
 const compraYRenovacion = (planKey) => {
   const p = PLANS[planKey];
+  if (ML_FIRST_MONTH_FREE.active) {
+    return `Promo ${ML_FIRST_MONTH_FREE.name}:
+El primer mes de ${p.name} te queda gratis. El precio de esta publicación es solo el cargo de Mercado Libre (no es el valor del mes). Te ayudamos a instalarlo y te pasamos la clave de licencia.
+
+Qué comprás acá:
+La instalación, la activación y el primer mes de ${p.name} (promo: vos solo pagás el cargo de Mercado Libre).
+
+Cómo seguís después del primer mes:
+Unos días antes de que se venza, WalQo te avisa en la pantalla. La renovación se hace desde el mismo programa cuando se vence: por mes, por 3 meses o por año, al precio normal. Seguís con la misma clave y todo lo que cargaste. Si no renovás, WalQo pasa solo al plan gratis, con tope de productos y de ventas por mes: no se borra nada de lo que cargaste, y cuando renovás vuelve todo.`;
+  }
   return `Qué comprás acá:
 La instalación, la activación y el primer mes de ${p.name}. Te ayudamos a dejarlo andando en tu computadora y te pasamos la clave de licencia.
 
@@ -107,11 +132,17 @@ Unos días antes de que se venza, WalQo te avisa en la pantalla. La renovación 
 /** Precio publicado (primer mes + cargo de ML) y renovaciones por plan. */
 function firstMonthPricing(planKey) {
   const p = PLANS[planKey];
+  const promo = ML_FIRST_MONTH_FREE.active;
+  const net = promo ? ML_FIRST_MONTH_FREE.netTarget : p.monthly;
   return {
     plan: p.name,
-    period: "Primer mes, con instalación y activación (después se renueva desde WalQo)",
-    price: priceWithFee(p.monthly),
-    net_price: p.monthly,
+    period: promo
+      ? "Primer mes gratis (solo pagás el cargo de Mercado Libre); con instalación y activación (después se renueva desde WalQo)"
+      : "Primer mes, con instalación y activación (después se renueva desde WalQo)",
+    price: priceWithFee(net),
+    net_price: net,
+    list_monthly: p.monthly,
+    promo: promo ? ML_FIRST_MONTH_FREE.name : null,
     alternatives: [
       { period: "Renovación por mes (desde WalQo)", price: p.monthly },
       { period: "Renovación por 3 meses, 10% menos (desde WalQo)", price: p.quarter },
@@ -119,6 +150,20 @@ function firstMonthPricing(planKey) {
     ],
     pcs: p.pcs,
   };
+}
+
+/** FAQ común sobre renovación / promo del primer mes. */
+export function faqRenovacionPrimerMes() {
+  if (ML_FIRST_MONTH_FREE.active) {
+    return [
+      "¿El primer mes es gratis?",
+      "Sí. En esta publicación el primer mes te queda gratis: el precio que ves es solo el cargo de Mercado Libre. Después, la renovación se hace desde WalQo al precio normal (por mes, por 3 meses o por año).",
+    ];
+  }
+  return [
+    "¿Cómo sigo después del primer mes?",
+    "Unos días antes de que se venza, WalQo te avisa. La renovación se hace desde el mismo programa cuando se vence: por mes, por 3 meses o por año. Seguís con la misma clave y todo lo que cargaste. Si no renovás, pasa al plan gratis y no se borra nada de lo que cargaste.",
+  ];
 }
 
 const COMMON_ATTRS = (plan, pcs, duration) => [
@@ -177,7 +222,7 @@ ${REQUISITOS}
 
 ${entrega(PERIODO_PRIMER_MES)}`,
     faq: [
-      ["¿Cómo sigo después del primer mes?", "Unos días antes de que se venza, WalQo te avisa. La renovación se hace desde el mismo programa cuando se vence: por mes, por 3 meses o por año. Seguís con la misma clave y todo lo que cargaste. Si no renovás, pasa al plan gratis y no se borra nada de lo que cargaste."],
+      faqRenovacionPrimerMes(),
       ["¿Sirve si tengo balanza en la carnicería?", "Sí. Si la balanza imprime etiqueta con código, la escaneás y entra con el peso. Si no, vendés por kilo o por importe a mano."],
       ["¿Puedo probarlo antes de comprar?", "Sí. Al instalarlo tenés 7 días con todo. Después queda en el plan gratis con 25 productos y 50 ventas por mes."],
       ["¿Necesito internet para vender?", "No. En la PC vende sin internet. Lo necesitás para activar, sincronizar y facturar."],
@@ -229,7 +274,7 @@ ${REQUISITOS}
 
 ${entrega(PERIODO_PRIMER_MES)}`,
     faq: [
-      ["¿Cómo sigo después del primer mes?", "Unos días antes de que se venza, WalQo te avisa. La renovación se hace desde el mismo programa cuando se vence: por mes, por 3 meses o por año. Seguís con la misma clave y todo lo que cargaste. Si no renovás, pasa al plan gratis y no se borra nada de lo que cargaste."],
+      faqRenovacionPrimerMes(),
       ["¿Cuántas cajas puedo tener?", "El plan Pro incluye 3 computadoras del mismo local, sincronizadas."],
       ["¿Funciona con balanza?", "Sí. Lee la etiqueta con código de la balanza (peso o importe) y también podés vender por kilo a mano."],
       ["¿Tengo que cargar todos los productos?", "No. Trae un catálogo de unos 200.000 productos con código de barras y podés importar desde Excel."],
@@ -282,7 +327,7 @@ ${REQUISITOS}
 
 ${entrega(PERIODO_PRIMER_MES)}`,
     faq: [
-      ["¿Cómo sigo después del primer mes?", "Unos días antes de que se venza, WalQo te avisa. La renovación se hace desde el mismo programa cuando se vence: por mes, por 3 meses o por año. Seguís con la misma clave y todo lo que cargaste. Si no renovás, pasa al plan gratis y no se borra nada de lo que cargaste."],
+      faqRenovacionPrimerMes(),
       ["¿Los mozos necesitan descargar una app?", "No. Cada mozo abre su enlace en el navegador del celular y toma la comanda desde ahí."],
       ["¿El cliente puede pagar con el QR de la mesa?", "No, el QR sirve para ver la carta, pedir, llamar al mozo y pedir la cuenta. Se cobra en el local."],
       ["¿Imprime en la cocina?", "Sí, al mandar a cocina imprime el ticket con lo nuevo de esa ronda."],
@@ -334,7 +379,7 @@ ${REQUISITOS}
 
 ${entrega(PERIODO_PRIMER_MES)}`,
     faq: [
-      ["¿Cómo sigo después del primer mes?", "Unos días antes de que se venza, WalQo te avisa. La renovación se hace desde el mismo programa cuando se vence: por mes, por 3 meses o por año. Seguís con la misma clave y todo lo que cargaste. Si no renovás, pasa al plan gratis y no se borra nada de lo que cargaste."],
+      faqRenovacionPrimerMes(),
       ["¿Controla los equipos por IMEI?", "Sí. Cada equipo tiene su IMEI y al venderlo queda la garantía a nombre del cliente."],
       ["¿Los precios se actualizan con el dólar?", "Sí. Elegís dólar blue, oficial o tarjeta automático, o un valor fijo, y le sumás un margen."],
       ["¿Puedo recibir un usado como parte de pago?", "Sí, el usado baja lo que paga el cliente y entra a tu stock con ese costo."],
@@ -388,7 +433,7 @@ ${REQUISITOS}
 
 ${entrega(PERIODO_PRIMER_MES)}`,
     faq: [
-      ["¿Cómo sigo después del primer mes?", "Unos días antes de que se venza, WalQo te avisa. La renovación se hace desde el mismo programa cuando se vence: por mes, por 3 meses o por año. Seguís con la misma clave y todo lo que cargaste. Si no renovás, pasa al plan gratis y no se borra nada de lo que cargaste."],
+      faqRenovacionPrimerMes(),
       ["¿Guarda el historial de cada auto?", "Sí, por patente, con las órdenes, el kilometraje y los presupuestos."],
       ["¿El cliente puede ver cómo va su auto?", "Sí. Con la patente o el DNI consulta desde el celular sus reparaciones y presupuestos."],
       ["¿Separa repuestos de mano de obra?", "Sí. Los repuestos llevan stock y la mano de obra se carga como servicio."],
@@ -443,7 +488,7 @@ ${REQUISITOS}
 
 ${entrega(PERIODO_PRIMER_MES)}`,
     faq: [
-      ["¿Cómo sigo después del primer mes?", "Unos días antes de que se venza, WalQo te avisa. La renovación se hace desde el mismo programa cuando se vence: por mes, por 3 meses o por año. Seguís con la misma clave y todo lo que cargaste. Si no renovás, pasa al plan gratis y no se borra nada de lo que cargaste."],
+      faqRenovacionPrimerMes(),
       ["¿Mis clientes pueden sacar turno solos?", "Sí. El local tiene su página de turnos que se abre en el celular, sin descargar nada."],
       ["Somos 4 peluqueros, ¿me sirve esta publicación?", "Esta es para hasta 2 profesionales. Con más de 2 corresponde WalQo Pro. Consultanos antes de comprar."],
       ["¿Calcula las comisiones?", "Sí, con un porcentaje por servicios y otro por productos para cada profesional."],
@@ -495,7 +540,7 @@ ${REQUISITOS}
 
 ${entrega(PERIODO_PRIMER_MES)}`,
     faq: [
-      ["¿Cómo sigo después del primer mes?", "Unos días antes de que se venza, WalQo te avisa. La renovación se hace desde el mismo programa cuando se vence: por mes, por 3 meses o por año. Seguís con la misma clave y todo lo que cargaste. Si no renovás, pasa al plan gratis y no se borra nada de lo que cargaste."],
+      faqRenovacionPrimerMes(),
       ["¿Hace receta electrónica?", "No. WalQo no hace receta electrónica. Podés cargar el enlace de tu sistema de recetas para abrirlo desde la agenda."],
       ["¿Es una historia clínica?", "No es una historia clínica oficial. Es una ficha y notas internas del consultorio."],
       ["¿Cada profesional tiene su agenda?", "Sí, cada uno ve sus turnos y los servicios que atiende."],
@@ -545,7 +590,7 @@ ${REQUISITOS}
 
 ${entrega(PERIODO_PRIMER_MES)}`,
     faq: [
-      ["¿Cómo sigo después del primer mes?", "Unos días antes de que se venza, WalQo te avisa. La renovación se hace desde el mismo programa cuando se vence: por mes, por 3 meses o por año. Seguís con la misma clave y todo lo que cargaste. Si no renovás, pasa al plan gratis y no se borra nada de lo que cargaste."],
+      faqRenovacionPrimerMes(),
       ["¿Puedo vender por importe?", "Sí. Ponés cuánto quiere gastar el cliente y WalQo calcula los kilos."],
       ["¿Funciona con mi balanza?", "Si tu balanza imprime etiqueta con código, la escaneás y entra el peso. Si no, cargás el peso a mano."],
       ["¿Necesito internet?", "No para vender. Sí para activar, sincronizar y la tienda web."],
@@ -595,7 +640,7 @@ ${REQUISITOS}
 
 ${entrega(PERIODO_PRIMER_MES)}`,
     faq: [
-      ["¿Cómo sigo después del primer mes?", "Unos días antes de que se venza, WalQo te avisa. La renovación se hace desde el mismo programa cuando se vence: por mes, por 3 meses o por año. Seguís con la misma clave y todo lo que cargaste. Si no renovás, pasa al plan gratis y no se borra nada de lo que cargaste."],
+      faqRenovacionPrimerMes(),
       ["¿Puedo vender alimento suelto?", "Sí, por kilo o por importe, y descuenta del stock en kilos."],
       ["¿Tiene turnos para peluquería canina?", "Los turnos vienen con el plan Pro. Esta publicación es WalQo Completo."],
       ["¿Controla vencimientos?", "Sí, podés cargar la fecha de vencimiento en los productos que la llevan."],
@@ -644,7 +689,7 @@ ${REQUISITOS}
 
 ${entrega(PERIODO_PRIMER_MES)}`,
     faq: [
-      ["¿Cómo sigo después del primer mes?", "Unos días antes de que se venza, WalQo te avisa. La renovación se hace desde el mismo programa cuando se vence: por mes, por 3 meses o por año. Seguís con la misma clave y todo lo que cargaste. Si no renovás, pasa al plan gratis y no se borra nada de lo que cargaste."],
+      faqRenovacionPrimerMes(),
       ["¿Puedo vender por metro?", "Sí, por metro, kilo, litro, unidad o caja."],
       ["¿Puedo pasar mis productos desde un Excel?", "Sí, WalQo importa productos desde Excel."],
       ["¿Hace presupuestos?", "Los presupuestos y remitos vienen con el plan Pro. Esta publicación es WalQo Completo."],
@@ -691,7 +736,7 @@ ${REQUISITOS}
 
 ${entrega(PERIODO_PRIMER_MES)}`,
     faq: [
-      ["¿Cómo sigo después del primer mes?", "Unos días antes de que se venza, WalQo te avisa. La renovación se hace desde el mismo programa cuando se vence: por mes, por 3 meses o por año. Seguís con la misma clave y todo lo que cargaste. Si no renovás, pasa al plan gratis y no se borra nada de lo que cargaste."],
+      faqRenovacionPrimerMes(),
       ["¿Maneja talles y colores?", "Sí, cada prenda tiene sus variantes y cada una su propio stock."],
       ["¿Se conecta con Tienda Nube?", "Sí, WalQo Completo incluye la conexión con Tienda Nube."],
       ["¿Puedo tener fotos de las prendas en la web?", "Sí, la tienda web muestra hasta 4 fotos por producto."],
