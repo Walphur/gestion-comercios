@@ -1,0 +1,41 @@
+---
+description: Identidad visual y verbal de WalQo para marketing y producto.
+globs:
+  - marketing/**
+  - docs/branding/**
+  - docs/marketing/**
+  - docs/assets/walqo.css
+---
+
+# WalQo branding
+
+## Marca
+
+- Nombre: **WalQo** (Q mayúscula).
+- Tagline comercial: **Tu negocio, bajo control.**
+- Logo: usar archivos de `docs/branding/` / `public/branding/` sin deformar, recolorear agresivo ni agregar efectos que rompan la marca.
+- Preferir `walqo-mark` (isotipo), `walqo-wordmark`, `walqo-lockup`.
+
+## Color (marketing / video)
+
+| Token | Hex | Uso |
+| --- | --- | --- |
+| Noche | `#101b2b` | Fondos profundos |
+| Noche deep | `#0b1422` | Fondos cinematográficos |
+| Azul | `#2563eb` | Primario / CTAs |
+| Azul eléctrico UI | `#1d4ed8` | Acentos de energía |
+| Violeta | `#8b5cf6` | Acento sutil |
+| Teal | `#14b8a6` | Acento secundario |
+| Blanco | `#ffffff` | Texto sobre oscuro |
+
+En la **app**, el primario es dinámico (Apariencia). En piezas de marca WalQo (sitio/video) usar la paleta de noche/azul anterior.
+
+## Tipografía
+
+- App: **Sora** (títulos) + **DM Sans** (cuerpo).
+- Sitio walqo.pro: Manrope + Inter.
+- Video institucional: preferir Sora + DM Sans.
+
+## Tono
+
+Español argentino neutro, profesional, claro. Sin locutor de TV exagerado. Sin inventar funciones.

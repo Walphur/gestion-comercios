@@ -1,7 +1,7 @@
 {
     "v": 1,
     "name": "WalQo",
-    "summary": "Que el comercio venda, controle el stock y atienda turnos desde la computadora, y que lo cargado en el celular o en la web quede guardado y entre en WalQo. En gimnasio (WalQo Web), recepción con semáforo, membresías, check-in QR y clases con cupo.",
+    "summary": "Video institucional WalQo listo en marketing/video (Remotion) + docs/marketing/videos/institucional. App: vender/stock/turnos; gimnasio Web con recepción, membresías, check-in y clases.",
     "scope": "producto",
     "kind": "otro",
     "experience": "programador",
@@ -53,7 +53,7 @@
         "No inventar certificados ni credenciales",
         "No ampliar la infraestructura de tests salvo un bug o una función nueva"
     ],
-    "next": "Gym check-in práctico 1.3.53 en main (USB/Enter auto, cámara BarcodeDetector, Modo puerta DNI). Portal público ingreso deferred. Sin publish hasta que Juan diga publicá. Y2: pausa, WhatsApp, biometría, app socio.",
+    "next": "Colocar video en walqo.pro cuando Juan lo pida. Gym Y2 (pausa/WhatsApp/biometría) pendiente. Sin publish app hasta «publicá».",
     "files": {
         "context": "project-context.md",
         "roadmap": "roadmap.md",
@@ -215,9 +215,10 @@
         "2026-11-29 — Gimnasios Y1 slice 2: cobro cuota (parcial/total)→sale+sale_id; mig 0084 check_ins; recepción check-in+QR wqg:; historial check-ins hoy; changelog 1.3.51. Diferido: clases, profes, reportes. Sin publish.",
         "2026-11-29 — Gimnasios Y1 slice 3: mig 0085 class_sessions/class_bookings; cupo; crédito pack al asistir; UI Clases+Profesores; ocupación del día en Inicio; changelog 1.3.51. Diferido: reportes amplios, pausa, WhatsApp. Sin publish.",
         "2026-11-29 — Gimnasios Y1 MVP: reportes Operación→Gimnasio (activos/vencen 7d/deuda/check-ins/ocupación); carnet QR en ficha; ayuda; landing /software-para-gimnasios/ + shots/videos; changelog 1.3.51; publish autorizado.",
-        "2026-11-29 — Gym check-in práctico: USB/Enter auto check-in (verde/amarillo); cámara BarcodeDetector; Modo puerta con DNI; searchGymCustomers no confunde DNI con id; créditos pack solo se muestran en puerta (no descuenta). Portal público deferred. Changelog 1.3.53. Sin publish."
+        "2026-11-29 — Gym check-in práctico: USB/Enter auto check-in (verde/amarillo); cámara BarcodeDetector; Modo puerta con DNI; searchGymCustomers no confunde DNI con id; créditos pack solo se muestran en puerta (no descuenta). Portal público deferred. Changelog 1.3.53. Sin publish.",
+        "2026-12-02 — Video institucional/comercial WalQo (105s): auditoría marketing/VIDEO_AUDITORIA_PRODUCTO.md; proyecto Remotion marketing/video; exports 1080p + vertical; claims sin sync Desktop↔Web; gastro/gimnasio solo Web; sin tocar runtime ni publicar release."
     ],
     "sources": [],
     "agent": "cursor",
-    "updated": "2026-11-29"
+    "updated": "2026-12-02"
 }

@@ -1,0 +1,31 @@
+---
+description: Calidad de motion design para piezas WalQo.
+globs:
+  - marketing/video/**
+---
+
+# Motion design quality — WalQo
+
+## Estética
+
+SaaS premium, cinematográfico, minimalista. Espacio negativo, profundidad suave, tipografía clara.
+
+## Permitido
+
+- Fades / dissolves cortos.
+- Ken Burns leve sobre capturas reales.
+- Reveal del logo con timing controlado.
+- Mockups de notebook/phone que enmarquen UI real.
+- Subtítulos legibles, no invasivos.
+
+## Evitar
+
+- Transiciones “wipes” baratas, glitch, partículas excesivas.
+- Colores fuera de paleta de marca.
+- Textos largos en pantalla.
+- Logo estirado o con sombra arcoíris.
+- Animaciones infantiles o plantilla Gen-AI genérica.
+
+## Ritmo
+
+Sincronizar cortes con voz y beats musicales. Respetar `prefers-reduced-motion` solo aplica a UI de producto; el video comercial puede animar, pero con sobriedad.

@@ -1,0 +1,31 @@
+---
+description: Producción de videos comerciales WalQo (Remotion / marketing).
+globs:
+  - marketing/video/**
+  - marketing/VIDEO_*.md
+  - artifacts/reel-walqo/**
+---
+
+# Marketing video production — WalQo
+
+## Antes de producir
+
+1. Leer `marketing/VIDEO_AUDITORIA_PRODUCTO.md`.
+2. No inventar rubros ni funciones. Código > docs viejos.
+3. Desktop y Web son modalidades **independientes** (sin sync automático).
+4. Gastronomía y gimnasio: solo WalQo Web.
+
+## Pipeline
+
+Investigar → auditar claims → guión → arte → Remotion → audio → render → QA.
+
+Proyecto aislado en `marketing/video/`. No modificar lógica de negocio de la app ni publicar release por un video.
+
+## Formatos
+
+- Horizontal: 1920×1080, 30 fps, H.264 + AAC.
+- Vertical: 1080×1920 con **composición propia** (no crop ciego).
+
+## Material
+
+Prioridad: capturas reales (`docs/assets/shots`, `docs/marketing/facebook`) y clips existentes. Lista de faltantes en la auditoría. Prohibido simular UI inexistente.
