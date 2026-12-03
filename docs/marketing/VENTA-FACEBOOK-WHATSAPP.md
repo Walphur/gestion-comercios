@@ -12,8 +12,10 @@ Playbook corto para Juan (dueño). Actualizado mar-2026 estilo: **Promo Fin de A
 | ML gancho | Publicación ~**$1.800** = primer mes (cubre fees) |
 | Recomendá | 1 mes gratis por comercio que se suscribe con tu código |
 | Materiales | `docs/marketing/facebook/` (JPG listos FB), videos, `videos/*/WHATSAPP.txt` |
+| Textos vendedores | [`TEXTOS-VENDEDORES.md`](./TEXTOS-VENDEDORES.md) — WA, FB, precios, cierre, afiliados / Recomendá |
 
 > `docs/VENTA-MARKETPLACE.md` está **viejo** (marca Gestión Comercios / precios viejos). Usá este archivo.
+> Para quien vende o recomienda WalQo (no solo el dueño): pegá desde [`TEXTOS-VENDEDORES.md`](./TEXTOS-VENDEDORES.md).
 
 ---
 
@@ -55,6 +57,8 @@ Entrá solo a grupos donde **dueños** hablan del negocio (no grupos de ofertas 
 ---
 
 ## Copys listos (español AR)
+
+Paquete corto para afiliados / recomendadores (mismo tono, con `[TU CÓDIGO]`): [`TEXTOS-VENDEDORES.md`](./TEXTOS-VENDEDORES.md).
 
 ### A — Post grupo kiosco / almacén / despensa
 
