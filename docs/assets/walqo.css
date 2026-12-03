@@ -353,7 +353,14 @@ a:hover { color: var(--blue-hover); }
   transform: translateX(-50%);
   background: #1c2638;
 }
-.laptop-screen img { width: 100%; border-radius: 3px; aspect-ratio: 16 / 10; object-fit: cover; }
+.laptop-screen img {
+  width: 100%;
+  border-radius: 3px;
+  aspect-ratio: 16 / 10;
+  object-fit: contain;
+  object-position: center top;
+  background: #0b1220;
+}
 .laptop-base {
   position: relative;
   height: clamp(10px, 1.6vw, 18px);
@@ -731,7 +738,13 @@ a:hover { color: var(--blue-hover); }
   color: var(--muted);
 }
 .app-frame-bar img { width: 18px; height: 18px; }
-.app-frame > img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: left top; }
+.app-frame > img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: contain;
+  object-position: center top;
+  background: #0b1220;
+}
 
 /* Venta de prueba */
 .demo { position: relative; }

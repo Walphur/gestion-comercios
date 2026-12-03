@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 /**
  * Prepara JPG listos para grupos de Facebook a partir de shots reales.
- * Formatos: 1200×630 (link/cover) y 1080×1080 (post cuadrado). Pad con fondo marca.
+ * Formatos: 1200×630 (link/cover) y 1080×1080 (post cuadrado).
+ *
+ * Regla: SIEMPRE contain + pad (nunca cover/crop). Las capturas de WalQo
+ * tienen que verse completas: menú lateral, encabezado, nombre del comercio.
  *
  * Uso: node scripts/marketing/prepare-facebook-shots.mjs
  * Requiere: ffmpeg en PATH
@@ -122,14 +125,15 @@ function ffmpegAvailable() {
 }
 
 function convert(srcAbs, destAbs, w, h) {
-  // Cuadrado: cover (llena el feed). Landscape: pad marca (no corta chrome de la app).
-  const square = w === h;
-  const vf = square
-    ? `scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h}`
-    : `scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:${BG}`;
+  // contain + pad marca: no recorta la UI (sidebar, header, carrito).
+  // Un poco de margen interior (setsar) para que no pegue a los bordes del canvas.
+  const vf = [
+    `scale=${w}:${h}:force_original_aspect_ratio=decrease`,
+    `pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:${BG}`,
+  ].join(",");
   const r = spawnSync(
     "ffmpeg",
-    ["-y", "-i", srcAbs, "-vf", vf, "-q:v", "4", destAbs],
+    ["-y", "-i", srcAbs, "-vf", vf, "-q:v", "3", destAbs],
     { encoding: "utf8" },
   );
   if (r.status !== 0) {

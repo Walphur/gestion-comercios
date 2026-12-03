@@ -142,7 +142,7 @@ Grupo / Marketplace  →  Privado o WA  →  walqo.pro (trial) o ML $1800
 
 **Assets para pegar en Facebook / WA** (carpeta lista: `docs/marketing/facebook/`):
 
-Formato: JPG **1080×1080** (post grupo) o **1200×630** (cover/link). Todos &lt; 150 KB. Regenerar: `npm run marketing:facebook`.
+Formato: JPG **1080×1080** (post grupo) o **1200×630** (cover/link). Regenerar: `npm run marketing:facebook` (contain + pad; no recorta la UI).
 
 | Rubro | Pegá esta imagen (primera) | Extras del mismo post / WA |
 |-------|----------------------------|----------------------------|

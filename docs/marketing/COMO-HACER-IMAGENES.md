@@ -35,7 +35,11 @@ Después de editar, volvé a correr `npm run marketing:shots`.
 npm run marketing:facebook
 ```
 
-Genera JPG listos (&lt;150 KB, 1080×1080 y 1200×630) en `docs/marketing/facebook/<rubro>/` a partir de `docs/assets/shots/` y `docs/marketing/shots/`. Ver tabla «Pegá esta imagen» en `VENTA-FACEBOOK-WHATSAPP.md`.
+Genera JPG listos (1080×1080 y 1200×630) en `docs/marketing/facebook/<rubro>/` a partir de `docs/assets/shots/` y `docs/marketing/shots/`.
+
+**Regla visual:** el script usa **contain + pad** (fondo `#0b1220`), nunca `cover`/crop. Así se ve la app completa (sidebar, encabezado, nombre del comercio). No inventar ni recortar la UI.
+
+Ver tabla «Pegá esta imagen» en `VENTA-FACEBOOK-WHATSAPP.md`.
 
 ## Orden sugerido para publicar
 
