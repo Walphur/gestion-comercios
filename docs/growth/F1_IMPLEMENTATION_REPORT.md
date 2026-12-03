@@ -1,8 +1,19 @@
 # F1 — Fundamentos de medición, atribución y trial 30 días
 
 **Fecha de implementación:** 2026-12-02  
-**Versión app:** 1.3.57 (sin publicar — código en main, sin release)  
-**Estado:** ✅ Implementado localmente — **Pendiente revisión Juan → NO deployar hasta aprobación**
+**Versión app:** 1.3.58 (publicada)  
+**Estado:** ✅ Deployado en producción — 2026-12-03
+
+### Deploy record
+
+| Paso | Estado | Detalle |
+|---|---|---|
+| Migración D1 v32 (gestion-licenses) | ✅ Ya aplicada | Verificado con PRAGMA — todas las columnas presentes |
+| license-api worker | ✅ Deployed | v4ae28cbf · https://gestion-comercios-license.walphur.workers.dev |
+| walqo-web pages | ✅ Published | docs/web actualizado · commit 1e20b5b9 · Cloudflare Pages auto-build |
+| walqo-web DO worker | ⏭️ No requerido | F1 no tocó src/db/ — sin cambios en RPC registry |
+| Desktop release v1.3.58 | 🔄 En curso | Tag v1.3.58 en GitHub · Actions "Release Windows" in_progress |
+| GA4 Measurement ID | ⚠️ PENDIENTE | Stub vacío en site.js — Juan debe proveer G-XXXXXXXXXX |
 
 ---
 

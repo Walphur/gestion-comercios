@@ -1,7 +1,7 @@
 {
     "v": 1,
     "name": "WalQo",
-    "summary": "F1 implementado (2026-12-02): trial base 7d→30d, GA4 stub en site.js, UTM first/last-touch localStorage, /v1/events/track idempotente, schema-migration-v32.sql, /admin/stats extendido con growthStats, dashboard licencias-admin.html + panel growth. 7 docs en docs/growth/. SIN deploy ni release; pendiente autorización de Juan para wrangler deploy + release Desktop.",
+    "summary": "F1 deployado en producción (2026-12-03): migración D1 v32 ya aplicada (confirmado), license-api v4ae28cbf deployado, walqo-web pages publicado (1.3.58), release Desktop v1.3.58 en curso (GitHub Actions). GA4 Measurement ID pendiente — stub vacío en docs/assets/site.js. Próximo paso: Juan provee G-XXXXXXXXXX para activar GA4, luego F2.",
     "scope": "producto",
     "kind": "otro",
     "experience": "programador",
@@ -53,7 +53,7 @@
         "No inventar certificados ni credenciales",
         "No ampliar la infraestructura de tests salvo un bug o una función nueva"
     ],
-    "next": "F1 completo (código + docs + tests). Pendiente: (1) Juan provee GA4 Measurement ID para activar GA4 en site.js; (2) Juan autoriza 'wrangler d1 execute --remote' de schema-migration-v32.sql; (3) Juan autoriza wrangler deploy license-api + npm run publish:web; (4) release Desktop cuando corresponda. Sin cambiar precios, planes ni licencias pagas.",
+    "next": "F1 en producción. Pendiente: (1) Juan provee GA4 Measurement ID (G-XXXXXXXXXX) para activar GA4 en docs/assets/site.js — único paso de F1 sin completar. Luego esperar métricas (trial_started, registration_completed, first_sale_completed en license-api /admin/stats) y definir F2 con Juan.",
     "files": {
         "context": "project-context.md",
         "roadmap": "roadmap.md",
