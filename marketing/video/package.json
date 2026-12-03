@@ -10,9 +10,10 @@
     "voice:shorts": "node scripts/generate-short-voices.mjs",
     "music": "node scripts/generate-music.mjs",
     "build:shorts": "node scripts/render-shorts.mjs",
+    "build:shorts:v2": "node scripts/render-shorts-v2.mjs",
     "build:horizontal": "remotion render WalqoInstitutional renders/walqo-institucional-1080p.mp4 --codec=h264",
     "build:vertical": "remotion render WalqoInstitutionalVertical renders/walqo-institucional-vertical.mp4 --codec=h264",
-    "build": "npm run build:shorts",
+    "build": "npm run build:shorts:v2",
     "build:long": "npm run build:horizontal && npm run build:vertical",
     "upgrade": "remotion upgrade"
   },

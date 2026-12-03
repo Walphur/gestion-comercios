@@ -2,13 +2,39 @@ import React from "react";
 import { Composition } from "remotion";
 import { WalqoInstitutional, WALQO_DURATION } from "./compositions/WalqoInstitutional";
 import { WalqoShort } from "./compositions/WalqoShort";
+import { WalqoShortV2 } from "./compositions/WalqoShortV2";
 import { SHORT_FRAMES, SHORT_SPOT_LIST, type ShortSpotId } from "./lib/shorts";
+import { SHORT_SPOT_V2_LIST } from "./lib/shortsV2";
 import { FPS } from "./lib/theme";
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
-      {/* Spots cortos — pieza principal para redes / WhatsApp */}
+      {/* V2 — refinamiento publicitario (salida en renders/v2) */}
+      {SHORT_SPOT_V2_LIST.map((spot) => (
+        <React.Fragment key={`v2-${spot.id}`}>
+          <Composition
+            id={`ShortV2-${spot.id}-vertical`}
+            component={WalqoShortV2}
+            durationInFrames={SHORT_FRAMES}
+            fps={FPS}
+            width={1080}
+            height={1920}
+            defaultProps={{ spotId: spot.id as ShortSpotId, vertical: true }}
+          />
+          <Composition
+            id={`ShortV2-${spot.id}-horizontal`}
+            component={WalqoShortV2}
+            durationInFrames={SHORT_FRAMES}
+            fps={FPS}
+            width={1920}
+            height={1080}
+            defaultProps={{ spotId: spot.id as ShortSpotId, vertical: false }}
+          />
+        </React.Fragment>
+      ))}
+
+      {/* V1 — originales (no sobrescribir) */}
       {SHORT_SPOT_LIST.map((spot) => (
         <React.Fragment key={spot.id}>
           <Composition
@@ -32,7 +58,6 @@ export const RemotionRoot: React.FC = () => {
         </React.Fragment>
       ))}
 
-      {/* Pieza larga (archivo / landing extendida) */}
       <Composition
         id="WalqoInstitutional"
         component={WalqoInstitutional}

@@ -1,7 +1,7 @@
 {
     "v": 1,
     "name": "WalQo",
-    "summary": "Video institucional WalQo listo en marketing/video (Remotion) + docs/marketing/videos/institucional. App: vender/stock/turnos; gimnasio Web con recepción, membresías, check-in y clases.",
+    "summary": "Spots 15s V2 en marketing/video/renders/v2 (zoom suave, H/V propios, cierre 1.8s). V1 intacto en renders/shorts. App: vender/stock/turnos; gym Web.",
     "scope": "producto",
     "kind": "otro",
     "experience": "programador",
@@ -53,7 +53,7 @@
         "No inventar certificados ni credenciales",
         "No ampliar la infraestructura de tests salvo un bug o una función nueva"
     ],
-    "next": "Colocar video en walqo.pro cuando Juan lo pida. Gym Y2 (pausa/WhatsApp/biometría) pendiente. Sin publish app hasta «publicá».",
+    "next": "Comparar V1 vs V2; publicar spots a docs/walqo.pro solo si Juan lo pide. Gym Y2 pendiente. Sin publish app hasta «publicá».",
     "files": {
         "context": "project-context.md",
         "roadmap": "roadmap.md",
