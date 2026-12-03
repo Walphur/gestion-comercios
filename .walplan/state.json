@@ -1,7 +1,7 @@
 {
     "v": 1,
     "name": "WalQo",
-    "summary": "Spots 15s V2 en marketing/video/renders/v2 (zoom suave, H/V propios, cierre 1.8s). V1 intacto en renders/shorts. App: vender/stock/turnos; gym Web.",
+    "summary": "F0 audit done (2026-12-02): 6 docs en docs/growth/. App v1.3.57, 15 rubros, trial 7d base (promo 30d hasta 31/12), Google Ads AW-773768520, sin GA4, embudo parcialmente instrumentado. Gastro IS sin QA local verde. Waiting Juan approve before F1.",
     "scope": "producto",
     "kind": "otro",
     "experience": "programador",
@@ -53,7 +53,7 @@
         "No inventar certificados ni credenciales",
         "No ampliar la infraestructura de tests salvo un bug o una función nueva"
     ],
-    "next": "Comparar V1 vs V2; publicar spots a docs/walqo.pro solo si Juan lo pide. Gym Y2 pendiente. Sin publish app hasta «publicá».",
+    "next": "F0 audit done. Waiting Juan approve before F1 (medición: GA4, UTM persistence, trial_started event, first_sale event). Sin publish app ni release hasta «publicá».",
     "files": {
         "context": "project-context.md",
         "roadmap": "roadmap.md",
