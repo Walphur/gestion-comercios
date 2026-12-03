@@ -1,0 +1,154 @@
+import { invoke } from "@tauri-apps/api/core";
+import { createCustomer } from "../db/customers";
+import { buildServiceItem, createServiceOrder } from "../db/serviceOrders";
+import { createInspection } from "../db/vehicleInspections";
+import {
+  createVehicle,
+  findVehicleByPlate,
+  getVehicle,
+  normalizePlate,
+  updateVehicle,
+} from "../db/vehicles";
+import { checklistSummaryLines, parseWorkshopChecklist } from "./workshopChecklist";
+
+type WorkshopIngresoOp = {
+  id: string;
+  kind?: string;
+  applied?: number;
+  customer?: {
+    first_name?: string;
+    last_name?: string;
+    phone?: string;
+  };
+  vehicle?: {
+    plate?: string;
+    brand?: string;
+    model?: string;
+    odometer_km?: number | null;
+  };
+  checklist_json?: string | null;
+  received_by?: string | null;
+};
+
+let busy = false;
+let started = false;
+
+export function startPhoneWorkshopBridge() {
+  if (started) return;
+  started = true;
+  const tick = () => {
+    void drainWorkshopOps();
+  };
+  tick();
+  window.setInterval(tick, 12000);
+}
+
+async function drainWorkshopOps() {
+  if (busy) return;
+  busy = true;
+  try {
+    const ops = await invoke<WorkshopIngresoOp[]>("catalog_mobile_take_workshop_ops");
+    for (const op of ops ?? []) {
+      try {
+        if (!op.applied) {
+          await applyWorkshopIngreso(op);
+          await invoke("catalog_mobile_mark_workshop_op", { id: op.id });
+        }
+        await invoke("catalog_mobile_finish_workshop_op", {
+          id: op.id,
+          ok: true,
+          error: null,
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        await invoke("catalog_mobile_finish_workshop_op", {
+          id: op.id,
+          ok: false,
+          error: message.slice(0, 180),
+        });
+      }
+    }
+  } catch {
+    /* Desktop sin vínculo o fuera de Tauri. */
+  } finally {
+    busy = false;
+  }
+}
+
+async function applyWorkshopIngreso(op: WorkshopIngresoOp) {
+  const plateRaw = op.vehicle?.plate?.trim() || "";
+  const plate = normalizePlate(plateRaw);
+  if (plate.length < 5) throw new Error("Indicá una patente válida.");
+
+  const first = (op.customer?.first_name || "").trim();
+  const last = (op.customer?.last_name || "").trim();
+  const phone = (op.customer?.phone || "").trim();
+  const name = [first, last].filter(Boolean).join(" ").trim() || "Cliente taller";
+  const brand = (op.vehicle?.brand || "").trim();
+  const model = (op.vehicle?.model || "").trim();
+  const odometer =
+    op.vehicle?.odometer_km != null && Number.isFinite(Number(op.vehicle.odometer_km))
+      ? Math.max(0, Math.floor(Number(op.vehicle.odometer_km)))
+      : null;
+
+  const checklist = parseWorkshopChecklist(op.checklist_json || null);
+  const motivo = checklist?.motivo?.trim() || "Ingreso / diagnóstico";
+  const summary = checklist ? checklistSummaryLines(checklist).join("\n") : "";
+
+  let vehicle = await findVehicleByPlate(plate);
+  let customerId = vehicle?.customer_id ?? null;
+  if (customerId == null) {
+    customerId = await createCustomer({
+      name,
+      phone: phone || undefined,
+      credit_limit: 0,
+    });
+  }
+
+  if (!vehicle) {
+    const vehicleId = await createVehicle({
+      customer_id: customerId,
+      plate: plateRaw.toUpperCase(),
+      brand: brand || null,
+      model: model || null,
+      odometer_km: odometer,
+    });
+    vehicle = await getVehicle(vehicleId);
+  } else {
+    await updateVehicle(vehicle.id, {
+      customer_id: customerId,
+      plate: vehicle.plate,
+      brand: brand || vehicle.brand || null,
+      model: model || vehicle.model || null,
+      year: vehicle.year ?? null,
+      kind: vehicle.kind ?? null,
+      odometer_km: odometer ?? vehicle.odometer_km ?? null,
+      notes: vehicle.notes ?? null,
+    });
+    vehicle = await getVehicle(vehicle.id);
+  }
+
+  if (!vehicle) throw new Error("No se pudo guardar el vehículo.");
+
+  const orderId = await createServiceOrder({
+    customer_id: customerId,
+    vehicle_id: vehicle.id,
+    odometer_km: odometer,
+    title: motivo.slice(0, 120),
+    subject_notes: summary || null,
+    discount_pct: 0,
+    notes: summary || null,
+    items: [buildServiceItem("Diagnóstico / ingreso", 1, 0, 0, null, true)],
+  });
+
+  await createInspection({
+    vehicle_id: vehicle.id,
+    customer_id: customerId,
+    odometer_km: odometer,
+    customer_reported: motivo,
+    notes: summary || null,
+    received_by: op.received_by?.trim() || "App celular",
+    service_order_id: orderId,
+    checklist_json: op.checklist_json?.trim() || null,
+  });
+}

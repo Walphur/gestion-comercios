@@ -1,6 +1,15 @@
 import { APPLE_TOUCH_ICON } from "./icon";
 import { PHONE_PAGE } from "./phone";
 import {
+  ackWorkshopOps,
+  applyWorkshopSnapshot,
+  ensureTallerSchema,
+  handleTallerHistorial,
+  handleTallerIngreso,
+  handleTallerTablero,
+  pendingWorkshopOps,
+} from "./taller";
+import {
   ackTurnos,
   applyAgenda,
   cleanOwnerKey,
@@ -173,6 +182,7 @@ async function ensureSchema(env: Env) {
   ];
   for (const statement of sql) await env.DB.prepare(statement).run();
   await ensureTurnosSchema(env);
+  await ensureTallerSchema(env);
   for (const column of ["product_room", "product_max"]) {
     if (!(await columnExists(env, "tenants", column))) {
       await env.DB.prepare(`ALTER TABLE tenants ADD COLUMN ${column} INTEGER`).run();
@@ -603,6 +613,7 @@ async function phoneChanges(env: Env, tenantId: string) {
     apply: [...parents.values()],
     stock_ops: ops.results ?? [],
     phone_sales: phoneSales,
+    phone_workshop_ops: await pendingWorkshopOps(env, tenantId),
     phones: phones?.n ?? 0,
   };
 }
@@ -627,6 +638,7 @@ async function handleDesktopSync(request: Request, env: Env, tenantId: string) {
       }[];
       known?: { web_id?: string; local_id?: number; status?: string; known_seq?: number }[];
     };
+    workshop?: unknown;
     owner_key?: string;
     product_limit?: { room?: number; max?: number } | null;
   };
@@ -648,6 +660,7 @@ async function handleDesktopSync(request: Request, env: Env, tenantId: string) {
       conflicts.push({ ...conflict, created_at: nowIso() });
     }
   }
+  await applyWorkshopSnapshot(env, tenantId, body.workshop);
   const changes = await phoneChanges(env, tenantId);
   const turnos = await applyAgenda(env, tenantId, body.agenda, cleanOwnerKey(body.owner_key));
   return json({ ok: true, accepted, conflicts, ...changes, ...turnos });
@@ -658,6 +671,7 @@ async function handleAck(request: Request, env: Env, tenantId: string) {
     op_ids?: string[];
     seen?: { sync_id?: string; variant_sync_id?: string; content_rev?: number }[];
     sale_results?: { id?: string; ok?: boolean; error?: string }[];
+    workshop_results?: { id?: string; ok?: boolean; error?: string }[];
     booking_results?: { id?: string; local_id?: number; status_seq?: number; ok?: boolean }[];
     status_op_ids?: string[];
   };
@@ -729,6 +743,7 @@ async function handleAck(request: Request, env: Env, tenantId: string) {
         .run();
     }
   }
+  await ackWorkshopOps(env, tenantId, body.workshop_results);
   await ackTurnos(env, tenantId, body);
   return json({ ok: true });
 }
@@ -1195,6 +1210,15 @@ export default {
         }
         if (url.pathname === "/v1/phone/turnos/status" && request.method === "POST") {
           return handlePhoneTurnosStatus(request, env, tenant.id);
+        }
+        if (url.pathname === "/v1/phone/taller/tablero" && request.method === "GET") {
+          return handleTallerTablero(request, env, tenant.id);
+        }
+        if (url.pathname === "/v1/phone/taller/historial" && request.method === "GET") {
+          return handleTallerHistorial(request, env, tenant.id);
+        }
+        if (url.pathname === "/v1/phone/taller/ingreso" && request.method === "POST") {
+          return handleTallerIngreso(request, env, tenant.id);
         }
       }
       return err("No encontrado", 404);

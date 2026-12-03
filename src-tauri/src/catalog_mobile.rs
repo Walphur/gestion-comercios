@@ -206,6 +206,8 @@ struct SyncResponse {
     #[serde(default)]
     phone_sales: Vec<Value>,
     #[serde(default)]
+    phone_workshop_ops: Vec<Value>,
+    #[serde(default)]
     web_bookings: Vec<Value>,
     #[serde(default)]
     booking_status_ops: Vec<Value>,
@@ -1043,6 +1045,228 @@ pub fn finish_phone_sale(id: &str, ok: bool, error: Option<String>) -> Result<()
     Ok(())
 }
 
+fn ensure_workshop_ops(conn: &Connection) -> Result<(), String> {
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS catalog_mobile_workshop_ops (
+            id TEXT PRIMARY KEY,
+            payload TEXT NOT NULL,
+            applied INTEGER NOT NULL DEFAULT 0
+         )",
+        [],
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+fn remember_workshop_ops(conn: &Connection, ops: &[Value]) -> Result<(), String> {
+    ensure_workshop_ops(conn)?;
+    for op in ops {
+        let id = op.get("id").and_then(|v| v.as_str()).unwrap_or("").trim();
+        if id.is_empty() {
+            continue;
+        }
+        conn.execute(
+            "INSERT OR IGNORE INTO catalog_mobile_workshop_ops (id, payload, applied) VALUES (?1, ?2, 0)",
+            params![id, op.to_string()],
+        )
+        .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+pub fn take_workshop_ops() -> Result<Vec<Value>, String> {
+    let conn = open_exclusive()?;
+    ensure_workshop_ops(&conn)?;
+    let mut stmt = conn
+        .prepare(
+            "SELECT payload, applied FROM catalog_mobile_workshop_ops WHERE applied<2 ORDER BY rowid LIMIT 20",
+        )
+        .map_err(|e| e.to_string())?;
+    let rows = stmt
+        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))
+        .map_err(|e| e.to_string())?;
+    let mut out = Vec::new();
+    for row in rows {
+        let (payload, applied) = row.map_err(|e| e.to_string())?;
+        if let Ok(mut value) = serde_json::from_str::<Value>(&payload) {
+            if let Some(obj) = value.as_object_mut() {
+                obj.insert("applied".into(), json!(applied));
+            }
+            out.push(value);
+        }
+    }
+    Ok(out)
+}
+
+pub fn mark_workshop_op(id: &str) -> Result<(), String> {
+    let conn = open_exclusive()?;
+    ensure_workshop_ops(&conn)?;
+    conn.execute(
+        "UPDATE catalog_mobile_workshop_ops SET applied=1 WHERE id=?1",
+        [id],
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+pub fn finish_workshop_op(id: &str, ok: bool, error: Option<String>) -> Result<(), String> {
+    let token = {
+        let conn = open_exclusive()?;
+        read_token(&conn).ok_or_else(|| "Primero generá el código del celular.".to_string())?
+    };
+    let _: Value = post_json(
+        "/v1/desktop/ack",
+        &json!({
+            "workshop_results": [{
+                "id": id,
+                "ok": ok,
+                "error": error.unwrap_or_default(),
+            }]
+        }),
+        Some(&token),
+    )?;
+    let conn = open_exclusive()?;
+    ensure_workshop_ops(&conn)?;
+    conn.execute(
+        "UPDATE catalog_mobile_workshop_ops SET applied=2 WHERE id=?1",
+        [id],
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+fn collect_workshop(conn: &Connection) -> Value {
+    let mut board = Vec::new();
+    if let Ok(mut stmt) = conn.prepare(
+        "SELECT o.id, o.order_number, o.title, o.status, o.updated_at, o.odometer_km,
+                COALESCE(c.name, '') AS customer_name,
+                COALESCE(v.plate, '') AS plate,
+                COALESCE(v.brand, '') AS brand,
+                COALESCE(v.model, '') AS model
+         FROM service_orders o
+         LEFT JOIN customers c ON c.id = o.customer_id
+         LEFT JOIN vehicles v ON v.id = o.vehicle_id
+         WHERE o.status NOT IN ('delivered', 'cancelled')
+         ORDER BY o.updated_at DESC
+         LIMIT 120",
+    ) {
+        if let Ok(rows) = stmt.query_map([], |r| {
+            let status = r.get::<_, String>(3).unwrap_or_default();
+            let status_label = match status.as_str() {
+                "pending" => "Pendiente",
+                "in_progress" => "En curso",
+                "ready" => "Lista",
+                "delivered" => "Entregada",
+                "cancelled" => "Cancelada",
+                other => other,
+            };
+            Ok(json!({
+                "id": r.get::<_, i64>(0)?,
+                "order_number": r.get::<_, String>(1).unwrap_or_default(),
+                "title": r.get::<_, String>(2).unwrap_or_default(),
+                "status": status,
+                "status_label": status_label,
+                "updated_at": r.get::<_, String>(4).unwrap_or_default(),
+                "odometer_km": r.get::<_, Option<i64>>(5)?,
+                "customer_name": r.get::<_, String>(6).unwrap_or_default(),
+                "plate": r.get::<_, String>(7).unwrap_or_default(),
+                "brand": r.get::<_, String>(8).unwrap_or_default(),
+                "model": r.get::<_, String>(9).unwrap_or_default(),
+                "pending": false,
+            }))
+        }) {
+            for row in rows.flatten() {
+                board.push(row);
+            }
+        }
+    }
+
+    let mut history = Vec::new();
+    if let Ok(mut stmt) = conn.prepare(
+        "SELECT v.id, v.plate, COALESCE(v.brand, ''), COALESCE(v.model, ''),
+                COALESCE(c.name, ''), v.odometer_km
+         FROM vehicles v
+         LEFT JOIN customers c ON c.id = v.customer_id
+         WHERE v.active = 1
+         ORDER BY v.updated_at DESC
+         LIMIT 200",
+    ) {
+        if let Ok(rows) = stmt.query_map([], |r| {
+            Ok((
+                r.get::<_, i64>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, String>(2)?,
+                r.get::<_, String>(3)?,
+                r.get::<_, String>(4)?,
+                r.get::<_, Option<i64>>(5)?,
+            ))
+        }) {
+            for row in rows.flatten() {
+                let (vehicle_id, plate, brand, model, customer_name, odometer_km) = row;
+                let mut orders = Vec::new();
+                if let Ok(mut ostmt) = conn.prepare(
+                    "SELECT id, order_number, title, status, total, created_at
+                     FROM service_orders WHERE vehicle_id=?1
+                     ORDER BY id DESC LIMIT 20",
+                ) {
+                    if let Ok(orows) = ostmt.query_map(params![vehicle_id], |r| {
+                        Ok(json!({
+                            "id": r.get::<_, i64>(0)?,
+                            "order_number": r.get::<_, String>(1).unwrap_or_default(),
+                            "title": r.get::<_, String>(2).unwrap_or_default(),
+                            "status": r.get::<_, String>(3).unwrap_or_default(),
+                            "total": r.get::<_, f64>(4).unwrap_or(0.0),
+                            "created_at": r.get::<_, String>(5).unwrap_or_default(),
+                        }))
+                    }) {
+                        for o in orows.flatten() {
+                            orders.push(o);
+                        }
+                    }
+                }
+                let mut inspections = Vec::new();
+                if let Ok(mut istmt) = conn.prepare(
+                    "SELECT id, inspection_number, odometer_km, customer_reported, created_at,
+                            checklist_json, service_order_id
+                     FROM vehicle_inspections WHERE vehicle_id=?1
+                     ORDER BY id DESC LIMIT 20",
+                ) {
+                    if let Ok(irows) = istmt.query_map(params![vehicle_id], |r| {
+                        Ok(json!({
+                            "id": r.get::<_, i64>(0)?,
+                            "inspection_number": r.get::<_, String>(1).unwrap_or_default(),
+                            "odometer_km": r.get::<_, Option<i64>>(2)?,
+                            "customer_reported": r.get::<_, Option<String>>(3)?,
+                            "created_at": r.get::<_, String>(4).unwrap_or_default(),
+                            "checklist_json": r.get::<_, Option<String>>(5)?,
+                            "service_order_id": r.get::<_, Option<i64>>(6)?,
+                        }))
+                    }) {
+                        for i in irows.flatten() {
+                            inspections.push(i);
+                        }
+                    }
+                }
+                if orders.is_empty() && inspections.is_empty() {
+                    continue;
+                }
+                history.push(json!({
+                    "vehicle_id": vehicle_id,
+                    "plate": plate,
+                    "brand": brand,
+                    "model": model,
+                    "customer_name": customer_name,
+                    "odometer_km": odometer_km,
+                    "orders": orders,
+                    "inspections": inspections,
+                }));
+            }
+        }
+    }
+
+    json!({ "board": board, "history": history })
+}
+
 fn mark_acked(conn: &Connection, op_ids: &[String]) -> Result<(), String> {
     for op_id in op_ids {
         conn.execute(
@@ -1403,6 +1627,7 @@ pub fn run_catalog_mobile_sync_once() -> Result<CatalogMobileStatus, String> {
         let changes = collect_changes(&conn)?;
         let mut body = push_body(&changes);
         body["agenda"] = collect_agenda(&conn);
+        body["workshop"] = collect_workshop(&conn);
         body["owner_key"] = json!(owner_key(&conn));
         body["product_limit"] = if free_plan {
             let (max, room) = crate::import_products::free_plan_product_room(&conn)?;
@@ -1420,6 +1645,7 @@ pub fn run_catalog_mobile_sync_once() -> Result<CatalogMobileStatus, String> {
         let conn = open_exclusive()?;
         remember_push(&conn, &changes, &response.accepted)?;
         remember_phone_sales(&conn, &response.phone_sales)?;
+        remember_workshop_ops(&conn, &response.phone_workshop_ops)?;
         remember_bookings(&conn, &response.web_bookings, &response.booking_status_ops)?;
         if let Some(code) = response.public_code.as_deref().filter(|s| !s.is_empty()) {
             write_setting(&conn, SETTING_BOOKING_CODE, code)?;
@@ -1820,6 +2046,31 @@ pub async fn catalog_mobile_finish_phone_sale(
     error: Option<String>,
 ) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || finish_phone_sale(&id, ok, error))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn catalog_mobile_take_workshop_ops() -> Result<Vec<Value>, String> {
+    tauri::async_runtime::spawn_blocking(take_workshop_ops)
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn catalog_mobile_mark_workshop_op(id: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || mark_workshop_op(&id))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn catalog_mobile_finish_workshop_op(
+    id: String,
+    ok: bool,
+    error: Option<String>,
+) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || finish_workshop_op(&id, ok, error))
         .await
         .map_err(|e| e.to_string())?
 }

@@ -216,6 +216,8 @@ export interface VehicleInspection {
   notes: string | null;
   received_by: string | null;
   service_order_id: number | null;
+  /** JSON de checklist estructurado (tablet / app celular). */
+  checklist_json: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -232,6 +234,7 @@ export interface VehicleInspectionInput {
   notes?: string | null;
   received_by?: string | null;
   service_order_id?: number | null;
+  checklist_json?: string | null;
 }
 
 export interface CustomerPayment {

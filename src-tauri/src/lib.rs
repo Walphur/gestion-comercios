@@ -637,6 +637,12 @@ pub fn run() {
             sql: include_str!("../migrations/0087_service_order_date.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 88,
+            description: "vehicle_inspection_checklist",
+            sql: include_str!("../migrations/0088_vehicle_inspection_checklist.sql"),
+            kind: MigrationKind::Up,
+        },
     ];
 
     tauri::Builder::default()
@@ -792,6 +798,9 @@ pub fn run() {
             catalog_mobile::catalog_mobile_take_phone_sales,
             catalog_mobile::catalog_mobile_mark_phone_sale,
             catalog_mobile::catalog_mobile_finish_phone_sale,
+            catalog_mobile::catalog_mobile_take_workshop_ops,
+            catalog_mobile::catalog_mobile_mark_workshop_op,
+            catalog_mobile::catalog_mobile_finish_workshop_op,
             catalog_mobile::catalog_mobile_take_bookings,
             catalog_mobile::catalog_mobile_take_booking_status_ops,
             catalog_mobile::catalog_mobile_mark_booking,

@@ -45,6 +45,21 @@ export async function getInspection(id: number): Promise<VehicleInspection | nul
   return rows[0] ?? null;
 }
 
+/** Peritaje vinculado a una orden de servicio (ingreso desde tablet / PC). */
+export async function getInspectionByServiceOrderId(
+  serviceOrderId: number,
+): Promise<VehicleInspection | null> {
+  const db = await getDb();
+  const rows = await db.select<VehicleInspection[]>(
+    `SELECT ${SELECT} ${FROM}
+     WHERE i.service_order_id = $1
+     ORDER BY i.id DESC
+     LIMIT 1`,
+    [serviceOrderId],
+  );
+  return rows[0] ?? null;
+}
+
 export async function createInspection(input: VehicleInspectionInput): Promise<number> {
   const db = await getDb();
   const number = await nextInspectionNumber();
@@ -52,8 +67,8 @@ export async function createInspection(input: VehicleInspectionInput): Promise<n
     `INSERT INTO vehicle_inspections
        (inspection_number, vehicle_id, customer_id, odometer_km, fuel_level,
         exterior_condition, interior_condition, belongings, customer_reported,
-        notes, received_by, service_order_id)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+        notes, received_by, service_order_id, checklist_json)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
     [
       number,
       input.vehicle_id,
@@ -67,6 +82,7 @@ export async function createInspection(input: VehicleInspectionInput): Promise<n
       input.notes?.trim() || null,
       input.received_by?.trim() || null,
       input.service_order_id ?? null,
+      input.checklist_json?.trim() || null,
     ],
   );
   const id = res.lastInsertId as number;
@@ -95,8 +111,9 @@ export async function updateInspection(
     `UPDATE vehicle_inspections SET
        odometer_km=$1, fuel_level=$2, exterior_condition=$3, interior_condition=$4,
        belongings=$5, customer_reported=$6, notes=$7, received_by=$8,
+       checklist_json=$9,
        updated_at=datetime('now','localtime')
-     WHERE id=$9`,
+     WHERE id=$10`,
     [
       input.odometer_km ?? null,
       input.fuel_level?.trim() || null,
@@ -106,6 +123,9 @@ export async function updateInspection(
       input.customer_reported?.trim() || null,
       input.notes?.trim() || null,
       input.received_by?.trim() || null,
+      input.checklist_json !== undefined
+        ? input.checklist_json?.trim() || null
+        : existing.checklist_json,
       id,
     ],
   );

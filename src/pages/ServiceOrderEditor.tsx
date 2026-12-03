@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Plus, Save, Trash2, ShoppingCart, Wrench, Printer, FileText, List, ClipboardList, Search } from "lucide-react";
+import { ArrowLeft, Plus, Save, Trash2, ShoppingCart, Wrench, Printer, FileText, List, ClipboardList, Search, ClipboardCheck } from "lucide-react";
 import {
   PageHeader,
   Card,
@@ -34,7 +34,7 @@ import {
   type ServiceOrderItemInput,
 } from "../db/serviceOrders";
 import { logAuditAction } from "../lib/tauri";
-import type { Product, ServiceOrder, ServiceOrderStatus } from "../types";
+import type { Product, ServiceOrder, ServiceOrderStatus, VehicleInspection } from "../types";
 import { formatMoney, formatQty, todayYmd } from "../lib/format";
 import { confirmDelete } from "../lib/confirm";
 import {
@@ -58,6 +58,12 @@ import {
   getOrderPrefillFromQuote,
 } from "../db/workshopFlow";
 import { printServiceOrderDocument } from "../lib/prints/serviceOrderDocument";
+import { getInspectionByServiceOrderId } from "../db/vehicleInspections";
+import {
+  checklistHasContent,
+  parseWorkshopChecklist,
+} from "../lib/workshopChecklist";
+import WorkshopChecklistPanel from "../components/WorkshopChecklistPanel";
 
 export default function ServiceOrderEditor() {
   const { id } = useParams();
@@ -96,6 +102,7 @@ export default function ServiceOrderEditor() {
     quote: { id: number; quote_number: string } | null;
     appointment: { id: number; title: string } | null;
   }>({ quote: null, appointment: null });
+  const [linkedInspection, setLinkedInspection] = useState<VehicleInspection | null>(null);
   const usesOwnServices = rubro === "estetica" || rubro === "clinica" || rubro === "taller";
   const [serviceNames, setServiceNames] = useState<string[] | null>(null);
   const { methods: chargeMethods, surcharges: chargeSurcharges } = useChargePaymentOptions(
@@ -123,6 +130,7 @@ export default function ServiceOrderEditor() {
 
   const load = useCallback(async () => {
     if (isNew) {
+      setLinkedInspection(null);
       const desdePresupuesto = searchParams.get("desde_presupuesto");
       const desdeTurno = searchParams.get("desde_turno");
       if (desdePresupuesto && !Number.isNaN(Number(desdePresupuesto))) {
@@ -169,6 +177,7 @@ export default function ServiceOrderEditor() {
       setQuoteId(o.quote_id);
       setAppointmentId(o.appointment_id);
       setLinkedDocs(await getLinkedDocumentsForOrder(orderId));
+      setLinkedInspection(await getInspectionByServiceOrderId(orderId));
       const lines = await getServiceOrderItems(orderId);
       setItems(
         lines.map((it) => ({
@@ -479,6 +488,31 @@ export default function ServiceOrderEditor() {
             className="mt-2"
           />
         </Card>
+
+        {!isNew &&
+          usesVehicles &&
+          (() => {
+            const checklist = parseWorkshopChecklist(linkedInspection?.checklist_json);
+            if (!checklist || !checklistHasContent(checklist)) return null;
+            return (
+              <Card>
+                <CardSectionTitle
+                  icon={ClipboardCheck}
+                  title="Peritaje de ingreso"
+                  description={
+                    linkedInspection
+                      ? `${linkedInspection.inspection_number}${
+                          linkedInspection.received_by
+                            ? ` · ${linkedInspection.received_by}`
+                            : ""
+                        }`
+                      : "Checklist vinculado a esta orden"
+                  }
+                />
+                <WorkshopChecklistPanel value={checklist} readOnly />
+              </Card>
+            );
+          })()}
 
         {!isNew && workshopFlow && (linkedDocs.quote || linkedDocs.appointment) && (
           <Card>

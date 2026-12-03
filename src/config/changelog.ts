@@ -39,6 +39,22 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.59",
+    date: "2026-12-03",
+    items: [
+      {
+        kind: "mejora",
+        text: "En la app del celular del taller podés cargar un ingreso con peritaje desde la tablet: historial por patente, tablero y ficha con barras y niveles.",
+        to: "/ordenes",
+      },
+      {
+        kind: "mejora",
+        text: "En la orden de servicio ves el checklist de peritaje vinculado a ese ingreso, con el mismo detalle que en Peritaje.",
+        to: "/ordenes",
+      },
+    ],
+  },
+  {
     version: "1.3.58",
     date: "2026-12-02",
     items: [

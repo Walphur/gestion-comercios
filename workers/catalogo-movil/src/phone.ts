@@ -320,9 +320,55 @@ export const PHONE_PAGE = `<!DOCTYPE html>
   .toast.bad { background: #7f1d1d; }
   @keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   @keyframes slide { from { transform: translateX(-10px); } to { transform: none; } }
-  #homeView:not(.hidden), #sellView:not(.hidden), #productsView:not(.hidden), #reportsView:not(.hidden), #cartView:not(.hidden), #turnosView:not(.hidden) {
+  #homeView:not(.hidden), #sellView:not(.hidden), #productsView:not(.hidden), #reportsView:not(.hidden), #cartView:not(.hidden), #turnosView:not(.hidden),
+  #tallerHistView:not(.hidden), #tallerBoardView:not(.hidden), #tallerIngresoView:not(.hidden) {
     animation: rise .16s ease;
   }
+  .taller-actions { display: grid; gap: 10px; margin-bottom: 14px; }
+  .taller-actions .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .taller-actions button { min-height: 48px; }
+  .taller-card { background: #1f2937; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+  .taller-card .plate { font-weight: 700; font-size: 1.05rem; color: #fff; }
+  .taller-card .meta { color: #94a3b8; margin-top: 4px; }
+  .taller-chipgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .taller-chip {
+    display: flex; align-items: center; gap: 8px;
+    background: #111827; border: 1px solid #334155; border-radius: 12px;
+    padding: 10px 12px; color: #e2e8f0; font-size: 0.86rem;
+  }
+  .taller-chip.on { border-color: #ef4444; background: #450a0a; color: #fecaca; }
+  .taller-chip input { width: 18px; height: 18px; accent-color: #3b82f6; }
+  .taller-section { margin: 16px 0 8px; font-weight: 700; color: #93c5fd; }
+  .taller-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #334155; }
+  .taller-toggle:first-of-type { border-top: 0; }
+  .pct-block { background: #111827; border: 1px solid #334155; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .pct-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #e2e8f0; font-size: 0.9rem; font-weight: 600; }
+  .pct-fill { height: 12px; border-radius: 999px; background: #0f172a; overflow: hidden; margin: 10px 0 8px; }
+  .pct-fill > i { display: block; height: 100%; border-radius: 999px; background: #22c55e; }
+  .pct-fill.warn > i { background: #f59e0b; }
+  .pct-fill.bad > i { background: #ef4444; }
+  .pct-block input[type=range] { width: 100%; accent-color: #3b82f6; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip-row button {
+    width: auto; padding: 8px 12px; border-radius: 999px; font-size: 0.78rem;
+    background: #0f172a; color: #cbd5e1; border: 1px solid #334155;
+  }
+  .chip-row button.on { background: #1e3a8a; color: #dbeafe; border-color: #60a5fa; }
+  .oil-block { background: #111827; border: 1px solid #334155; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .oil-block .lab { color: #e2e8f0; font-weight: 600; font-size: 0.9rem; }
+  .oil-block .val { color: #94a3b8; font-size: 0.78rem; margin-top: 4px; }
+  .oil-track { height: 14px; border-radius: 999px; background: #0f172a; overflow: hidden; margin: 10px 0; }
+  .oil-track > i { display: block; height: 100%; border-radius: 999px; }
+  .oil-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .oil-grid button {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 8px 4px; border-radius: 12px; font-size: 0.68rem; color: #cbd5e1;
+    background: #0f172a; border: 1px solid #334155;
+  }
+  .oil-grid button.on { border-color: #fff; box-shadow: 0 0 0 2px rgba(59,130,246,.45); }
+  .oil-swatch { width: 100%; max-width: 28px; height: 18px; border-radius: 6px; border: 1px solid rgba(0,0,0,.35); }
+  .badge-soft { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 0.75rem; background: #1e3a8a; color: #bfdbfe; }
+  .badge-warn { background: #78350f; color: #fde68a; }
   .cart-top { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
   .cart-top h2 { flex: 1; margin: 0; text-align: center; font-size: 1.15rem; }
   .cart-top button { width: 40px; height: 40px; padding: 0; background: transparent; color: #fff; display: grid; place-items: center; }
@@ -369,6 +415,12 @@ export const PHONE_PAGE = `<!DOCTYPE html>
   <button type="button" data-go="products"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5 12 12 4 7.5z"/><path d="M4 7.5V16.5L12 21l8-4.5V7.5"/><path d="M12 12v9"/></svg>Inventario</button>
   <button type="button" data-go="reports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15v-4"/><path d="M12 15V8"/><path d="M16 15v-6"/></svg>Reportes</button>
   <button type="button" id="drawerTurnos" class="hidden" data-go="turnos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Turnos</button>
+  <div id="drawerTallerSec" class="hidden">
+    <div class="sec">TALLER</div>
+    <button type="button" data-go="taller-hist"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Historial</button>
+    <button type="button" data-go="taller-board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6v14H4zM14 5h6v8h-6zM14 15h6v4h-6z"/></svg>Tablero</button>
+    <button type="button" data-go="taller-ingreso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nuevo ingreso</button>
+  </div>
   <button type="button" id="drawerLeave" class="quiet">Salir de este celular</button>
 </nav>
 <main>
@@ -391,7 +443,31 @@ export const PHONE_PAGE = `<!DOCTYPE html>
       <div id="turnosEntry" class="hidden" style="margin-bottom:12px">
         <button type="button" class="primary" data-go="turnos">Turnos de hoy</button>
       </div>
+      <div id="tallerEntry" class="taller-actions hidden">
+        <button type="button" class="primary" data-go="taller-ingreso">+ Nuevo ingreso / peritaje</button>
+        <div class="row">
+          <button type="button" class="ghost" data-go="taller-board">Tablero</button>
+          <button type="button" class="ghost" data-go="taller-hist">Historial</button>
+        </div>
+      </div>
       <div id="homeBody"></div>
+    </div>
+    <div id="tallerHistView" class="hidden">
+      <div class="search">
+        <span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+        <input id="tallerPlateQ" placeholder="Ingresá patente" autocapitalize="characters" />
+      </div>
+      <button type="button" class="primary" id="tallerHistBtn" style="margin-top:10px">Buscar</button>
+      <div id="tallerHistBody" style="margin-top:14px"></div>
+    </div>
+    <div id="tallerBoardView" class="hidden">
+      <p class="note">Autos en el taller. Los ingresos nuevos aparecen acá cuando la compu está abierta.</p>
+      <div id="tallerBoardBody"></div>
+    </div>
+    <div id="tallerIngresoView" class="hidden">
+      <div id="tallerIngresoBody"></div>
+      <button type="button" class="primary" id="tallerSaveBtn" style="margin-top:16px">Guardar ficha</button>
+      <p id="tallerSaveErr" class="err"></p>
     </div>
     <div id="turnosView" class="hidden">
       <div class="daynav">
@@ -674,8 +750,11 @@ async function load() {
   catalog = data.products || [];
   shopRubro = data.rubro || "";
   var showTurnos = shopRubro === "estetica" || shopRubro === "clinica" || shopRubro === "taller";
+  var showTaller = shopRubro === "taller";
   $("drawerTurnos").classList.toggle("hidden", !showTurnos);
   $("turnosEntry").classList.toggle("hidden", !showTurnos);
+  if ($("drawerTallerSec")) $("drawerTallerSec").classList.toggle("hidden", !showTaller);
+  if ($("tallerEntry")) $("tallerEntry").classList.toggle("hidden", !showTaller);
   $("shop").textContent = data.business_name || "Productos del comercio";
   var box = $("conflicts");
   var items = data.conflicts || [];
@@ -1374,18 +1453,34 @@ function showScreen(which) {
   var sell = which === "sell";
   var cartOn = which === "cart";
   var turnos = which === "turnos";
+  var tallerHist = which === "taller-hist";
+  var tallerBoard = which === "taller-board";
+  var tallerIngreso = which === "taller-ingreso";
   $("homeView").classList.toggle("hidden", !home);
   $("productsView").classList.toggle("hidden", !products);
   $("reportsView").classList.toggle("hidden", !reports);
   $("sellView").classList.toggle("hidden", !sell);
   $("cartView").classList.toggle("hidden", !cartOn);
   $("turnosView").classList.toggle("hidden", !turnos);
+  if ($("tallerHistView")) $("tallerHistView").classList.toggle("hidden", !tallerHist);
+  if ($("tallerBoardView")) $("tallerBoardView").classList.toggle("hidden", !tallerBoard);
+  if ($("tallerIngresoView")) $("tallerIngresoView").classList.toggle("hidden", !tallerIngreso);
   var menu = $("menuBtn");
   if (menu) menu.classList.toggle("hidden", home);
   var leave = $("leave");
   if (leave) leave.classList.toggle("hidden", !home);
   var title = $("screenTitle");
-  if (title) title.textContent = home ? "Inicio" : reports ? "Reportes" : cartOn ? "Carrito" : sell ? "Vender" : turnos ? "Turnos" : "Inventario";
+  if (title) {
+    title.textContent = home ? "Inicio"
+      : reports ? "Reportes"
+      : cartOn ? "Carrito"
+      : sell ? "Vender"
+      : turnos ? "Turnos"
+      : tallerHist ? "Historial"
+      : tallerBoard ? "Tablero"
+      : tallerIngreso ? "Nuevo ingreso"
+      : "Inventario";
+  }
   var mark = which === "new" ? "products" : which === "cart" ? "sell" : which;
   var buttons = document.querySelectorAll("#drawer button, #tabbar button");
   for (var i = 0; i < buttons.length; i++) {
@@ -1406,6 +1501,13 @@ function showScreen(which) {
   if (sell) renderSell();
   if (cartOn) renderCart();
   if (turnos) loadTurnos().catch(function (e) { $("turnosBody").innerHTML = '<p class="err">' + esc(e.message || "No se pudo cargar") + "</p>"; });
+  if (tallerHist && $("tallerHistBody") && !$("tallerHistBody").innerHTML) {
+    $("tallerHistBody").innerHTML = '<div class="card note">Buscá por patente para ver reparaciones y peritajes.</div>';
+  }
+  if (tallerBoard) loadTallerBoard().catch(function (e) {
+    $("tallerBoardBody").innerHTML = '<p class="err">' + esc(e.message || "No se pudo cargar") + "</p>";
+  });
+  if (tallerIngreso) renderTallerIngresoForm();
   if (products || home || sell) load().catch(function () {});
 }
 $("turnosPrev").onclick = function () { turnosDate = shiftYmd(turnosDate || ymd(new Date()), -1); loadTurnos().catch(function () {}); };
@@ -1469,8 +1571,359 @@ setInterval(function () {
   if (!token || document.hidden) return;
   if (screen === "products" || screen === "sell") load().catch(function () {});
   else if (screen === "turnos") loadTurnos().catch(function () {});
+  else if (screen === "taller-board") loadTallerBoard().catch(function () {});
   else loadReports().catch(function () {});
 }, 8000);
+
+var TALLER_STATUS = {
+  pending: "Pendiente",
+  in_progress: "En curso",
+  ready: "Lista",
+  pending_sync: "Esperando PC",
+  delivered: "Entregada",
+  cancelled: "Cancelada"
+};
+var TALLER_COMPONENTS = [
+  ["cazoletas", "Cazoletas"],
+  ["precaps", "Precaps"],
+  ["fuelle_homocinetica", "Fuelle homocinética"],
+  ["bieletas", "Bieletas"],
+  ["rotulas", "Rótulas"],
+  ["homocinetica_rueda", "Homocinética L/rueda"],
+  ["fuelle_transmision", "Fuelle transmisión"],
+  ["bujes_parrilla", "Bujes de parrilla"],
+  ["extremos", "Extremos"],
+  ["homocinetica_caja", "Homocinética L/caja"],
+  ["maza_rueda", "Maza de rueda"],
+  ["buje_barra_estabilizadora", "Buje barra estabilizadora"]
+];
+var TALLER_PCT_STEPS = [100, 75, 50, 25, 0];
+var TALLER_COND = ["OK", "Revisar", "Mal", "Cambiar"];
+var TALLER_ABS = ["OK", "Testigo", "Fallo", "Sin ABS"];
+var TALLER_OIL = [
+  { id: "nuevo", label: "Nuevo", color: "#f5c518" },
+  { id: "claro", label: "Claro", color: "#c9a227" },
+  { id: "medio", label: "Medio", color: "#6b5428" },
+  { id: "oscuro", label: "Oscuro", color: "#3a342c" },
+  { id: "negro", label: "Negro", color: "#111111" }
+];
+function tallerPctTone(n) {
+  if (n >= 75) return "";
+  if (n >= 40) return " warn";
+  return " bad";
+}
+function tallerPctField(id, label) {
+  return '<div class="pct-block" data-pct="' + id + '">'
+    + '<div class="pct-head"><span>' + esc(label) + '</span><span class="pct-val" id="' + id + 'Val">100%</span></div>'
+    + '<div class="pct-fill" id="' + id + 'Fill"><i style="width:100%"></i></div>'
+    + '<input type="range" id="' + id + '" min="0" max="100" step="5" value="100" />'
+    + '<div class="chip-row" data-pct-chips="' + id + '">'
+    + TALLER_PCT_STEPS.map(function (s) {
+      return '<button type="button" data-pct-set="' + id + '" data-v="' + s + '"' + (s === 100 ? ' class="on"' : "") + ">" + s + "%</button>";
+    }).join("")
+    + "</div>"
+    + '<label class="taller-chip" style="margin-top:8px"><input type="checkbox" id="' + id + 'Bad" /> En mal estado</label>'
+    + "</div>";
+}
+function tallerChipField(id, label, options) {
+  return '<div style="margin-bottom:12px" data-chip-field="' + id + '">'
+    + "<label>" + esc(label) + "</label>"
+    + '<input type="hidden" id="' + id + '" value="" />'
+    + '<div class="chip-row">'
+    + options.map(function (opt) {
+      return '<button type="button" data-chip-set="' + id + '" data-v="' + esc(opt) + '">' + esc(opt) + "</button>";
+    }).join("")
+    + "</div></div>";
+}
+function tallerOilField(id, label) {
+  return '<div class="oil-block" data-oil="' + id + '">'
+    + '<div class="lab">' + esc(label) + '</div>'
+    + '<div class="val" id="' + id + 'Val">Sin indicar</div>'
+    + '<div class="oil-track" id="' + id + 'Track"><i style="width:0"></i></div>'
+    + '<input type="hidden" id="' + id + '" value="" />'
+    + '<div class="oil-grid">'
+    + TALLER_OIL.map(function (o, idx) {
+      return '<button type="button" data-oil-set="' + id + '" data-v="' + o.id + '" data-i="' + idx + '">'
+        + '<span class="oil-swatch" style="background:' + o.color + '"></span>' + esc(o.label) + "</button>";
+    }).join("")
+    + "</div></div>";
+}
+function bindTallerIngresoControls(root) {
+  if (!root) return;
+  root.querySelectorAll("input[type=range][id]").forEach(function (range) {
+    function sync() {
+      var n = Number(range.value || 0);
+      var fill = $(range.id + "Fill");
+      var val = $(range.id + "Val");
+      if (fill) {
+        fill.className = "pct-fill" + tallerPctTone(n);
+        fill.innerHTML = '<i style="width:' + n + '%"></i>';
+      }
+      if (val) val.textContent = n + "%";
+      root.querySelectorAll('[data-pct-set="' + range.id + '"]').forEach(function (btn) {
+        btn.classList.toggle("on", Number(btn.getAttribute("data-v")) === n);
+      });
+    }
+    range.addEventListener("input", sync);
+    sync();
+  });
+  root.addEventListener("click", function (ev) {
+    var t = ev.target;
+    if (!t || !t.getAttribute) return;
+    var pctSet = t.getAttribute("data-pct-set");
+    if (pctSet) {
+      var range = $(pctSet);
+      if (range) {
+        range.value = String(t.getAttribute("data-v") || "0");
+        range.dispatchEvent(new Event("input"));
+      }
+      return;
+    }
+    var chipSet = t.getAttribute("data-chip-set");
+    if (chipSet) {
+      var hidden = $(chipSet);
+      var next = t.getAttribute("data-v") || "";
+      if (hidden) {
+        hidden.value = hidden.value === next ? "" : next;
+        root.querySelectorAll('[data-chip-set="' + chipSet + '"]').forEach(function (btn) {
+          btn.classList.toggle("on", btn.getAttribute("data-v") === hidden.value);
+        });
+      }
+      return;
+    }
+    var oilSet = t.getAttribute("data-oil-set");
+    if (oilSet) {
+      var oilHidden = $(oilSet);
+      var oilNext = t.getAttribute("data-v") || "";
+      var oilIdx = Number(t.getAttribute("data-i") || -1);
+      if (oilHidden) {
+        var clearing = oilHidden.value === oilNext;
+        oilHidden.value = clearing ? "" : oilNext;
+        var oilVal = $(oilSet + "Val");
+        var oilTrack = $(oilSet + "Track");
+        var chosen = TALLER_OIL.find(function (o) { return o.id === oilHidden.value; });
+        if (oilVal) oilVal.textContent = chosen ? chosen.label : "Sin indicar";
+        if (oilTrack) {
+          var pct = clearing || oilIdx < 0 ? 0 : ((oilIdx + 1) / TALLER_OIL.length) * 100;
+          oilTrack.innerHTML = '<i style="width:' + pct + "%;background:" + (chosen ? chosen.color : "transparent") + '"></i>';
+        }
+        root.querySelectorAll('[data-oil-set="' + oilSet + '"]').forEach(function (btn) {
+          btn.classList.toggle("on", btn.getAttribute("data-v") === oilHidden.value);
+        });
+      }
+      return;
+    }
+    var comp = t.closest && t.closest("[data-comp-btn]");
+    if (comp) {
+      comp.classList.toggle("on");
+      var check = comp.querySelector("input");
+      if (check) check.checked = comp.classList.contains("on");
+    }
+  });
+}
+function renderTallerIngresoForm() {
+  var box = $("tallerIngresoBody");
+  if (!box) return;
+  var chips = TALLER_COMPONENTS.map(function (c) {
+    return '<button type="button" class="taller-chip" data-comp-btn data-comp="' + c[0] + '"><input type="checkbox" data-comp="' + c[0] + '" tabindex="-1" /> ' + esc(c[1]) + "</button>";
+  }).join("");
+  box.innerHTML =
+    '<div class="taller-section">1. Datos del cliente</div>'
+    + "<label>Nombre</label><input id=\"tiFirst\" placeholder=\"Nombre\" />"
+    + "<label>Apellido</label><input id=\"tiLast\" placeholder=\"Apellido\" />"
+    + "<label>Celular</label><input id=\"tiPhone\" placeholder=\"11…\" inputmode=\"tel\" />"
+    + '<div class="taller-section">2. Datos del vehículo</div>'
+    + "<label>Patente</label><input id=\"tiPlate\" placeholder=\"ABC123\" autocapitalize=\"characters\" />"
+    + "<label>Marca</label><input id=\"tiBrand\" placeholder=\"Ej. Ford\" />"
+    + "<label>Modelo</label><input id=\"tiModel\" placeholder=\"Ej. Focus\" />"
+    + "<label>Kilometraje</label><input id=\"tiKm\" type=\"number\" min=\"0\" inputmode=\"numeric\" placeholder=\"0\" />"
+    + '<div class="taller-section">A. Tren de rodaje y frenos</div>'
+    + tallerPctField("tiAmortDel", "Amortiguadores delanteros")
+    + tallerPctField("tiAmortTras", "Amortiguadores traseros")
+    + tallerPctField("tiDiscos", "Discos de freno")
+    + tallerPctField("tiPastillas", "Pastillas de freno")
+    + tallerChipField("tiResortes", "Resortes", TALLER_COND)
+    + tallerChipField("tiRuleDel", "Rulemán delantero", TALLER_COND)
+    + tallerChipField("tiRuleTras", "Rulemán trasero", TALLER_COND)
+    + tallerChipField("tiFuelleDir", "Fuelle de dirección", TALLER_COND)
+    + '<div class="taller-section">Marcar componentes en mal estado</div>'
+    + '<div class="taller-chipgrid">' + chips + "</div>"
+    + '<div class="taller-section">B. Fluidos (color del aceite)</div>'
+    + tallerOilField("tiAceiteMot", "Aceite de motor")
+    + tallerOilField("tiAceiteTra", "Aceite de transmisión")
+    + tallerOilField("tiAceiteDir", "Aceite dirección hidráulica")
+    + '<div class="taller-section">C. Tablero, sensores y luces</div>'
+    + tallerChipField("tiAbs", "ABS", TALLER_ABS)
+    + '<div class="card" style="margin-top:8px">'
+    + '<div class="taller-toggle"><span>Presión de aceite</span><input type="checkbox" id="tiPresion" /></div>'
+    + '<div class="taller-toggle"><span>Luces exteriores</span><input type="checkbox" id="tiLuces" /></div>'
+    + '<div class="taller-toggle"><span>Check engine</span><input type="checkbox" id="tiCheck" /></div>'
+    + "</div>"
+    + '<div class="taller-section">D. Neumáticos y llantas</div>'
+    + tallerChipField("tiLlantas", "Llantas", TALLER_COND)
+    + tallerChipField("tiNeumaticos", "Neumáticos", TALLER_COND)
+    + '<div class="taller-section">4. Motivo del ingreso</div>'
+    + '<label>Descripción</label><textarea id="tiMotivo" rows="3" placeholder="Ruidos, trabajo pedido…"></textarea>';
+  if ($("tallerSaveErr")) $("tallerSaveErr").textContent = "";
+  bindTallerIngresoControls(box);
+}
+function collectTallerChecklist() {
+  function n(id) { return Number(($(id) && $(id).value) || 0); }
+  function t(id) { return (($(id) && $(id).value) || "").trim(); }
+  function bad(id) { return !!( $(id) && $(id).checked); }
+  var components = {};
+  var nodes = document.querySelectorAll("input[data-comp]");
+  for (var i = 0; i < nodes.length; i++) {
+    if (nodes[i].checked) components[nodes[i].getAttribute("data-comp")] = true;
+  }
+  return {
+    pct: {
+      amortiguadores_del: n("tiAmortDel"),
+      amortiguadores_tras: n("tiAmortTras"),
+      discos_freno: n("tiDiscos"),
+      pastillas_freno: n("tiPastillas")
+    },
+    bad: {
+      amortiguadores_del: bad("tiAmortDelBad"),
+      amortiguadores_tras: bad("tiAmortTrasBad"),
+      discos_freno: bad("tiDiscosBad"),
+      pastillas_freno: bad("tiPastillasBad")
+    },
+    text: {
+      resortes: t("tiResortes"),
+      ruleman_del: t("tiRuleDel"),
+      ruleman_tras: t("tiRuleTras"),
+      fuelle_direccion: t("tiFuelleDir"),
+      aceite_motor: t("tiAceiteMot"),
+      aceite_transmision: t("tiAceiteTra"),
+      aceite_direccion: t("tiAceiteDir"),
+      abs: t("tiAbs"),
+      llantas: t("tiLlantas"),
+      neumaticos: t("tiNeumaticos")
+    },
+    components: components,
+    toggles: {
+      presion_aceite: bad("tiPresion"),
+      luces_ext: bad("tiLuces"),
+      check_engine: bad("tiCheck")
+    },
+    motivo: t("tiMotivo")
+  };
+}
+async function loadTallerBoard() {
+  var box = $("tallerBoardBody");
+  if (!box) return;
+  box.innerHTML = '<div class="card note">Cargando tablero…</div>';
+  var data = await api("/v1/phone/taller/tablero");
+  var board = data.board || [];
+  if (!board.length) {
+    box.innerHTML = '<div class="card note">No hay autos ingresados en el taller actualmente. Los nuevos ingresos aparecerán acá.</div>';
+    return;
+  }
+  box.innerHTML = board.map(function (row) {
+    var st = row.status_label || TALLER_STATUS[row.status] || row.status || "";
+    var badge = row.pending ? "badge-soft badge-warn" : "badge-soft";
+    return '<div class="taller-card">'
+      + '<div class="plate">' + esc(row.plate || "Sin patente") + ' <span class="' + badge + '">' + esc(st) + "</span></div>"
+      + '<div class="meta">' + esc([row.brand, row.model].filter(Boolean).join(" ") || "—") + "</div>"
+      + '<div class="meta">' + esc(row.customer_name || "") + (row.order_number && row.order_number !== "—" ? " · " + esc(row.order_number) : "") + "</div>"
+      + '<div class="meta">' + esc(row.title || "") + "</div>"
+      + "</div>";
+  }).join("");
+}
+async function searchTallerHistorial() {
+  var plate = (($("tallerPlateQ") && $("tallerPlateQ").value) || "").trim();
+  var box = $("tallerHistBody");
+  if (!box) return;
+  if (plate.replace(/[^A-Za-z0-9]/g, "").length < 5) {
+    box.innerHTML = '<p class="err">Ingresá una patente válida.</p>';
+    return;
+  }
+  box.innerHTML = '<div class="card note">Buscando…</div>';
+  try {
+    var data = await api("/v1/phone/taller/historial?patente=" + encodeURIComponent(plate));
+    if (!data.found || !data.vehicle) {
+      box.innerHTML = '<div class="card note">' + esc(data.message || "Sin historial para esa patente.") + "</div>";
+      return;
+    }
+    var v = data.vehicle;
+    var orders = (v.orders || []).map(function (o) {
+      return '<div class="taller-card"><div class="plate">' + esc(o.order_number || "") + '</div>'
+        + '<div class="meta">' + esc(o.title || "") + " · " + esc(TALLER_STATUS[o.status] || o.status || "") + "</div>"
+        + '<div class="meta">' + esc(String(o.created_at || "").slice(0, 16)) + "</div></div>";
+    }).join("");
+    var inspections = (v.inspections || []).map(function (i) {
+      var extra = "";
+      try {
+        if (i.checklist_json) {
+          var ck = typeof i.checklist_json === "string" ? JSON.parse(i.checklist_json) : i.checklist_json;
+          var bits = [];
+          if (ck && ck.pct) {
+            if (ck.pct.pastillas_freno != null) bits.push("Pastillas " + ck.pct.pastillas_freno + "%");
+            if (ck.pct.discos_freno != null) bits.push("Discos " + ck.pct.discos_freno + "%");
+          }
+          if (ck && ck.text && ck.text.aceite_motor) bits.push("Aceite " + ck.text.aceite_motor);
+          if (bits.length) extra = '<div class="meta">' + esc(bits.join(" · ")) + "</div>";
+        }
+      } catch (e) {}
+      return '<div class="taller-card"><div class="plate">' + esc(i.inspection_number || "Peritaje") + "</div>"
+        + '<div class="meta">' + esc(i.customer_reported || "Sin motivo") + "</div>"
+        + '<div class="meta">' + esc(String(i.created_at || "").slice(0, 16))
+        + (i.odometer_km != null ? " · " + esc(String(i.odometer_km)) + " km" : "")
+        + (i.service_order_id ? " · OT" : "") + "</div>"
+        + extra + "</div>";
+    }).join("");
+    box.innerHTML =
+      '<div class="taller-card"><div class="plate">' + esc(v.plate || plate) + "</div>"
+      + '<div class="meta">' + esc([v.brand, v.model].filter(Boolean).join(" ") || "—") + "</div>"
+      + '<div class="meta">' + esc(v.customer_name || "") + "</div></div>"
+      + "<strong>Reparaciones</strong>" + (orders || '<p class="note">Sin órdenes.</p>')
+      + "<strong style=\"display:block;margin-top:12px\">Peritajes</strong>" + (inspections || '<p class="note">Sin peritajes.</p>');
+  } catch (e) {
+    box.innerHTML = '<p class="err">' + esc(e.message || "No se pudo buscar") + "</p>";
+  }
+}
+if ($("tallerHistBtn")) $("tallerHistBtn").onclick = function () { searchTallerHistorial(); };
+if ($("tallerPlateQ")) {
+  $("tallerPlateQ").addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter") { ev.preventDefault(); searchTallerHistorial(); }
+  });
+}
+if ($("tallerSaveBtn")) {
+  $("tallerSaveBtn").onclick = async function () {
+    var err = $("tallerSaveErr");
+    if (err) err.textContent = "";
+    busy(true);
+    try {
+      var checklist = collectTallerChecklist();
+      await api("/v1/phone/taller/ingreso", {
+        method: "POST",
+        body: {
+          customer: {
+            first_name: (($("tiFirst") && $("tiFirst").value) || "").trim(),
+            last_name: (($("tiLast") && $("tiLast").value) || "").trim(),
+            phone: (($("tiPhone") && $("tiPhone").value) || "").trim()
+          },
+          vehicle: {
+            plate: (($("tiPlate") && $("tiPlate").value) || "").trim(),
+            brand: (($("tiBrand") && $("tiBrand").value) || "").trim(),
+            model: (($("tiModel") && $("tiModel").value) || "").trim(),
+            odometer_km: (($("tiKm") && $("tiKm").value) || "").trim() === "" ? null : Number($("tiKm").value)
+          },
+          checklist: checklist,
+          received_by: "App celular"
+        }
+      });
+      toast("Ficha enviada. Se guarda en la PC cuando WalQo está abierto.");
+      showScreen("taller-board");
+    } catch (e) {
+      if (err) err.textContent = e.message || "No se pudo guardar";
+      toast(e.message || "No se pudo guardar", true);
+    } finally {
+      busy(false);
+    }
+  };
+}
 </script>
 </body>
 </html>`;

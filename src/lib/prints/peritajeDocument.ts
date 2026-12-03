@@ -3,6 +3,7 @@ import { loadPrintBranding } from "../../config/printBranding";
 import { formatDateShort } from "../format";
 import { formatVehicleLabel } from "../vehicleFormat";
 import { printHtml, escapeHtml } from "../printHtml";
+import { checklistSummaryLines, parseWorkshopChecklist } from "../workshopChecklist";
 import { buildPrintFooter, buildPrintHeader } from "./printLayout";
 
 function field(label: string, value: string | null | undefined): string {
@@ -44,6 +45,14 @@ export async function printPeritajeDocument(
     ${field("Problemas reportados por el cliente", inspection.customer_reported)}
     ${field("Observaciones del taller", inspection.notes)}
     ${field("Recibido por", inspection.received_by)}
+    ${(() => {
+      const checklist = parseWorkshopChecklist(inspection.checklist_json);
+      if (!checklist) return "";
+      const lines = checklistSummaryLines(checklist);
+      if (!lines.length) return "";
+      return `<h2 style="margin:16px 0 8px;font-size:15px">Checklist de ingreso</h2>
+        ${lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("")}`;
+    })()}
 
     <div style="margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:24px">
       <div style="border-top:1px solid #94a3b8;padding-top:8px;min-height:64px">

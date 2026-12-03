@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { startPhoneBookingBridge } from "./lib/phoneBookingBridge";
 import { startPhoneSaleBridge } from "./lib/phoneSaleBridge";
+import { startPhoneWorkshopBridge } from "./lib/phoneWorkshopBridge";
 import { HashRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AppConfigProvider, useAppConfig } from "./context/AppConfig";
 import { LicenseProvider } from "./context/LicenseContext";
@@ -160,6 +161,7 @@ function Shell() {
   useEffect(() => {
     startPhoneSaleBridge();
     startPhoneBookingBridge();
+    startPhoneWorkshopBridge();
   }, []);
   if (loading) {
     return (

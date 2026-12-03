@@ -292,6 +292,9 @@ export const BROWSER_COMMANDS: Record<string, Handler> = {
   get_catalog_import_status: value({ importing: false, done: false, message: "" }),
   /** Pedidos y turnos del catálogo por wifi de la PC: en la web no hay servidor local. */
   catalog_mobile_take_phone_sales: value([]),
+  catalog_mobile_take_workshop_ops: value([]),
+  catalog_mobile_mark_workshop_op: value(null),
+  catalog_mobile_finish_workshop_op: value(null),
   catalog_mobile_take_bookings: value([]),
   catalog_mobile_take_booking_status_ops: value([]),
   open_https_link: openInNewTab,
