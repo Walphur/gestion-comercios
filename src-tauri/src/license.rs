@@ -14,7 +14,9 @@ const LICENSE_PUBLIC_KEY_HEX: &str =
 
 const TOKEN_PREFIX: &str = "GC1";
 const OFFLINE_GRACE_DAYS: i64 = 14;
-const TRIAL_DAYS: i64 = 7;
+/// Base permanente de 30 días — no depende de ninguna promo.
+/// Cambio coordinado en 3 archivos: src/config/trialPromo.ts, workers/license-api/src/trialPromo.ts, src-tauri/src/license.rs.
+const TRIAL_DAYS: i64 = 30;
 const TRIAL_OFFER_WINDOW_SECS: i64 = 86_400;
 
 /// Promos de prueba: la prueba empezada dentro de la ventana (hora de Argentina) dura `days`.

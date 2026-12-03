@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Mail, Search, ShieldCheck, UserPlus } from "lucide-react";
 import { Button, Input } from "./ui";
-import { checkSellerCode, registerAccount, resendAccountCode, verifyAccountCode } from "../lib/accountAuth";
+import { checkSellerCode, readAttribution, registerAccount, resendAccountCode, verifyAccountCode } from "../lib/accountAuth";
+import { trackRegistrationCompleted } from "../lib/appEvents";
 import { applyAccountSession } from "../lib/accountSession";
 import { setSetting } from "../db/settings";
 import { useLicense } from "../context/LicenseContext";
@@ -215,6 +216,8 @@ export default function AccountRegister({ onDone, onBack, signupModality }: Prop
         team_size: teamSize || undefined,
         seller_code: sellerCode.trim() || undefined,
         modality: signupModalityForRubro(rubro, modality),
+        // F1.2: atribución UTM leída de localStorage (funciona en Web; silencioso en Desktop)
+        attribution: readAttribution(),
       });
       if (res.dev_code) {
         setDevCode(res.dev_code);
@@ -268,6 +271,8 @@ export default function AccountRegister({ onDone, onBack, signupModality }: Prop
       if (resolvedRubro === "gastronomia" && gastroSubtype) {
         await applyGastroPreset(gastroSubtype, { force: true }).catch(() => undefined);
       }
+      // F1.3: registro completado — idempotente, non-blocking
+      trackRegistrationCompleted(resolvedRubro);
       onDone();
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo verificar");

@@ -188,6 +188,30 @@ interface TrialRow {
   machine_id: string;
   started_at: string;
   app_version: string | null;
+  modality?: string | null;
+  rubro?: string | null;
+  acquisition_source?: string | null;
+  acquisition_medium?: string | null;
+  acquisition_campaign?: string | null;
+  acquisition_content?: string | null;
+  acquisition_term?: string | null;
+  landing_page?: string | null;
+  referrer?: string | null;
+  first_touch_at?: string | null;
+  account_id?: string | null;
+}
+
+interface AppEventRow {
+  id: string;
+  machine_id: string | null;
+  account_id: string | null;
+  event_name: string;
+  dedup_key: string | null;
+  modality: string | null;
+  rubro: string | null;
+  app_version: string | null;
+  properties: string | null;
+  created_at: string;
 }
 
 interface TrialListItem extends TrialRow {
@@ -799,7 +823,21 @@ async function openStats(env: Env): Promise<{
 }
 
 async function handleTrialStart(req: Request, env: Env): Promise<Response> {
-  const body = (await req.json()) as { machine_id?: string; app_version?: string };
+  const body = (await req.json()) as {
+    machine_id?: string;
+    app_version?: string;
+    modality?: string;
+    rubro?: string;
+    acquisition_source?: string;
+    acquisition_medium?: string;
+    acquisition_campaign?: string;
+    acquisition_content?: string;
+    acquisition_term?: string;
+    landing_page?: string;
+    referrer?: string;
+    first_touch_at?: string;
+    account_id?: string;
+  };
   const machineId = body.machine_id?.trim();
   if (!machineId || machineId.length < 8) {
     return err("machine_id inválido", "BAD_REQUEST");
@@ -816,14 +854,99 @@ async function handleTrialStart(req: Request, env: Env): Promise<Response> {
     if (await hitLimit(env, `trial_ip:${clientIp(req)}`, 20, 86_400)) {
       return err(RATE_LIMIT_MESSAGE, "RATE_LIMITED", 429);
     }
+    const sanitize = (s?: string) => (s?.trim().slice(0, 200) || null);
     await env.DB.prepare(
-      "INSERT INTO trial_events (id, machine_id, started_at, app_version) VALUES (?1, ?2, ?3, ?4)",
+      `INSERT INTO trial_events
+         (id, machine_id, started_at, app_version,
+          modality, rubro,
+          acquisition_source, acquisition_medium, acquisition_campaign,
+          acquisition_content, acquisition_term,
+          landing_page, referrer, first_touch_at, account_id)
+       VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)`,
     )
-      .bind(uuid(), machineId, new Date().toISOString(), body.app_version?.trim() || null)
+      .bind(
+        uuid(), machineId, new Date().toISOString(), body.app_version?.trim() || null,
+        sanitize(body.modality), sanitize(body.rubro),
+        sanitize(body.acquisition_source), sanitize(body.acquisition_medium),
+        sanitize(body.acquisition_campaign), sanitize(body.acquisition_content),
+        sanitize(body.acquisition_term),
+        sanitize(body.landing_page), sanitize(body.referrer),
+        sanitize(body.first_touch_at), sanitize(body.account_id),
+      )
       .run();
   }
 
   return json({ ok: true, recorded: !existing, trial_days: trialLengthDays(Date.now()) });
+}
+
+/** F1.3: Registro idempotente de eventos del ciclo de vida de la app.
+ *  Idempotencia: (machine_id, event_name, dedup_key) → solo un registro.
+ *  Un fallo de red no bloquea el flujo del comercio (endpoint best-effort).
+ */
+async function handleEventTrack(req: Request, env: Env): Promise<Response> {
+  const body = (await req.json()) as {
+    event_name?: string;
+    machine_id?: string;
+    account_id?: string;
+    dedup_key?: string;
+    modality?: string;
+    rubro?: string;
+    app_version?: string;
+    properties?: Record<string, unknown>;
+  };
+
+  const eventName = body.event_name?.trim();
+  if (!eventName) return err("event_name requerido", "BAD_REQUEST");
+
+  const ALLOWED_EVENTS = new Set([
+    "registration_completed", "trial_started", "rubro_selected",
+    "business_configured", "products_created", "first_sale_completed",
+    "whatsapp_clicked", "trial_expired", "subscription_activated",
+    "payment_confirmed",
+  ]);
+  if (!ALLOWED_EVENTS.has(eventName)) {
+    return err(`event_name inválido: ${eventName}`, "BAD_REQUEST");
+  }
+
+  const machineId = body.machine_id?.trim() || null;
+  const accountId = body.account_id?.trim() || null;
+  if (!machineId && !accountId) {
+    return err("Se requiere machine_id o account_id", "BAD_REQUEST");
+  }
+
+  const sanitize = (s?: string) => (s?.trim().slice(0, 200) || null);
+  const dedupKey = sanitize(body.dedup_key);
+
+  // Intentar insertar; si ya existe el índice único, no es error (idempotencia)
+  try {
+    await env.DB.prepare(
+      `INSERT INTO app_events
+         (id, machine_id, account_id, event_name, dedup_key,
+          modality, rubro, app_version, properties, created_at)
+       VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)`,
+    )
+      .bind(
+        uuid(),
+        machineId,
+        accountId,
+        eventName,
+        dedupKey,
+        sanitize(body.modality),
+        sanitize(body.rubro),
+        sanitize(body.app_version),
+        body.properties ? JSON.stringify(body.properties).slice(0, 2000) : null,
+        new Date().toISOString(),
+      )
+      .run();
+    return json({ ok: true, recorded: true });
+  } catch (e: unknown) {
+    // UNIQUE constraint → ya registrado; devolver ok silenciosamente (idempotente)
+    const msg = e instanceof Error ? e.message : String(e);
+    if (msg.includes("UNIQUE") || msg.includes("unique")) {
+      return json({ ok: true, recorded: false });
+    }
+    throw e;
+  }
 }
 
 async function handleTrialBiToken(req: Request, env: Env): Promise<Response> {
@@ -2679,8 +2802,98 @@ async function handleAdminStats(req: Request, env: Env): Promise<Response> {
         trials_not_converted: Math.max(0, trials.trials_total - trials.trials_converted),
         conversion_pct: trials.conversion_pct,
       },
+      // F1.6: segmentación por rubro, modalidad, adquisición y eventos de ciclo de vida
+      growth: await growthStats(env, range.start, range.end),
     },
   });
+}
+
+/** F1.6: Estadísticas de crecimiento: segmentación rubro/modalidad/adquisición + eventos de activación. */
+async function growthStats(
+  env: Env,
+  rangeStart: string,
+  rangeEnd: string,
+): Promise<Record<string, unknown>> {
+  try {
+    const [rubroRows, modalityRows, sourceRows, eventRows, firstSaleRow, trialsByModality] = await Promise.all([
+      // Trials por rubro
+      env.DB.prepare(
+        `SELECT coalesce(rubro, 'desconocido') as k, COUNT(*) as c
+         FROM trial_events
+         WHERE rubro IS NOT NULL
+         GROUP BY rubro ORDER BY c DESC`,
+      ).all<{ k: string; c: number }>(),
+      // Trials por modalidad
+      env.DB.prepare(
+        `SELECT coalesce(modality, 'desconocido') as k, COUNT(*) as c
+         FROM trial_events
+         WHERE modality IS NOT NULL
+         GROUP BY modality`,
+      ).all<{ k: string; c: number }>(),
+      // Trials por fuente de adquisición
+      env.DB.prepare(
+        `SELECT coalesce(acquisition_source, 'directo') as k, COUNT(*) as c
+         FROM trial_events
+         GROUP BY acquisition_source ORDER BY c DESC LIMIT 20`,
+      ).all<{ k: string; c: number }>(),
+      // Eventos de ciclo de vida en el rango
+      env.DB.prepare(
+        `SELECT event_name, COUNT(*) as c
+         FROM app_events
+         WHERE created_at >= ?1 AND created_at < ?2
+         GROUP BY event_name ORDER BY c DESC`,
+      ).bind(rangeStart, rangeEnd).all<{ event_name: string; c: number }>(),
+      // Comercios con al menos una primera venta (all-time)
+      env.DB.prepare(
+        `SELECT COUNT(DISTINCT machine_id) as c FROM app_events
+         WHERE event_name = 'first_sale_completed'`,
+      ).first<{ c: number }>(),
+      // Desglose trials activos por modalidad (con expires_at calculado)
+      env.DB.prepare(
+        `SELECT coalesce(modality, 'desconocido') as modality, COUNT(*) as c
+         FROM trial_events
+         WHERE NOT EXISTS (SELECT 1 FROM activations a WHERE a.machine_id = trial_events.machine_id)
+         GROUP BY modality`,
+      ).all<{ modality: string; c: number }>(),
+    ]);
+
+    // Calcular trials activos/expirados en JS (expires_at se calcula con trialLengthDays)
+    const allTrials = await env.DB.prepare(
+      "SELECT machine_id, started_at FROM trial_events ORDER BY started_at DESC",
+    ).all<{ machine_id: string; started_at: string }>();
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    let trialsActive = 0;
+    let trialsExpired = 0;
+    let trialsExpiringSoon = 0; // en los próximos 7 días
+    for (const t of allTrials.results ?? []) {
+      const startMs = new Date(t.started_at).getTime();
+      const expSec = trialExpiresAtSec(startMs);
+      if (expSec < nowSec) trialsExpired++;
+      else {
+        trialsActive++;
+        if (expSec - nowSec < 7 * 86_400) trialsExpiringSoon++;
+      }
+    }
+
+    return {
+      trials_active: trialsActive,
+      trials_expired: trialsExpired,
+      trials_expiring_soon: trialsExpiringSoon,
+      by_rubro: Object.fromEntries((rubroRows.results ?? []).map((r) => [r.k, r.c])),
+      by_modality: Object.fromEntries((modalityRows.results ?? []).map((r) => [r.k, r.c])),
+      by_acquisition_source: Object.fromEntries((sourceRows.results ?? []).map((r) => [r.k, r.c])),
+      events_range: Object.fromEntries((eventRows.results ?? []).map((r) => [r.event_name, r.c])),
+      first_sale_total: firstSaleRow?.c ?? 0,
+      trials_not_converted_by_modality: Object.fromEntries(
+        (trialsByModality.results ?? []).map((r) => [r.modality, r.c]),
+      ),
+      note: "trials_converted ≠ payment_confirmed. Ver events_range.payment_confirmed para pagos reales registrados.",
+    };
+  } catch {
+    // Columnas de F1.5 todavía no migradas → degradar graciosamente
+    return { note: "Migración v32 pendiente: datos de segmentación no disponibles aún." };
+  }
 }
 
 function fillDays(
@@ -3084,6 +3297,9 @@ async function route(
       }
       if (req.method === "POST" && url.pathname === "/v1/trial/bi-token") {
         return await handleTrialBiToken(req, env);
+      }
+      if (req.method === "POST" && url.pathname === "/v1/events/track") {
+        return await handleEventTrack(req, env);
       }
       if (req.method === "POST" && url.pathname === "/v1/telemetry/open") {
         return await handleTelemetryOpen(req, env);

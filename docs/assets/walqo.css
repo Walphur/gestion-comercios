@@ -674,23 +674,28 @@ a:hover { color: var(--blue-hover); }
 .shot-crop {
   position: relative;
   margin: auto 0 0 clamp(24px, 3vw, 36px);
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
   border: 1px solid var(--line);
   border-right: 0;
   border-bottom: 0;
   border-radius: 12px 0 0 0;
-  background: var(--gray);
+  background: #0b1220;
   box-shadow: 0 -12px 30px -20px rgba(16, 27, 43, 0.3);
 }
+/* Capturas completas: contain (no zoom/crop que oculte el sidebar). */
 .shot-crop img, .rubro-shot img {
-  width: 140%;
+  display: block;
+  width: 100%;
+  height: 100%;
   max-width: none;
-  transform: translateX(-15.5%);
-  transform-origin: left top;
+  object-fit: contain;
+  object-position: center top;
+  transform: none;
+  transform-origin: center top;
   transition: transform 0.6s var(--ease);
 }
-.feature-card:hover .shot-crop img { transform: translateX(-15.5%) translateY(-3%); }
+.feature-card:hover .shot-crop img { transform: scale(1.01); }
 
 /* Reportes: texto, captura grande y los datos que muestra */
 .feature--stack {
@@ -936,9 +941,9 @@ a:hover { color: var(--blue-hover); }
 .rubro-feature:focus-within { border-color: var(--accent); }
 .rubro-shot {
   position: relative;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
-  background: var(--gray);
+  background: #0b1220;
   border-bottom: 1px solid var(--line);
 }
 .rubro-shot::before {
@@ -956,7 +961,7 @@ a:hover { color: var(--blue-hover); }
   background: linear-gradient(180deg, transparent 55%, rgba(16, 27, 43, 0.14));
   pointer-events: none;
 }
-.rubro-feature:hover .rubro-shot img { transform: translateX(-15.5%) scale(1.03); }
+.rubro-feature:hover .rubro-shot img { transform: scale(1.02); }
 .rubro-body { display: flex; flex-direction: column; flex: 1; min-width: 0; padding: 18px 20px 20px; }
 .rubro-feature .rubro-icon { background: var(--accent-tint); color: var(--accent-ink); }
 .rubro-feature h3, .rubro-row h3 { font-size: 1.06rem; font-weight: 700; min-width: 0; }
@@ -1701,8 +1706,8 @@ a:hover { color: var(--blue-hover); }
 
 @media (hover: none) {
   .rubro-feature:hover, .finale-paths a:hover { transform: none; }
-  .rubro-feature:hover .rubro-shot img { transform: translateX(-15.5%); }
-  .feature-card:hover .shot-crop img { transform: translateX(-15.5%); }
+  .rubro-feature:hover .rubro-shot img { transform: none; }
+  .feature-card:hover .shot-crop img { transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

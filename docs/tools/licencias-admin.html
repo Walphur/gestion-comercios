@@ -867,6 +867,34 @@
             <p class="sub" id="downloads-note" style="margin-top:10px"></p>
           </div>
         </div>
+        <!-- F1.6/F1.7: Panel de crecimiento (rubro, modalidad, adquisición, eventos) -->
+        <div class="panel" id="growth-panel" hidden>
+          <div class="panel-title">Crecimiento — Trials por rubro y modalidad</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px;" id="growth-kpis"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            <div>
+              <p class="sub" style="margin-bottom:6px;font-weight:600">Trials por rubro</p>
+              <div id="growth-by-rubro"></div>
+            </div>
+            <div>
+              <p class="sub" style="margin-bottom:6px;font-weight:600">Trials por modalidad</p>
+              <div id="growth-by-modality"></div>
+            </div>
+          </div>
+          <div style="margin-top:16px;">
+            <p class="sub" style="margin-bottom:6px;font-weight:600">Fuente de adquisición (UTM source)</p>
+            <div id="growth-by-source"></div>
+          </div>
+          <div style="margin-top:16px;">
+            <p class="sub" style="margin-bottom:6px;font-weight:600">Eventos de ciclo de vida (en el período)</p>
+            <div id="growth-events"></div>
+          </div>
+          <p class="sub" style="margin-top:10px;color:var(--warn)">
+            <strong>Nota:</strong> Datos disponibles solo después de aplicar migración v32 (schema-migration-v32.sql).
+            trials_converted ≠ payment_confirmed: una activación no implica un pago.
+          </p>
+        </div>
+
         <div class="panel">
           <div class="panel-title">Actividad reciente</div>
           <div class="activity" id="activity"></div>
@@ -1725,6 +1753,7 @@
       await ensureGithub();
       renderKpis();
       renderFunnel();
+      renderGrowthPanel();
       renderInstallChart();
       renderStatusChart();
       renderMoneyChart();
@@ -1735,6 +1764,80 @@
         const box = $("chart-sellers");
         if (box) box.innerHTML = '<p class="sub">No se pudieron cargar comisiones.</p>';
       });
+    }
+
+    function growthBarRows(obj, limit) {
+      if (!obj) return '<p class="sub">Sin datos.</p>';
+      const entries = Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, limit || 10);
+      if (!entries.length) return '<p class="sub">Sin datos.</p>';
+      const max = Math.max(1, ...entries.map(([, v]) => v));
+      return entries.map(([k, v]) =>
+        '<div class="bar-row"><span>' + esc(k) + '</span><i><b style="width:' +
+        Math.round(v / max * 100) + '%;background:#3b82f6"></b></i><span>' + v + '</span></div>'
+      ).join("");
+    }
+
+    function renderGrowthPanel() {
+      const g = lastStats && lastStats.growth;
+      const panel = $("growth-panel");
+      if (!panel) return;
+      if (!g || g.note === "Migración v32 pendiente: datos de segmentación no disponibles aún.") {
+        panel.hidden = true;
+        return;
+      }
+      panel.hidden = false;
+
+      const kpis = $("growth-kpis");
+      if (kpis) {
+        kpis.innerHTML = [
+          ["Trials activos", g.trials_active ?? "—", "No vencidos aún"],
+          ["Trials por vencer (<7d)", g.trials_expiring_soon ?? "—", "Se quedan sin tiempo pronto"],
+          ["Primera venta completada", g.first_sale_total ?? "—", "Comercios que hicieron ≥1 venta"],
+        ].map(([label, val, note]) =>
+          '<div class="stat"><b>' + val + '</b><span>' + esc(label) + '</span>' +
+          (note ? '<span style="display:block;font-size:11px;color:var(--muted);margin-top:2px">' + esc(note) + '</span>' : '') +
+          '</div>'
+        ).join("");
+      }
+
+      const byRubro = $("growth-by-rubro");
+      if (byRubro) byRubro.innerHTML = growthBarRows(g.by_rubro);
+
+      const byModality = $("growth-by-modality");
+      if (byModality) byModality.innerHTML = growthBarRows(g.by_modality);
+
+      const bySource = $("growth-by-source");
+      if (bySource) bySource.innerHTML = growthBarRows(g.by_acquisition_source);
+
+      const evts = $("growth-events");
+      if (evts) {
+        const evtNames = {
+          registration_completed: "Registro completado",
+          trial_started: "Trial iniciado",
+          rubro_selected: "Rubro seleccionado",
+          business_configured: "Negocio configurado",
+          products_created: "Productos cargados",
+          first_sale_completed: "Primera venta",
+          whatsapp_clicked: "WhatsApp clickeado",
+          trial_expired: "Trial expirado",
+          subscription_activated: "Activación (≠ pago)",
+          payment_confirmed: "Pago confirmado",
+        };
+        const obj = g.events_range || {};
+        const rows = Object.entries(evtNames)
+          .map(([key, label]) => ({ label, val: obj[key] || 0 }))
+          .filter((r) => r.val > 0)
+          .sort((a, b) => b.val - a.val);
+        if (!rows.length) {
+          evts.innerHTML = '<p class="sub">Sin eventos en el período. Requiere migración v32 y registros desde la app.</p>';
+        } else {
+          const max = Math.max(1, ...rows.map((r) => r.val));
+          evts.innerHTML = rows.map((r) =>
+            '<div class="bar-row"><span>' + esc(r.label) + '</span><i><b style="width:' +
+            Math.round(r.val / max * 100) + '%;background:#8b5cf6"></b></i><span>' + r.val + '</span></div>'
+          ).join("");
+        }
+      }
     }
 
     function renderInstallChart() {

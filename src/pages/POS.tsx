@@ -45,6 +45,7 @@ import { useAuth } from "../context/AuthContext";
 import { usePlanEntitlements } from "../hooks/usePlanEntitlements";
 import { useIsMobile } from "../hooks/useIsMobile";
 import { getSetting } from "../db/settings";
+import { maybeTrackFirstSale } from "../lib/appEvents";
 import { findActiveProductByName, findProductForScan, getProduct, listProducts } from "../db/products";
 import { listWorkshopResources } from "../db/workshopResources";
 import { getAppointment, setAppointmentStatus } from "../db/appointments";
@@ -1553,6 +1554,9 @@ export default function POS() {
       appointment_id: chargingAppointment?.id ?? null,
       items,
     });
+
+    // F1.3: primera venta — idempotente, non-blocking, sin PII
+    void maybeTrackFirstSale(rubroDef?.id).catch(() => undefined);
 
     if (chargingAppointment) {
       void setAppointmentStatus(chargingAppointment.id, "completed").catch(console.error);

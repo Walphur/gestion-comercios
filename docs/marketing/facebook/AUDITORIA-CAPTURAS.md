@@ -20,8 +20,9 @@ En la web comercial (`walqo.css` / `site.css`), varios contenedores usaban `obje
 |------|--------|
 | `scripts/marketing/prepare-facebook-shots.mjs` | Siempre contain + pad `#0b1220` (cuadrado y landscape) |
 | `docs/marketing/facebook/**` | Regenerados con `npm run marketing:facebook` |
-| `docs/assets/walqo.css` | `.laptop-screen img` y `.app-frame > img` → `contain` |
+| `docs/assets/walqo.css` | `.laptop-screen img`, `.app-frame > img`, `.shot-crop img`, `.rubro-shot img` → `contain` |
 | `docs/assets/site.css` | `.sticky-shot` y `.panel img` → `contain` |
+| QA final | Informe `docs/marketing/QA_VISUAL_CAPTURAS.md` + evidencias `docs/marketing/qa-visual/` |
 
 Se mantienen **cover** a propósito en:
 

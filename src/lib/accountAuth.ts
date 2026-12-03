@@ -52,6 +52,26 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
   return data;
 }
 
+/** Lee atribución UTM del localStorage de walqo.pro.
+ *  En Web (misma origen walqo.pro): funciona directamente.
+ *  En Desktop (Tauri, origen distinto): devuelve null silenciosamente. */
+export function readAttribution(): {
+  first_touch?: Record<string, string | null>;
+  last_touch?: Record<string, string | null>;
+} | null {
+  try {
+    const first = localStorage.getItem("walqo_attribution_first");
+    const last = localStorage.getItem("walqo_attribution_last");
+    if (!first && !last) return null;
+    return {
+      first_touch: first ? JSON.parse(first) : undefined,
+      last_touch: last ? JSON.parse(last) : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function registerAccount(input: {
   email: string;
   name: string;
@@ -66,9 +86,16 @@ export async function registerAccount(input: {
   seller_code?: string;
   /** Escritorio | Web: se fija en la licencia al verificar el email. */
   modality?: "desktop" | "web";
+  /** Atribución UTM (first + last touch) leída de localStorage. Solo analítico. */
+  attribution?: { first_touch?: Record<string, string | null>; last_touch?: Record<string, string | null> } | null;
 }): Promise<AuthRegisterResult> {
   const machine_id = await getMachineId();
-  return postJson("/v1/auth/register", { ...input, machine_id });
+  const { attribution, ...rest } = input;
+  return postJson("/v1/auth/register", {
+    ...rest,
+    machine_id,
+    ...(attribution ? { attribution } : {}),
+  });
 }
 
 /** Nombre del vendedor de ese código; error si no existe. */

@@ -39,6 +39,16 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.58",
+    date: "2026-12-02",
+    items: [
+      {
+        kind: "mejora",
+        text: "El período de prueba gratuita pasa de 7 a 30 días para que tengas tiempo real de probar todo WalQo.",
+      },
+    ],
+  },
+  {
     version: "1.3.57",
     date: "2026-12-02",
     items: [

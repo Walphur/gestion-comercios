@@ -1,0 +1,1789 @@
+{
+  "generatedAt": "2026-12-03T01:48:38.472Z",
+  "baseURL": "http://127.0.0.1:56851",
+  "facebook": [
+    {
+      "file": "celulares/caja-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "celulares/equipos-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "celulares/equipos-1200x630.jpg",
+      "size": {
+        "w": 1200,
+        "h": 630
+      },
+      "expected": {
+        "w": 1200,
+        "h": 630
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": true
+    },
+    {
+      "file": "celulares/imei-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "clinica/agenda-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "clinica/ficha-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "clinica/inicio-1200x630.jpg",
+      "size": {
+        "w": 1200,
+        "h": 630
+      },
+      "expected": {
+        "w": 1200,
+        "h": 630
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": true
+    },
+    {
+      "file": "clinica/pacientes-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "ferreteria/productos-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "ferreteria/reportes-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "ferreteria/reportes-1200x630.jpg",
+      "size": {
+        "w": 1200,
+        "h": 630
+      },
+      "expected": {
+        "w": 1200,
+        "h": 630
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": true
+    },
+    {
+      "file": "ferreteria/stock-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "general/og-1200x630.jpg",
+      "size": {
+        "w": 1200,
+        "h": 630
+      },
+      "expected": {
+        "w": 1200,
+        "h": 630
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": true
+    },
+    {
+      "file": "general/portada-planes-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": {
+        "r": 9,
+        "g": 16,
+        "b": 24
+      },
+      "padOk": true,
+      "pass": true
+    },
+    {
+      "file": "general/pos-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": {
+        "r": 11,
+        "g": 19,
+        "b": 32
+      },
+      "padOk": true,
+      "pass": true
+    },
+    {
+      "file": "general/pos-1200x630.jpg",
+      "size": {
+        "w": 1200,
+        "h": 630
+      },
+      "expected": {
+        "w": 1200,
+        "h": 630
+      },
+      "passSize": true,
+      "corner": {
+        "r": 11,
+        "g": 19,
+        "b": 32
+      },
+      "padOk": true,
+      "pass": true
+    },
+    {
+      "file": "gimnasio/carnet-qr-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "gimnasio/checkin-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "gimnasio/membresias-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "gimnasio/recepcion-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "gimnasio/recepcion-1200x630.jpg",
+      "size": {
+        "w": 1200,
+        "h": 630
+      },
+      "expected": {
+        "w": 1200,
+        "h": 630
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": true
+    },
+    {
+      "file": "kiosco/caja-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "kiosco/cobrar-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "kiosco/fiado-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "kiosco/inicio-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "kiosco/inicio-1200x630.jpg",
+      "size": {
+        "w": 1200,
+        "h": 630
+      },
+      "expected": {
+        "w": 1200,
+        "h": 630
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": true
+    },
+    {
+      "file": "kiosco/stock-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "peluqueria/agenda-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "peluqueria/agenda-1200x630.jpg",
+      "size": {
+        "w": 1200,
+        "h": 630
+      },
+      "expected": {
+        "w": 1200,
+        "h": 630
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": true
+    },
+    {
+      "file": "peluqueria/comisiones-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "peluqueria/inicio-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "restaurante/caja-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "restaurante/cuenta-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "restaurante/inicio-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "restaurante/mesas-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "restaurante/mesas-1200x630.jpg",
+      "size": {
+        "w": 1200,
+        "h": 630
+      },
+      "expected": {
+        "w": 1200,
+        "h": 630
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": true
+    },
+    {
+      "file": "ropa/listado-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": {
+        "r": 11,
+        "g": 19,
+        "b": 32
+      },
+      "padOk": true,
+      "pass": true
+    },
+    {
+      "file": "ropa/pos-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": {
+        "r": 11,
+        "g": 19,
+        "b": 32
+      },
+      "padOk": true,
+      "pass": true
+    },
+    {
+      "file": "ropa/productos-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "ropa/productos-1200x630.jpg",
+      "size": {
+        "w": 1200,
+        "h": 630
+      },
+      "expected": {
+        "w": 1200,
+        "h": 630
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": true
+    },
+    {
+      "file": "ropa/stock-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "taller/detalle-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "taller/ordenes-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    },
+    {
+      "file": "taller/ordenes-1200x630.jpg",
+      "size": {
+        "w": 1200,
+        "h": 630
+      },
+      "expected": {
+        "w": 1200,
+        "h": 630
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": true
+    },
+    {
+      "file": "taller/turnos-1080.jpg",
+      "size": {
+        "w": 1080,
+        "h": 1080
+      },
+      "expected": {
+        "w": 1080,
+        "h": 1080
+      },
+      "passSize": true,
+      "corner": null,
+      "padOk": false,
+      "pass": false
+    }
+  ],
+  "web": [
+    {
+      "pageId": "home",
+      "pagePath": "/",
+      "viewport": "1920x1080",
+      "error": null,
+      "overflow": false,
+      "shotName": "home__1920x1080.png",
+      "midShot": "home__1920x1080__media.png",
+      "styles": [
+        {
+          "sel": ".laptop-screen img",
+          "src": "kiosco/app-inicio.jpg",
+          "objectFit": "contain",
+          "objectPosition": "50% 0%",
+          "w": 533,
+          "h": 333,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".app-frame > img",
+          "src": "kiosco/app-caja.jpg",
+          "objectFit": "contain",
+          "objectPosition": "50% 0%",
+          "w": 675,
+          "h": 422,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".app-frame > img",
+          "src": "kiosco/app-cobrar.jpg",
+          "objectFit": "contain",
+          "objectPosition": "50% 0%",
+          "w": 675,
+          "h": 422,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".app-frame > img",
+          "src": "ferreteria/app-reportes.jpg",
+          "objectFit": "contain",
+          "objectPosition": "50% 0%",
+          "w": 1038,
+          "h": 649,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".rubro-shot img",
+          "src": "kiosco/app-granel.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 540,
+          "h": 338,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".rubro-shot img",
+          "src": "gastronomia/app-mesas.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 540,
+          "h": 338,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".rubro-shot img",
+          "src": "peluqueria/app-agenda.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 540,
+          "h": 338,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".rubro-shot img",
+          "src": "taller/app-ordenes.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 540,
+          "h": 338,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".shot-crop img",
+          "src": "general/app-productos.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 773,
+          "h": 483,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".shot-crop img",
+          "src": "kiosco/app-stock.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 773,
+          "h": 483,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".phone img",
+          "src": "kiosco/movil-tienda-inicio.jpg",
+          "objectFit": "cover",
+          "objectPosition": "50% 0%",
+          "w": 135,
+          "h": 260,
+          "naturalW": 780,
+          "naturalH": 1688
+        },
+        {
+          "sel": ".phone img",
+          "src": "gastronomia/movil-mozo-mesas.jpg",
+          "objectFit": "cover",
+          "objectPosition": "50% 0%",
+          "w": 148,
+          "h": 285,
+          "naturalW": 780,
+          "naturalH": 1688
+        }
+      ]
+    },
+    {
+      "pageId": "home",
+      "pagePath": "/",
+      "viewport": "1440x900",
+      "error": null,
+      "overflow": false,
+      "shotName": "home__1440x900.png",
+      "midShot": "home__1440x900__media.png",
+      "styles": [
+        {
+          "sel": ".laptop-screen img",
+          "src": "kiosco/app-inicio.jpg",
+          "objectFit": "contain",
+          "objectPosition": "50% 0%",
+          "w": 533,
+          "h": 333,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".app-frame > img",
+          "src": "kiosco/app-caja.jpg",
+          "objectFit": "contain",
+          "objectPosition": "50% 0%",
+          "w": 675,
+          "h": 422,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".app-frame > img",
+          "src": "kiosco/app-cobrar.jpg",
+          "objectFit": "contain",
+          "objectPosition": "50% 0%",
+          "w": 675,
+          "h": 422,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".app-frame > img",
+          "src": "ferreteria/app-reportes.jpg",
+          "objectFit": "contain",
+          "objectPosition": "50% 0%",
+          "w": 1038,
+          "h": 649,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".rubro-shot img",
+          "src": "kiosco/app-granel.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 540,
+          "h": 338,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".rubro-shot img",
+          "src": "gastronomia/app-mesas.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 540,
+          "h": 338,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".rubro-shot img",
+          "src": "peluqueria/app-agenda.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 540,
+          "h": 338,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".rubro-shot img",
+          "src": "taller/app-ordenes.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 540,
+          "h": 338,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".shot-crop img",
+          "src": "general/app-productos.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 773,
+          "h": 483,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".shot-crop img",
+          "src": "kiosco/app-stock.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 773,
+          "h": 483,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".phone img",
+          "src": "kiosco/movil-tienda-inicio.jpg",
+          "objectFit": "cover",
+          "objectPosition": "50% 0%",
+          "w": 134,
+          "h": 259,
+          "naturalW": 780,
+          "naturalH": 1688
+        },
+        {
+          "sel": ".phone img",
+          "src": "gastronomia/movil-mozo-mesas.jpg",
+          "objectFit": "cover",
+          "objectPosition": "50% 0%",
+          "w": 148,
+          "h": 285,
+          "naturalW": 780,
+          "naturalH": 1688
+        }
+      ]
+    },
+    {
+      "pageId": "home",
+      "pagePath": "/",
+      "viewport": "1366x768",
+      "error": null,
+      "overflow": false,
+      "shotName": "home__1366x768.png",
+      "midShot": "home__1366x768__media.png",
+      "styles": [
+        {
+          "sel": ".laptop-screen img",
+          "src": "kiosco/app-inicio.jpg",
+          "objectFit": "contain",
+          "objectPosition": "50% 0%",
+          "w": 535,
+          "h": 334,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".app-frame > img",
+          "src": "kiosco/app-caja.jpg",
+          "objectFit": "contain",
+          "objectPosition": "50% 0%",
+          "w": 677,
+          "h": 423,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".app-frame > img",
+          "src": "kiosco/app-cobrar.jpg",
+          "objectFit": "contain",
+          "objectPosition": "50% 0%",
+          "w": 677,
+          "h": 423,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".app-frame > img",
+          "src": "ferreteria/app-reportes.jpg",
+          "objectFit": "contain",
+          "objectPosition": "50% 0%",
+          "w": 1038,
+          "h": 649,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".rubro-shot img",
+          "src": "kiosco/app-granel.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 540,
+          "h": 338,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".rubro-shot img",
+          "src": "gastronomia/app-mesas.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 540,
+          "h": 338,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".rubro-shot img",
+          "src": "peluqueria/app-agenda.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 540,
+          "h": 338,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".rubro-shot img",
+          "src": "taller/app-ordenes.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 540,
+          "h": 338,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".shot-crop img",
+          "src": "general/app-productos.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 773,
+          "h": 483,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".shot-crop img",
+          "src": "kiosco/app-stock.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 773,
+          "h": 483,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".phone img",
+          "src": "kiosco/movil-tienda-inicio.jpg",
+          "objectFit": "cover",
+          "objectPosition": "50% 0%",
+          "w": 135,
+          "h": 259,
+          "naturalW": 780,
+          "naturalH": 1688
+        },
+        {
+          "sel": ".phone img",
+          "src": "gastronomia/movil-mozo-mesas.jpg",
+          "objectFit": "cover",
+          "objectPosition": "50% 0%",
+          "w": 148,
+          "h": 285,
+          "naturalW": 780,
+          "naturalH": 1688
+        }
+      ]
+    },
+    {
+      "pageId": "home",
+      "pagePath": "/",
+      "viewport": "1024x768",
+      "error": null,
+      "overflow": false,
+      "shotName": "home__1024x768.png",
+      "midShot": "home__1024x768__media.png",
+      "styles": [
+        {
+          "sel": ".laptop-screen img",
+          "src": "kiosco/app-inicio.jpg",
+          "objectFit": "contain",
+          "objectPosition": "50% 0%",
+          "w": 436,
+          "h": 273,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".app-frame > img",
+          "src": "kiosco/app-caja.jpg",
+          "objectFit": "contain",
+          "objectPosition": "50% 0%",
+          "w": 553,
+          "h": 346,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".app-frame > img",
+          "src": "kiosco/app-cobrar.jpg",
+          "objectFit": "contain",
+          "objectPosition": "50% 0%",
+          "w": 553,
+          "h": 346,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".app-frame > img",
+          "src": "ferreteria/app-reportes.jpg",
+          "objectFit": "contain",
+          "objectPosition": "50% 0%",
+          "w": 974,
+          "h": 609,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".rubro-shot img",
+          "src": "kiosco/app-granel.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 668,
+          "h": 417,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".rubro-shot img",
+          "src": "gastronomia/app-mesas.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 668,
+          "h": 417,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".rubro-shot img",
+          "src": "peluqueria/app-agenda.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 668,
+          "h": 417,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".rubro-shot img",
+          "src": "taller/app-ordenes.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 668,
+          "h": 417,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".shot-crop img",
+          "src": "general/app-productos.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 623,
+          "h": 390,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".shot-crop img",
+          "src": "kiosco/app-stock.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 623,
+          "h": 390,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".phone img",
+          "src": "kiosco/movil-tienda-inicio.jpg",
+          "objectFit": "cover",
+          "objectPosition": "50% 0%",
+          "w": 108,
+          "h": 208,
+          "naturalW": 780,
+          "naturalH": 1688
+        },
+        {
+          "sel": ".phone img",
+          "src": "gastronomia/movil-mozo-mesas.jpg",
+          "objectFit": "cover",
+          "objectPosition": "50% 0%",
+          "w": 148,
+          "h": 285,
+          "naturalW": 780,
+          "naturalH": 1688
+        }
+      ]
+    },
+    {
+      "pageId": "home",
+      "pagePath": "/",
+      "viewport": "768x1024",
+      "error": null,
+      "overflow": false,
+      "shotName": "home__768x1024.png",
+      "midShot": "home__768x1024__media.png",
+      "styles": [
+        {
+          "sel": ".laptop-screen img",
+          "src": "kiosco/app-inicio.jpg",
+          "objectFit": "contain",
+          "objectPosition": "50% 0%",
+          "w": 597,
+          "h": 373,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".app-frame > img",
+          "src": "kiosco/app-caja.jpg",
+          "objectFit": "contain",
+          "objectPosition": "50% 0%",
+          "w": 718,
+          "h": 449,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".app-frame > img",
+          "src": "kiosco/app-cobrar.jpg",
+          "objectFit": "contain",
+          "objectPosition": "50% 0%",
+          "w": 718,
+          "h": 449,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".app-frame > img",
+          "src": "ferreteria/app-reportes.jpg",
+          "objectFit": "contain",
+          "objectPosition": "50% 0%",
+          "w": 718,
+          "h": 449,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".rubro-shot img",
+          "src": "kiosco/app-granel.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 489,
+          "h": 305,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".rubro-shot img",
+          "src": "gastronomia/app-mesas.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 489,
+          "h": 305,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".rubro-shot img",
+          "src": "peluqueria/app-agenda.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 489,
+          "h": 305,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".rubro-shot img",
+          "src": "taller/app-ordenes.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 489,
+          "h": 305,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".shot-crop img",
+          "src": "general/app-productos.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 454,
+          "h": 283,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".shot-crop img",
+          "src": "kiosco/app-stock.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 454,
+          "h": 283,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".phone img",
+          "src": "kiosco/movil-tienda-inicio.jpg",
+          "objectFit": "cover",
+          "objectPosition": "50% 0%",
+          "w": 152,
+          "h": 293,
+          "naturalW": 780,
+          "naturalH": 1688
+        },
+        {
+          "sel": ".phone img",
+          "src": "gastronomia/movil-mozo-mesas.jpg",
+          "objectFit": "cover",
+          "objectPosition": "50% 0%",
+          "w": 148,
+          "h": 285,
+          "naturalW": 780,
+          "naturalH": 1688
+        }
+      ]
+    },
+    {
+      "pageId": "home",
+      "pagePath": "/",
+      "viewport": "390x844",
+      "error": null,
+      "overflow": false,
+      "shotName": "home__390x844.png",
+      "midShot": "home__390x844__media.png",
+      "styles": [
+        {
+          "sel": ".laptop-screen img",
+          "src": "kiosco/app-inicio.jpg",
+          "objectFit": "contain",
+          "objectPosition": "50% 0%",
+          "w": 289,
+          "h": 181,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".app-frame > img",
+          "src": "kiosco/app-caja.jpg",
+          "objectFit": "contain",
+          "objectPosition": "50% 0%",
+          "w": 356,
+          "h": 223,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".app-frame > img",
+          "src": "kiosco/app-cobrar.jpg",
+          "objectFit": "contain",
+          "objectPosition": "50% 0%",
+          "w": 356,
+          "h": 223,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".app-frame > img",
+          "src": "ferreteria/app-reportes.jpg",
+          "objectFit": "contain",
+          "objectPosition": "50% 0%",
+          "w": 356,
+          "h": 223,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".rubro-shot img",
+          "src": "kiosco/app-granel.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 498,
+          "h": 311,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".rubro-shot img",
+          "src": "gastronomia/app-mesas.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 498,
+          "h": 311,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".rubro-shot img",
+          "src": "peluqueria/app-agenda.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 498,
+          "h": 311,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".rubro-shot img",
+          "src": "taller/app-ordenes.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 498,
+          "h": 311,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".shot-crop img",
+          "src": "general/app-productos.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 463,
+          "h": 290,
+          "naturalW": 1440,
+          "naturalH": 900
+        },
+        {
+          "sel": ".shot-crop img",
+          "src": "kiosco/app-stock.jpg",
+          "objectFit": "fill",
+          "objectPosition": "50% 50%",
+          "w": 463,
+          "h": 290,
+          "naturalW": 0,
+          "naturalH": 0
+        },
+        {
+          "sel": ".phone img",
+          "src": "kiosco/movil-tienda-inicio.jpg",
+          "objectFit": "cover",
+          "objectPosition": "50% 0%",
+          "w": 84,
+          "h": 162,
+          "naturalW": 780,
+          "naturalH": 1688
+        },
+        {
+          "sel": ".phone img",
+          "src": "gastronomia/movil-mozo-mesas.jpg",
+          "objectFit": "cover",
+          "objectPosition": "50% 0%",
+          "w": 148,
+          "h": 285,
+          "naturalW": 780,
+          "naturalH": 1688
+        }
+      ]
+    },
+    {
+      "pageId": "kiosco",
+      "pagePath": "/software-para-kioscos/",
+      "viewport": "1920x1080",
+      "error": null,
+      "overflow": false,
+      "shotName": "kiosco__1920x1080.png",
+      "midShot": "kiosco__1920x1080__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "kiosco",
+      "pagePath": "/software-para-kioscos/",
+      "viewport": "1440x900",
+      "error": null,
+      "overflow": false,
+      "shotName": "kiosco__1440x900.png",
+      "midShot": "kiosco__1440x900__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "kiosco",
+      "pagePath": "/software-para-kioscos/",
+      "viewport": "1366x768",
+      "error": null,
+      "overflow": false,
+      "shotName": "kiosco__1366x768.png",
+      "midShot": "kiosco__1366x768__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "kiosco",
+      "pagePath": "/software-para-kioscos/",
+      "viewport": "1024x768",
+      "error": null,
+      "overflow": false,
+      "shotName": "kiosco__1024x768.png",
+      "midShot": "kiosco__1024x768__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "kiosco",
+      "pagePath": "/software-para-kioscos/",
+      "viewport": "768x1024",
+      "error": null,
+      "overflow": false,
+      "shotName": "kiosco__768x1024.png",
+      "midShot": "kiosco__768x1024__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "kiosco",
+      "pagePath": "/software-para-kioscos/",
+      "viewport": "390x844",
+      "error": null,
+      "overflow": false,
+      "shotName": "kiosco__390x844.png",
+      "midShot": "kiosco__390x844__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "gastro",
+      "pagePath": "/software-para-restaurantes/",
+      "viewport": "1920x1080",
+      "error": null,
+      "overflow": false,
+      "shotName": "gastro__1920x1080.png",
+      "midShot": "gastro__1920x1080__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "gastro",
+      "pagePath": "/software-para-restaurantes/",
+      "viewport": "1440x900",
+      "error": null,
+      "overflow": false,
+      "shotName": "gastro__1440x900.png",
+      "midShot": "gastro__1440x900__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "gastro",
+      "pagePath": "/software-para-restaurantes/",
+      "viewport": "1366x768",
+      "error": null,
+      "overflow": false,
+      "shotName": "gastro__1366x768.png",
+      "midShot": "gastro__1366x768__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "gastro",
+      "pagePath": "/software-para-restaurantes/",
+      "viewport": "1024x768",
+      "error": null,
+      "overflow": false,
+      "shotName": "gastro__1024x768.png",
+      "midShot": "gastro__1024x768__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "gastro",
+      "pagePath": "/software-para-restaurantes/",
+      "viewport": "768x1024",
+      "error": null,
+      "overflow": false,
+      "shotName": "gastro__768x1024.png",
+      "midShot": "gastro__768x1024__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "gastro",
+      "pagePath": "/software-para-restaurantes/",
+      "viewport": "390x844",
+      "error": null,
+      "overflow": false,
+      "shotName": "gastro__390x844.png",
+      "midShot": "gastro__390x844__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "ropa",
+      "pagePath": "/software-para-tiendas-de-ropa/",
+      "viewport": "1920x1080",
+      "error": null,
+      "overflow": false,
+      "shotName": "ropa__1920x1080.png",
+      "midShot": "ropa__1920x1080__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "ropa",
+      "pagePath": "/software-para-tiendas-de-ropa/",
+      "viewport": "1440x900",
+      "error": null,
+      "overflow": false,
+      "shotName": "ropa__1440x900.png",
+      "midShot": "ropa__1440x900__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "ropa",
+      "pagePath": "/software-para-tiendas-de-ropa/",
+      "viewport": "1366x768",
+      "error": null,
+      "overflow": false,
+      "shotName": "ropa__1366x768.png",
+      "midShot": "ropa__1366x768__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "ropa",
+      "pagePath": "/software-para-tiendas-de-ropa/",
+      "viewport": "1024x768",
+      "error": null,
+      "overflow": false,
+      "shotName": "ropa__1024x768.png",
+      "midShot": "ropa__1024x768__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "ropa",
+      "pagePath": "/software-para-tiendas-de-ropa/",
+      "viewport": "768x1024",
+      "error": null,
+      "overflow": false,
+      "shotName": "ropa__768x1024.png",
+      "midShot": "ropa__768x1024__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "ropa",
+      "pagePath": "/software-para-tiendas-de-ropa/",
+      "viewport": "390x844",
+      "error": null,
+      "overflow": false,
+      "shotName": "ropa__390x844.png",
+      "midShot": "ropa__390x844__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "ferreteria",
+      "pagePath": "/software-para-ferreterias/",
+      "viewport": "1920x1080",
+      "error": null,
+      "overflow": false,
+      "shotName": "ferreteria__1920x1080.png",
+      "midShot": "ferreteria__1920x1080__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "ferreteria",
+      "pagePath": "/software-para-ferreterias/",
+      "viewport": "1440x900",
+      "error": null,
+      "overflow": false,
+      "shotName": "ferreteria__1440x900.png",
+      "midShot": "ferreteria__1440x900__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "ferreteria",
+      "pagePath": "/software-para-ferreterias/",
+      "viewport": "1366x768",
+      "error": null,
+      "overflow": false,
+      "shotName": "ferreteria__1366x768.png",
+      "midShot": "ferreteria__1366x768__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "ferreteria",
+      "pagePath": "/software-para-ferreterias/",
+      "viewport": "1024x768",
+      "error": null,
+      "overflow": false,
+      "shotName": "ferreteria__1024x768.png",
+      "midShot": "ferreteria__1024x768__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "ferreteria",
+      "pagePath": "/software-para-ferreterias/",
+      "viewport": "768x1024",
+      "error": null,
+      "overflow": false,
+      "shotName": "ferreteria__768x1024.png",
+      "midShot": "ferreteria__768x1024__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "ferreteria",
+      "pagePath": "/software-para-ferreterias/",
+      "viewport": "390x844",
+      "error": null,
+      "overflow": false,
+      "shotName": "ferreteria__390x844.png",
+      "midShot": "ferreteria__390x844__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "general",
+      "pagePath": "/software-para-comercios/",
+      "viewport": "1920x1080",
+      "error": null,
+      "overflow": false,
+      "shotName": "general__1920x1080.png",
+      "midShot": "general__1920x1080__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "general",
+      "pagePath": "/software-para-comercios/",
+      "viewport": "1440x900",
+      "error": null,
+      "overflow": false,
+      "shotName": "general__1440x900.png",
+      "midShot": "general__1440x900__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "general",
+      "pagePath": "/software-para-comercios/",
+      "viewport": "1366x768",
+      "error": null,
+      "overflow": false,
+      "shotName": "general__1366x768.png",
+      "midShot": "general__1366x768__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "general",
+      "pagePath": "/software-para-comercios/",
+      "viewport": "1024x768",
+      "error": null,
+      "overflow": false,
+      "shotName": "general__1024x768.png",
+      "midShot": "general__1024x768__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "general",
+      "pagePath": "/software-para-comercios/",
+      "viewport": "768x1024",
+      "error": null,
+      "overflow": false,
+      "shotName": "general__768x1024.png",
+      "midShot": "general__768x1024__media.png",
+      "styles": []
+    },
+    {
+      "pageId": "general",
+      "pagePath": "/software-para-comercios/",
+      "viewport": "390x844",
+      "error": null,
+      "overflow": false,
+      "shotName": "general__390x844.png",
+      "midShot": "general__390x844__media.png",
+      "styles": []
+    }
+  ]
+}

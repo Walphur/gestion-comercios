@@ -7,6 +7,56 @@
   document.head.appendChild(s);
 })();
 
+/* F1.1: Google Analytics 4 — Measurement ID configurable.
+   Para activar: reemplazar GA4_MEASUREMENT_ID con el ID real de la propiedad GA4 (ej: G-XXXXXXXXXX).
+   Variable de entorno en Cloudflare Pages: GA4_MEASUREMENT_ID (inyectar al build o mantener aquí).
+   Complementa Google Ads AW-773768520; no duplica las conversiones de Ads (gtag config independiente).
+   Si el ID está vacío, el bloque no se carga: sin impacto en Ads. */
+(function () {
+  var GA4_MEASUREMENT_ID = ""; /* ← PENDIENTE: completar con G-XXXXXXXXXX al crear la propiedad GA4 */
+  if (!GA4_MEASUREMENT_ID) return; /* stub: sin ID → sin carga */
+  if (document.querySelector("script[data-ga4]")) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+  window.gtag("js", new Date());
+  window.gtag("config", GA4_MEASUREMENT_ID, { send_page_view: true });
+  var s = document.createElement("script");
+  s.src = "https://www.googletagmanager.com/gtag/js?id=" + GA4_MEASUREMENT_ID;
+  s.setAttribute("data-ga4", "1");
+  s.async = true;
+  document.head.appendChild(s);
+})();
+
+/* F1.2: Atribución UTM — first-touch + last-touch en localStorage (walqo.pro).
+   Claves: walqo_attribution_first (primer hit con UTM), walqo_attribution_last (último hit con UTM).
+   Campos: utm_source, utm_medium, utm_campaign, utm_content, utm_term, landing_page, referrer, touch_at.
+   La app web (misma origen walqo.pro) lee estas claves al registrar la cuenta.
+   Desktop: no tiene acceso al localStorage de walqo.pro; la atribución queda documentada como limitación.
+   NUNCA modifica planes ni precios: es solo analítico. Se rechaza si no tiene utm_source válido. */
+(function () {
+  try {
+    var q = new URLSearchParams(location.search);
+    var utmSource = q.get("utm_source");
+    if (!utmSource || utmSource.length > 100) return; /* solo guardar si hay UTM válido */
+    var touch = {
+      utm_source: utmSource,
+      utm_medium: q.get("utm_medium") || null,
+      utm_campaign: q.get("utm_campaign") || null,
+      utm_content: q.get("utm_content") || null,
+      utm_term: q.get("utm_term") || null,
+      landing_page: location.pathname + location.search,
+      referrer: document.referrer || null,
+      touch_at: new Date().toISOString(),
+    };
+    /* first-touch: solo escribir si no existe todavía */
+    if (!localStorage.getItem("walqo_attribution_first")) {
+      localStorage.setItem("walqo_attribution_first", JSON.stringify(touch));
+    }
+    /* last-touch: siempre actualizar con el último hit */
+    localStorage.setItem("walqo_attribution_last", JSON.stringify(touch));
+  } catch (e) { /* sin localStorage (modo privado): silencioso */ }
+})();
+
 (function () {
   var ADS_ID = "AW-773768520";
   if (document.querySelector("script[data-gtag]")) return;
@@ -125,6 +175,21 @@
     }
   }
 
+  /* F1.1: Enviar evento a GA4 si está activo. No repite conversiones de Ads. */
+  function ga4Event(eventName, params) {
+    try {
+      if (typeof window.gtag !== "function") return;
+      var p = Object.assign({ page_path: location.pathname }, params || {});
+      var utm = campaign();
+      if (utm) {
+        if (utm.utm_source) p.source = utm.utm_source;
+        if (utm.utm_campaign) p.campaign = utm.utm_campaign;
+        if (utm.utm_medium) p.medium = utm.utm_medium;
+      }
+      window.gtag("event", eventName, p);
+    } catch (e) { /* silencioso */ }
+  }
+
   var REPO = "Walphur/gestion-comercios";
   var WA_HELP = "https://wa.me/5492664580915?text=" + encodeURIComponent("Hola! No me deja descargar el instalador de WalQo.");
   var btn = document.getElementById("dl-btn");
@@ -197,15 +262,20 @@
     if (!event.target.closest) return;
     var wa = event.target.closest('a[href^="https://wa.me/"]');
     if (wa) convert("whatsapp");
-    var el = event.target.closest("[data-track], [data-download], [data-whatsapp], [data-buy]");
+    var el = event.target.closest("[data-track], [data-download], [data-whatsapp], [data-buy], [data-web-open]");
     if (!el) return;
     if (el.hasAttribute("data-download") && !wa) convert("descarga");
     if (el.hasAttribute("data-track")) track(el.getAttribute("data-track"));
     if (el.hasAttribute("data-download")) {
       track("descargar");
       track("instalacion");
+      ga4Event("desktop_download_click");
     }
-    if (el.hasAttribute("data-whatsapp")) track("whatsapp");
+    if (el.hasAttribute("data-web-open")) ga4Event("web_open_click");
+    if (el.hasAttribute("data-whatsapp")) {
+      track("whatsapp");
+      ga4Event("whatsapp_click");
+    }
     if (el.hasAttribute("data-buy")) track("inicio_compra");
   });
 
@@ -214,6 +284,7 @@
     if (pricesSeen) return;
     pricesSeen = true;
     track("visita_precios");
+    ga4Event("pricing_view");
   }
   if (/\/precios\/?$/.test(location.pathname.replace(/\/index\.html$/, ""))) seePrices();
   var priceBlock = document.getElementById("precios");
@@ -614,7 +685,10 @@
   }
 
   document.querySelectorAll(".rubro").forEach(function (btn) {
-    btn.addEventListener("click", function () { showRubro(btn); });
+    btn.addEventListener("click", function () {
+      showRubro(btn);
+      ga4Event("landing_rubro_view", { rubro: btn.getAttribute("data-rubro") || "" });
+    });
   });
   var rubroOn = document.querySelector(".rubro.is-on");
   if (rubroOn) showRubro(rubroOn);

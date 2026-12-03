@@ -2,7 +2,9 @@
  * Promos de prueba: la prueba empezada dentro de la ventana dura `days` en vez de 7.
  * Mismas fechas que src/config/trialPromo.ts y src-tauri/src/license.rs.
  */
-export const TRIAL_BASE_DAYS = 7;
+/** Base permanente de 30 días — no depende de ninguna promo.
+ *  Cambio coordinado en 3 archivos: src/config/trialPromo.ts, workers/license-api/src/trialPromo.ts, src-tauri/src/license.rs. */
+export const TRIAL_BASE_DAYS = 30;
 
 export const TRIAL_PROMOS = [
   { name: "Promo Cyber", startsAt: "2026-11-02T03:00:00Z", endsAt: "2026-11-09T02:59:59Z", days: 30 },

@@ -2,7 +2,9 @@
  * Promos de prueba: la prueba empezada dentro de la ventana dura `days` en vez de 7.
  * La PC las aplica en src-tauri/src/license.rs y el servidor en workers/license-api (mismas fechas).
  */
-export const TRIAL_BASE_DAYS = 7;
+/** Base permanente de 30 días — no depende de ninguna promo. Cambio coordinado en 3 archivos:
+ *  src/config/trialPromo.ts, workers/license-api/src/trialPromo.ts, src-tauri/src/license.rs. */
+export const TRIAL_BASE_DAYS = 30;
 
 export interface TrialPromo {
   name: string;

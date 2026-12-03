@@ -1,7 +1,7 @@
 {
     "v": 1,
     "name": "WalQo",
-    "summary": "F0 audit done (2026-12-02): 6 docs en docs/growth/. App v1.3.57, 15 rubros, trial 7d base (promo 30d hasta 31/12), Google Ads AW-773768520, sin GA4, embudo parcialmente instrumentado. Gastro IS sin QA local verde. Waiting Juan approve before F1.",
+    "summary": "F1 implementado (2026-12-02): trial base 7d→30d, GA4 stub en site.js, UTM first/last-touch localStorage, /v1/events/track idempotente, schema-migration-v32.sql, /admin/stats extendido con growthStats, dashboard licencias-admin.html + panel growth. 7 docs en docs/growth/. SIN deploy ni release; pendiente autorización de Juan para wrangler deploy + release Desktop.",
     "scope": "producto",
     "kind": "otro",
     "experience": "programador",
@@ -53,7 +53,7 @@
         "No inventar certificados ni credenciales",
         "No ampliar la infraestructura de tests salvo un bug o una función nueva"
     ],
-    "next": "F0 audit done. Waiting Juan approve before F1 (medición: GA4, UTM persistence, trial_started event, first_sale event). Sin publish app ni release hasta «publicá».",
+    "next": "F1 completo (código + docs + tests). Pendiente: (1) Juan provee GA4 Measurement ID para activar GA4 en site.js; (2) Juan autoriza 'wrangler d1 execute --remote' de schema-migration-v32.sql; (3) Juan autoriza wrangler deploy license-api + npm run publish:web; (4) release Desktop cuando corresponda. Sin cambiar precios, planes ni licencias pagas.",
     "files": {
         "context": "project-context.md",
         "roadmap": "roadmap.md",

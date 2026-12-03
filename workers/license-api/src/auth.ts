@@ -545,6 +545,8 @@ export async function handleAuthRegister(req: Request, env: AuthEnv): Promise<Re
     seller_code?: string;
     /** Escritorio | Web elegida en el alta. Se fija en la licencia al verificar. */
     modality?: string;
+    /** F1.2: Atribución UTM leída de localStorage (solo analítico; nunca modifica planes ni precios). */
+    attribution?: { first_touch?: Record<string, unknown>; last_touch?: Record<string, unknown> } | null;
   } | null;
   if (!body) return err("JSON inválido", "bad_json");
 
@@ -662,6 +664,19 @@ export async function handleAuthRegister(req: Request, env: AuthEnv): Promise<Re
 
   if (sellerCode) {
     await env.DB.prepare("UPDATE accounts SET seller_code = ?1 WHERE id = ?2").bind(sellerCode, id).run();
+  }
+
+  // F1.2: Atribución UTM — solo analítica; nunca modifica planes ni precios.
+  // La columna attribution_json se agregó en schema-migration-v32.
+  if (body?.attribution) {
+    try {
+      const sanitizedAttr = JSON.stringify(body.attribution).slice(0, 2000);
+      await env.DB.prepare("UPDATE accounts SET attribution_json = ?1 WHERE id = ?2")
+        .bind(sanitizedAttr, id)
+        .run();
+    } catch {
+      /* schema v32 no aplicada todavía: silencioso */
+    }
   }
 
   // Preferencia de modalidad hasta el verify (schema opcional; si no hay columna, se manda de nuevo al verificar).
