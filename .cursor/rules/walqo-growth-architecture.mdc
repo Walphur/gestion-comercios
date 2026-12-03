@@ -1,0 +1,78 @@
+---
+description: Arquitectura del WalQo Growth Engine y su integración con Desktop/Web sin duplicar licencias.
+alwaysApply: true
+---
+
+# WALQO GROWTH ARCHITECTURE
+
+## PRINCIPIO GENERAL
+
+WalQo Growth Engine es el sistema de adquisición, activación, conversión y retención comercial de WalQo.
+
+Debe integrarse con la arquitectura existente sin duplicar responsabilidades.
+
+## ARQUITECTURA OPERATIVA
+
+WalQo tiene dos modalidades independientes:
+
+### Desktop
+
+- Aplicación de escritorio.
+- Arquitectura operativa local.
+- Base de datos independiente.
+- Modalidad de gestión comercial de escritorio.
+
+### Web
+
+- Arquitectura cloud-first.
+- Operación gastronómica.
+- Datos compartidos dentro del comercio.
+- Acceso desde diferentes dispositivos.
+
+## REGLAS INVIOLABLES
+
+1. Desktop y Web no comparten bases de datos operativas.
+2. No implementar sincronización automática Desktop-Web.
+3. Una licencia corresponde a una sola modalidad operativa activa.
+4. No permitir ERP simultáneo en ambas modalidades.
+5. Permanente es exclusivo de Desktop.
+6. Los cupos existentes no deben modificarse sin autorización.
+7. Las licencias se validan desde backend.
+8. Growth Engine no debe convertirse en una segunda API de licencias.
+9. La licencia actual es la fuente de verdad sobre modalidad y autorización.
+10. No duplicar entidades, validaciones o motores ya existentes.
+
+## INTEGRACIONES
+
+Growth Engine puede gestionar:
+
+- Leads.
+- Campañas.
+- Registros.
+- Trials.
+- Eventos comerciales.
+- Conversión.
+- Métricas.
+- Comunicaciones.
+
+La gestión operativa de licencias permanece en el sistema de licencias existente.
+
+## DESARROLLO
+
+Antes de implementar:
+
+- Inspeccionar el código existente.
+- Identificar servicios reutilizables.
+- Revisar contratos API.
+- Revisar modelos y migraciones.
+- Identificar dependencias.
+
+Toda modificación debe respetar la arquitectura modular actual.
+
+## PRODUCCIÓN
+
+- No desplegar sin autorización explícita.
+- No publicar cambios en producción.
+- No ejecutar migraciones remotas sin autorización.
+- No modificar secretos.
+- No cambiar configuraciones comerciales vigentes sin aprobación.

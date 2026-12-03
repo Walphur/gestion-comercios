@@ -1,0 +1,113 @@
+---
+description: Estándares de marketing, branding, UX y conversión para todas las experiencias comerciales de WalQo.
+globs:
+  - docs/**/*.html
+  - docs/**/*.css
+  - docs/**/*.js
+  - marketing/**/*
+alwaysApply: false
+---
+
+# WALQO MARKETING QUALITY
+
+## IDENTIDAD
+
+Mantener la identidad visual vigente de WalQo.
+
+- Azul noche.
+- Negro azulado.
+- Azul eléctrico.
+- Blanco.
+- Tipografía moderna.
+- Estética tecnológica premium.
+- Interfaces limpias.
+- Composiciones profesionales.
+
+No modificar el logotipo.
+
+No introducir estilos visuales incompatibles con la marca.
+
+## OBJETIVO
+
+Toda página comercial debe conducir a una acción concreta:
+
+- Iniciar prueba gratuita.
+- Descargar Desktop.
+- Acceder a Web.
+- Consultar por WhatsApp.
+
+## COMUNICACIÓN
+
+No vender funcionalidades aisladas.
+
+Vender soluciones a problemas concretos del comerciante.
+
+Ejemplos:
+
+- Controlar las ventas.
+- Organizar productos.
+- Gestionar existencias.
+- Administrar mesas y comandas.
+- Agilizar pedidos.
+- Tener información comercial organizada.
+
+Utilizar únicamente funcionalidades implementadas y verificadas.
+
+## RUBROS
+
+Cada rubro debe tener comunicación propia.
+
+No duplicar landing pages cambiando solamente el título.
+
+Cada página debe contemplar:
+
+- Necesidad del rubro.
+- Propuesta de valor.
+- Funciones disponibles.
+- Capturas reales.
+- Demostración.
+- Preguntas frecuentes.
+- CTA de prueba gratuita.
+
+## CONVERSIÓN
+
+Los CTA deben ser visibles y claros.
+
+El trial de 30 días debe comunicarse de manera consistente.
+
+El contacto comercial debe dirigir al WhatsApp oficial.
+
+No utilizar botones sin funcionalidad.
+
+No ocultar condiciones importantes.
+
+## DISEÑO
+
+Priorizar:
+
+- Responsive.
+- Accesibilidad.
+- Velocidad.
+- Jerarquía visual.
+- Legibilidad.
+- Consistencia.
+- Conversión.
+
+Evitar:
+
+- Plantillas genéricas.
+- Textos excesivos.
+- Animaciones innecesarias.
+- Mockups falsos.
+- Funcionalidades inventadas.
+- Promesas no comprobables.
+
+## VIDEOS
+
+Utilizar interfaces reales.
+
+No simular funcionalidades inexistentes.
+
+Cada formato debe tener composición propia.
+
+Los videos deben priorizar demostración, claridad y beneficio comercial.

@@ -1,0 +1,98 @@
+---
+description: Reglas comerciales WalQo — trial 30 días, WhatsApp, precios y modalidades Desktop/Web.
+alwaysApply: true
+---
+
+# WALQO COMMERCIAL RULES
+
+## MODELO COMERCIAL
+
+Objetivos:
+
+- Conseguir descargas.
+- Conseguir instalaciones.
+- Conseguir usuarios de prueba.
+- Convertir usuarios de prueba en clientes pagos.
+- Aumentar suscripciones.
+- Reducir cancelaciones.
+
+Público:
+Todos los rubros comerciales confirmados por el producto.
+
+## TRIAL
+
+Duración comercial definida: 30 días.
+
+Reglas:
+
+- El trial debe tener una duración configurable.
+- El valor inicial debe ser 30 días.
+- La duración no debe estar duplicada en múltiples componentes.
+- La fecha de inicio debe establecerse en backend.
+- La fecha de vencimiento debe calcularse en backend.
+- El cliente no puede manipular fechas.
+- El vencimiento debe verificarse en el servidor.
+- Registrar historial de asignaciones y modificaciones.
+- Implementar idempotencia.
+- Evitar asignaciones duplicadas no autorizadas.
+- No extender pruebas automáticamente.
+- Las extensiones requieren autorización.
+- El vencimiento no debe eliminar datos del usuario.
+- Comunicar claramente la fecha de vencimiento.
+
+El trial no implica una suscripción paga automática.
+
+Nunca realizar cobros sin consentimiento explícito.
+
+## CONTRATACIÓN
+
+Canal principal: WhatsApp.
+
+El recorrido comercial debe permitir:
+
+1. Conocer los planes.
+2. Consultar funcionalidades.
+3. Consultar precios vigentes.
+4. Iniciar conversación por WhatsApp.
+5. Identificar al interesado.
+6. Registrar el origen de la consulta.
+7. Registrar el resultado comercial.
+8. Activar la licencia correspondiente después de confirmar la contratación.
+
+No desarrollar checkout automático de suscripciones en esta etapa.
+
+No inventar números de WhatsApp.
+Utilizar el número oficial configurado en el proyecto.
+
+## PRECIOS
+
+- No inventar precios.
+- No cambiar precios existentes.
+- No crear promociones sin autorización.
+- Consultar siempre la configuración comercial vigente.
+- No confundir licencias permanentes con suscripciones.
+
+## MODALIDADES
+
+Desktop y Web tienen reglas comerciales independientes.
+
+Permanente:
+
+- Exclusivo Desktop.
+- Mantener los cupos y condiciones vigentes.
+
+Trial:
+
+- Compatible con las modalidades habilitadas.
+- Una sola modalidad activa por licencia.
+
+## EXPERIENCIA COMERCIAL
+
+Los mensajes deben:
+
+- Ser claros.
+- Explicar beneficios reales.
+- Evitar promesas exageradas.
+- Informar límites y condiciones.
+- Mostrar la modalidad correcta.
+- Facilitar el contacto comercial.

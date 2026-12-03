@@ -1,0 +1,105 @@
+---
+description: Analytics comercial WalQo — eventos, atribución UTM, privacidad y publicidad sin gasto automático.
+alwaysApply: true
+---
+
+# WALQO ANALYTICS AND PRIVACY
+
+## OBJETIVO
+
+Medir el recorrido comercial desde la primera visita hasta la contratación.
+
+## EVENTOS
+
+Registrar eventos relevantes:
+
+- page_view.
+- landing_view.
+- trial_started.
+- download_clicked.
+- registration_completed.
+- installation_completed, cuando exista señal confiable.
+- business_configured.
+- products_created.
+- first_sale_completed.
+- onboarding_completed.
+- plan_viewed.
+- whatsapp_clicked.
+- lead_created.
+- subscription_activated.
+- trial_expired.
+- subscription_cancelled.
+
+No registrar eventos que no puedan comprobarse.
+
+## ATRIBUCIÓN
+
+Soportar:
+
+- utm_source.
+- utm_medium.
+- utm_campaign.
+- utm_content.
+- utm_term.
+
+Conservar atribución desde la primera visita hasta el registro y el lead comercial, cuando sea técnicamente posible y exista consentimiento.
+
+No sobrescribir arbitrariamente la primera fuente de adquisición.
+
+## INDICADORES
+
+Medir:
+
+- Visitas.
+- Descargas.
+- Registros.
+- Trials.
+- Activaciones.
+- Primeras operaciones.
+- Leads de WhatsApp.
+- Conversiones a pago.
+- MRR.
+- Churn.
+- Conversión por rubro.
+- Conversión por campaña.
+- Costo de adquisición, cuando existan datos de gasto reales.
+
+## PRIVACIDAD
+
+- Recopilar únicamente información necesaria.
+- Respetar consentimiento.
+- Evitar información sensible en eventos.
+- No almacenar contraseñas en analytics.
+- No registrar datos de ventas individuales en herramientas publicitarias.
+- Restringir acceso a métricas administrativas.
+- Definir políticas de retención.
+- Respetar preferencias de comunicaciones.
+
+## WHATSAPP
+
+Cuando se inicia una conversación:
+
+- Registrar el clic.
+- Identificar campaña y landing de origen cuando sea posible.
+- Utilizar un identificador de lead no sensible.
+- No asumir que un clic equivale a una venta.
+- Registrar la contratación únicamente después de su confirmación.
+
+## CALIDAD DE DATOS
+
+- Eventos idempotentes.
+- Timestamps consistentes.
+- Identificadores estables.
+- Evitar duplicaciones.
+- Validar datos del servidor.
+- No calcular conversiones sobre eventos incompletos.
+
+## PUBLICIDAD
+
+Presupuesto inicial definido: pequeño.
+
+No realizar gastos automáticamente.
+
+No conectar cuentas publicitarias ni activar campañas pagas sin autorización.
+
+Toda decisión de aumentar presupuesto debe apoyarse en resultados medidos.
