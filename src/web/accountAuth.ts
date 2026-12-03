@@ -6,7 +6,7 @@ import type { AuthLoginResult, AuthRegisterResult, AuthVerifyResult } from "../l
 import { setWebToken, webCall } from "./api";
 
 export type { AuthLoginResult, AuthRegisterResult, AuthVerifyResult } from "../lib/accountAuth";
-export { checkSellerCode } from "../lib/accountAuth";
+export { checkSellerCode, readAttribution } from "../lib/accountAuth";
 
 type SessionResult = AuthLoginResult & { token?: string };
 
@@ -29,6 +29,7 @@ export async function registerAccount(input: {
   team_size?: string;
   seller_code?: string;
   modality?: "desktop" | "web";
+  attribution?: { first_touch?: Record<string, string | null>; last_touch?: Record<string, string | null> } | null;
 }): Promise<AuthRegisterResult> {
   return webCall("/v1/session/register", input);
 }
