@@ -1,12 +1,25 @@
 {
-  "voice": "es-AR-ElenaNeural",
-  "rate": "-4%",
-  "pitch": "+0Hz",
-  "note": "Neural Edge TTS + loudnorm. Para locución humana: reemplazar public/audio/shorts/<id>.wav",
-  "createdAt": "2026-12-02T19:50:48.561Z",
+  "provider": "openai",
+  "createdAt": "2026-12-02T23:59:46.464Z",
   "spots": [
-    "control",
-    "mostrador",
-    "gastro"
-  ]
+    {
+      "id": "control",
+      "duration": 10.166,
+      "model": "gpt-4o-mini-tts",
+      "voice": "coral"
+    },
+    {
+      "id": "mostrador",
+      "duration": 9.662,
+      "model": "gpt-4o-mini-tts",
+      "voice": "coral"
+    },
+    {
+      "id": "gastro",
+      "duration": 10.07,
+      "model": "gpt-4o-mini-tts",
+      "voice": "coral"
+    }
+  ],
+  "note": "WAV en public/audio/shorts/. Key solo en .env local (gitignored)."
 }

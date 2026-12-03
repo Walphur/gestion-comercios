@@ -43,14 +43,24 @@ Salida:
 - `renders/shorts/walqo-*-horizontal.mp4`
 - Copias en `docs/marketing/videos/shorts/`
 
-### Locución más natural / humana
+### Locución (OpenAI)
+
+Poné la key en `marketing/video/.env` (gitignored):
+
+```
+OPENAI_API_KEY=sk-...
+OPENAI_TTS_MODEL=gpt-4o-mini-tts
+OPENAI_TTS_VOICE=coral
+```
 
 ```bash
 npm run voice:shorts
-# o reemplazá public/audio/shorts/control.wav (y mostrador/gastro)
+npm run build
 ```
 
-Voz por defecto: `es-AR-ElenaNeural` + normalización. Sin API de locutor humano en el repo.
+Si el antivirus/proxy rompe TLS en Windows: `$env:NODE_TLS_REJECT_UNAUTHORIZED='0'; npm run voice:shorts`
+
+Sin key, cae a Edge Elena. También podés reemplazar a mano `public/audio/shorts/*.wav`.
 
 ## Estructura
 
