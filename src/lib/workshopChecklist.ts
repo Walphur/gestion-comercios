@@ -52,6 +52,119 @@ export interface WorkshopIntakeExtras {
   obs_general?: string;
 }
 
+/** Posiciones de neumático (DI/DD/TI/TD + auxilio). */
+export const TIRE_POSITIONS = ["fl", "fr", "rl", "rr", "spare"] as const;
+export type TirePosition = (typeof TIRE_POSITIONS)[number];
+
+export const TIRE_POSITION_LABELS: Record<TirePosition, string> = {
+  fl: "DI",
+  fr: "DD",
+  rl: "TI",
+  rr: "TD",
+  spare: "Auxilio",
+};
+
+export const TIRE_POSITION_FULL_LABELS: Record<TirePosition, string> = {
+  fl: "Delantera izquierda",
+  fr: "Delantera derecha",
+  rl: "Trasera izquierda",
+  rr: "Trasera derecha",
+  spare: "Auxilio",
+};
+
+export const TIRE_FAULT_IDS = [
+  "bordes",
+  "centro",
+  "borde_ext",
+  "borde_int",
+  "diagonal",
+  "puntual",
+  "banda_irregular",
+  "abombamiento",
+] as const;
+export type TireFaultId = (typeof TIRE_FAULT_IDS)[number];
+
+export const TIRE_FAULT_LABELS: Record<TireFaultId, string> = {
+  bordes: "Desgaste irregular en los bordes",
+  centro: "Desgaste en el centro",
+  borde_ext: "Desgaste irregular en el borde exterior",
+  borde_int: "Desgaste irregular en el borde interior",
+  diagonal: "Desgaste en diagonal",
+  puntual: "Desgaste puntual",
+  banda_irregular: "Desgaste irregular de la banda",
+  abombamiento: "Abombamiento del flanco",
+};
+
+/** Etiquetas cortas para chips en celular. */
+export const TIRE_FAULT_SHORT_LABELS: Record<TireFaultId, string> = {
+  bordes: "Bordes",
+  centro: "Centro",
+  borde_ext: "Borde ext.",
+  borde_int: "Borde int.",
+  diagonal: "Diagonal",
+  puntual: "Puntual",
+  banda_irregular: "Banda irreg.",
+  abombamiento: "Abombamiento",
+};
+
+export interface WorkshopTireEntry {
+  /** Desgaste 0|25|50|75|100 (mismos pasos que CHECKLIST_PCT_STEPS). */
+  pct: 0 | 25 | 50 | 75 | 100;
+  faults: TireFaultId[];
+  note?: string;
+}
+
+export type TirePct = WorkshopTireEntry["pct"];
+
+export type WorkshopTires = Partial<Record<TirePosition, WorkshopTireEntry>>;
+
+export const BODY_MARK_VIEWS = ["front", "rear", "left", "right"] as const;
+export type BodyMarkView = (typeof BODY_MARK_VIEWS)[number];
+
+export const BODY_MARK_VIEW_LABELS: Record<BodyMarkView, string> = {
+  front: "Frente",
+  rear: "Atrás",
+  left: "Izquierda",
+  right: "Derecha",
+};
+
+export const BODY_MARK_KINDS = ["rayon", "golpe", "faltante"] as const;
+export type BodyMarkKind = (typeof BODY_MARK_KINDS)[number];
+
+export const BODY_MARK_KIND_LABELS: Record<BodyMarkKind, string> = {
+  rayon: "Rayón",
+  golpe: "Golpe",
+  faltante: "Faltante",
+};
+
+export interface WorkshopBodyMark {
+  id: string;
+  view: BodyMarkView;
+  /** Coordenada relativa 0–1 dentro del croquis. */
+  x: number;
+  y: number;
+  kind: BodyMarkKind;
+  note?: string;
+}
+
+export const INVENTORY_CHIP_OPTIONS = [
+  "Documentación",
+  "Herramientas",
+  "Gato",
+  "Extintor",
+  "Botiquín",
+  "Espejos",
+  "Radio / estéreo",
+  "Cargador",
+  "Alfombras",
+  "Antena",
+] as const;
+
+export interface WorkshopInventory {
+  items: string[];
+  notes?: string;
+}
+
 export interface WorkshopChecklist {
   pct: Partial<Record<ChecklistPctKey, number>>;
   bad: Partial<Record<ChecklistPctKey | ChecklistTextKey, boolean>>;
@@ -61,6 +174,14 @@ export interface WorkshopChecklist {
   motivo: string;
   /** Opcional: datos del wizard celular; parse tipado los conserva al re-guardar. */
   intake?: WorkshopIntakeExtras;
+  /** Neumáticos por rueda (celular / PC). */
+  tires?: WorkshopTires;
+  /** Marcas de carrocería en croquis. */
+  body_marks?: WorkshopBodyMark[];
+  /** Inventario rápido al ingresar. */
+  inventory?: WorkshopInventory;
+  /** Campos desconocidos de versiones futuras (se re-serializan sin tocar). */
+  [extra: string]: unknown;
 }
 
 export const CHECKLIST_PCT_KEYS = [
@@ -144,6 +265,105 @@ export const CHECKLIST_COMPONENT_LABELS: Record<ChecklistComponentFlag, string> 
   buje_barra_estabilizadora: "Buje barra estabilizadora",
 };
 
+const KNOWN_CHECKLIST_KEYS = new Set([
+  "pct",
+  "bad",
+  "text",
+  "components",
+  "toggles",
+  "motivo",
+  "intake",
+  "tires",
+  "body_marks",
+  "inventory",
+]);
+
+function snapTirePct(value: unknown): TirePct {
+  const n = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(n)) return 100;
+  let best: TirePct = 100;
+  let bestDist = Infinity;
+  for (const step of CHECKLIST_PCT_STEPS) {
+    const d = Math.abs(step - n);
+    if (d < bestDist) {
+      bestDist = d;
+      best = step;
+    }
+  }
+  return best;
+}
+
+function isTireFaultId(v: unknown): v is TireFaultId {
+  return typeof v === "string" && (TIRE_FAULT_IDS as readonly string[]).includes(v);
+}
+
+function isTirePosition(v: unknown): v is TirePosition {
+  return typeof v === "string" && (TIRE_POSITIONS as readonly string[]).includes(v);
+}
+
+function isBodyMarkView(v: unknown): v is BodyMarkView {
+  return typeof v === "string" && (BODY_MARK_VIEWS as readonly string[]).includes(v);
+}
+
+function isBodyMarkKind(v: unknown): v is BodyMarkKind {
+  return typeof v === "string" && (BODY_MARK_KINDS as readonly string[]).includes(v);
+}
+
+function clamp01(n: number): number {
+  if (!Number.isFinite(n)) return 0.5;
+  return Math.max(0, Math.min(1, n));
+}
+
+export function normalizeWorkshopTires(raw: unknown): WorkshopTires | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const out: WorkshopTires = {};
+  let any = false;
+  for (const [key, entry] of Object.entries(raw as Record<string, unknown>)) {
+    if (!isTirePosition(key) || !entry || typeof entry !== "object") continue;
+    const e = entry as { pct?: unknown; faults?: unknown; note?: unknown };
+    const faults = Array.isArray(e.faults) ? e.faults.filter(isTireFaultId) : [];
+    const note = typeof e.note === "string" && e.note.trim() ? e.note.trim() : undefined;
+    out[key] = { pct: snapTirePct(e.pct), faults, ...(note ? { note } : {}) };
+    any = true;
+  }
+  return any ? out : undefined;
+}
+
+export function normalizeBodyMarks(raw: unknown): WorkshopBodyMark[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: WorkshopBodyMark[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const m = item as Record<string, unknown>;
+    if (!isBodyMarkView(m.view) || !isBodyMarkKind(m.kind)) continue;
+    const id =
+      typeof m.id === "string" && m.id.trim()
+        ? m.id.trim()
+        : `m_${out.length}_${Math.random().toString(36).slice(2, 8)}`;
+    const note = typeof m.note === "string" && m.note.trim() ? m.note.trim() : undefined;
+    out.push({
+      id,
+      view: m.view,
+      x: clamp01(Number(m.x)),
+      y: clamp01(Number(m.y)),
+      kind: m.kind,
+      ...(note ? { note } : {}),
+    });
+  }
+  return out.length ? out : undefined;
+}
+
+export function normalizeInventory(raw: unknown): WorkshopInventory | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as { items?: unknown; notes?: unknown };
+  const items = Array.isArray(r.items)
+    ? r.items.filter((x): x is string => typeof x === "string" && x.trim().length > 0).map((x) => x.trim())
+    : [];
+  const notes = typeof r.notes === "string" && r.notes.trim() ? r.notes.trim() : undefined;
+  if (!items.length && !notes) return undefined;
+  return { items, ...(notes ? { notes } : {}) };
+}
+
 export function emptyWorkshopChecklist(): WorkshopChecklist {
   return {
     pct: {
@@ -160,22 +380,135 @@ export function emptyWorkshopChecklist(): WorkshopChecklist {
   };
 }
 
+export function formatTiresLegacySummary(tires: WorkshopTires | undefined): string {
+  if (!tires) return "";
+  const parts: string[] = [];
+  for (const pos of TIRE_POSITIONS) {
+    const entry = tires[pos];
+    if (!entry) continue;
+    const faultBits = entry.faults.map((f) => TIRE_FAULT_SHORT_LABELS[f]).filter(Boolean);
+    let bit = `${TIRE_POSITION_LABELS[pos]} ${entry.pct}%`;
+    if (faultBits.length) bit += ` (${faultBits.join(", ")})`;
+    if (entry.note?.trim()) bit += ` — ${entry.note.trim()}`;
+    parts.push(bit);
+  }
+  return parts.join(" · ");
+}
+
+export function formatBodyMarksLegacySummary(marks: WorkshopBodyMark[] | undefined): string {
+  if (!marks?.length) return "";
+  const byView = new Map<BodyMarkView, WorkshopBodyMark[]>();
+  for (const m of marks) {
+    const list = byView.get(m.view) ?? [];
+    list.push(m);
+    byView.set(m.view, list);
+  }
+  const parts: string[] = [];
+  for (const view of BODY_MARK_VIEWS) {
+    const list = byView.get(view);
+    if (!list?.length) continue;
+    const counts: Partial<Record<BodyMarkKind, number>> = {};
+    for (const m of list) counts[m.kind] = (counts[m.kind] ?? 0) + 1;
+    const bits = BODY_MARK_KINDS.filter((k) => counts[k])
+      .map((k) => `${counts[k]} ${BODY_MARK_KIND_LABELS[k].toLowerCase()}${counts[k]! > 1 ? "s" : ""}`)
+      .join(", ");
+    parts.push(`${BODY_MARK_VIEW_LABELS[view]}: ${bits}`);
+  }
+  return parts.join(" · ");
+}
+
+export function formatBodyMarksDamagesSummary(marks: WorkshopBodyMark[] | undefined): string {
+  if (!marks?.length) return "";
+  const relevant = marks.filter((m) => m.kind === "golpe" || m.kind === "faltante");
+  if (!relevant.length) return "";
+  return relevant
+    .map((m) => {
+      const base = `${BODY_MARK_VIEW_LABELS[m.view]} · ${BODY_MARK_KIND_LABELS[m.kind]}`;
+      return m.note?.trim() ? `${base}: ${m.note.trim()}` : base;
+    })
+    .join(" · ");
+}
+
+export function formatInventoryLegacyBelongings(inventory: WorkshopInventory | undefined): string {
+  if (!inventory) return "";
+  const items = inventory.items.filter(Boolean);
+  const notes = inventory.notes?.trim() || "";
+  if (!items.length && !notes) return "";
+  if (!items.length) return notes;
+  if (!notes) return items.join(", ");
+  return `${items.join(", ")} · ${notes}`;
+}
+
+/** Genera resúmenes legados para PDF / historial / campos planos antiguos. */
+export function withStructuredLegacySummaries(checklist: WorkshopChecklist): WorkshopChecklist {
+  const next: WorkshopChecklist = {
+    ...checklist,
+    text: { ...checklist.text },
+    intake: checklist.intake ? { ...checklist.intake } : {},
+  };
+  const tireLine = formatTiresLegacySummary(checklist.tires);
+  if (tireLine) next.text.neumaticos = tireLine;
+
+  const bodyLine = formatBodyMarksLegacySummary(checklist.body_marks);
+  if (bodyLine) {
+    next.intake = next.intake || {};
+    next.intake.exterior = bodyLine;
+  }
+
+  const damageLine = formatBodyMarksDamagesSummary(checklist.body_marks);
+  if (damageLine) {
+    next.intake = next.intake || {};
+    const free = next.intake.damages?.trim() || "";
+    // Conservar texto libre de cristales/ópticas; anteponer marcas estructuradas.
+    if (!free) next.intake.damages = damageLine;
+    else if (!free.includes(damageLine.slice(0, 24))) {
+      next.intake.damages = `${damageLine} · ${free}`;
+    }
+  }
+
+  const belongLine = formatInventoryLegacyBelongings(checklist.inventory);
+  if (belongLine) {
+    next.intake = next.intake || {};
+    if (!next.intake.belongings?.trim()) next.intake.belongings = belongLine;
+  }
+
+  return next;
+}
+
 export function parseWorkshopChecklist(raw: string | null | undefined): WorkshopChecklist | null {
   if (!raw?.trim()) return null;
   try {
-    const data = JSON.parse(raw) as WorkshopChecklist;
+    const data = JSON.parse(raw) as Record<string, unknown>;
     if (!data || typeof data !== "object") return null;
     const parsed: WorkshopChecklist = {
-      pct: data.pct && typeof data.pct === "object" ? data.pct : {},
-      bad: data.bad && typeof data.bad === "object" ? data.bad : {},
-      text: data.text && typeof data.text === "object" ? data.text : {},
-      components: data.components && typeof data.components === "object" ? data.components : {},
-      toggles: data.toggles && typeof data.toggles === "object" ? data.toggles : {},
+      pct: data.pct && typeof data.pct === "object" ? (data.pct as WorkshopChecklist["pct"]) : {},
+      bad: data.bad && typeof data.bad === "object" ? (data.bad as WorkshopChecklist["bad"]) : {},
+      text: data.text && typeof data.text === "object" ? (data.text as WorkshopChecklist["text"]) : {},
+      components:
+        data.components && typeof data.components === "object"
+          ? (data.components as WorkshopChecklist["components"])
+          : {},
+      toggles:
+        data.toggles && typeof data.toggles === "object"
+          ? (data.toggles as WorkshopChecklist["toggles"])
+          : {},
       motivo: typeof data.motivo === "string" ? data.motivo : "",
     };
     // Conservar intake del wizard celular para no borrarlo al re-guardar en PC.
     if (data.intake && typeof data.intake === "object") {
-      parsed.intake = data.intake;
+      parsed.intake = data.intake as WorkshopIntakeExtras;
+    }
+    const tires = normalizeWorkshopTires(data.tires);
+    if (tires) parsed.tires = tires;
+    const marks = normalizeBodyMarks(data.body_marks);
+    if (marks) parsed.body_marks = marks;
+    const inventory = normalizeInventory(data.inventory);
+    if (inventory) parsed.inventory = inventory;
+
+    // Conservar claves desconocidas (versiones futuras / extras).
+    for (const [key, value] of Object.entries(data)) {
+      if (KNOWN_CHECKLIST_KEYS.has(key)) continue;
+      parsed[key] = value;
     }
     return parsed;
   } catch {
@@ -184,7 +517,7 @@ export function parseWorkshopChecklist(raw: string | null | undefined): Workshop
 }
 
 export function serializeWorkshopChecklist(checklist: WorkshopChecklist): string {
-  return JSON.stringify(checklist);
+  return JSON.stringify(withStructuredLegacySummaries(checklist));
 }
 
 export function oilLevelLabel(id: string | null | undefined): string {
@@ -216,6 +549,23 @@ function formatTextValue(key: ChecklistTextKey, value: string): string {
   return value;
 }
 
+export function tiresSummaryLines(tires: WorkshopTires | undefined): string[] {
+  const line = formatTiresLegacySummary(tires);
+  return line ? [`Neumáticos: ${line}`] : [];
+}
+
+export function bodyMarksSummaryLines(marks: WorkshopBodyMark[] | undefined): string[] {
+  if (!marks?.length) return [];
+  return [
+    `Carrocería: ${marks.length} marca${marks.length === 1 ? "" : "s"} · ${formatBodyMarksLegacySummary(marks)}`,
+  ];
+}
+
+export function inventorySummaryLines(inventory: WorkshopInventory | undefined): string[] {
+  const line = formatInventoryLegacyBelongings(inventory);
+  return line ? [`Inventario: ${line}`] : [];
+}
+
 export function checklistSummaryLines(checklist: WorkshopChecklist): string[] {
   const lines: string[] = [];
   if (checklist.motivo.trim()) lines.push(`Motivo: ${checklist.motivo.trim()}`);
@@ -226,11 +576,16 @@ export function checklistSummaryLines(checklist: WorkshopChecklist): string[] {
     lines.push(`${CHECKLIST_PCT_LABELS[key]}: ${clampChecklistPct(pct)}%${bad}`);
   }
   for (const key of Object.keys(CHECKLIST_TEXT_LABELS) as ChecklistTextKey[]) {
+    // Si hay neumáticos estructurados, el resumen detallado va aparte.
+    if (key === "neumaticos" && checklist.tires && Object.keys(checklist.tires).length) continue;
     const value = checklist.text[key]?.trim();
     if (!value) continue;
     const bad = checklist.bad[key] ? " — en mal estado" : "";
     lines.push(`${CHECKLIST_TEXT_LABELS[key]}: ${formatTextValue(key, value)}${bad}`);
   }
+  lines.push(...tiresSummaryLines(checklist.tires));
+  lines.push(...bodyMarksSummaryLines(checklist.body_marks));
+  lines.push(...inventorySummaryLines(checklist.inventory));
   const comps = CHECKLIST_COMPONENT_FLAGS.filter((k) => checklist.components[k]).map(
     (k) => CHECKLIST_COMPONENT_LABELS[k],
   );
@@ -246,4 +601,8 @@ export function checklistSummaryLines(checklist: WorkshopChecklist): string[] {
 export function checklistHasContent(checklist: WorkshopChecklist | null | undefined): boolean {
   if (!checklist) return false;
   return checklistSummaryLines(checklist).length > 0;
+}
+
+export function newBodyMarkId(): string {
+  return `bm_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 }

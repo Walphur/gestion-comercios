@@ -39,6 +39,22 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.63",
+    date: "2026-12-04",
+    items: [
+      {
+        kind: "nuevo",
+        text: "En el ingreso del taller podés marcar el desgaste y las fallas de cada neumático, y anotar rayones o golpes en un croquis del auto.",
+        to: "/ordenes",
+      },
+      {
+        kind: "mejora",
+        text: "En la PC el peritaje muestra claro los neumáticos por rueda y las marcas de carrocería cargadas desde el celular.",
+        to: "/ordenes",
+      },
+    ],
+  },
+  {
     version: "1.3.62",
     date: "2026-12-03",
     items: [

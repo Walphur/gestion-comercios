@@ -576,6 +576,24 @@ export const PHONE_PAGE = `<!DOCTYPE html>
     border-radius: 12px; padding: 10px 12px; font-size: 0.82rem; margin-bottom: 10px;
   }
   .pct-block input[type=range] { display: none; }
+  .tire-block { background: #111827; border: 1px solid #334155; border-radius: 14px; padding: 12px; margin-bottom: 10px; min-width: 0; }
+  .tire-block .ttl { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #e2e8f0; font-weight: 700; font-size: 0.9rem; }
+  .tire-block .sub { color: #94a3b8; font-size: 0.72rem; font-weight: 500; }
+  .tire-faults { margin-top: 8px; }
+  .tire-faults .lab { color: #94a3b8; font-size: 0.72rem; margin-bottom: 4px; }
+  .body-kind-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+  .body-kind-row button { width: auto; min-height: 40px; padding: 8px 12px; border-radius: 999px; font-size: 0.78rem; background: #0f172a; color: #cbd5e1; border: 1px solid #334155; }
+  .body-kind-row button.on { border-color: #94a3b8; color: #fff; box-shadow: inset 0 0 0 1px #94a3b8; }
+  .body-map-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
+  .body-map-card { background: #111827; border: 1px solid #334155; border-radius: 14px; padding: 8px; min-width: 0; color: #cbd5e1; }
+  .body-map-card .lab { text-align: center; font-size: 0.72rem; font-weight: 700; color: #94a3b8; margin-bottom: 4px; }
+  .body-map-card svg { display: block; width: 100%; height: auto; touch-action: manipulation; }
+  .body-mark-list { margin: 8px 0 0; padding: 0; list-style: none; }
+  .body-mark-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 8px 10px; margin-bottom: 6px; border-radius: 10px; background: #0f172a; border: 1px solid #334155; color: #e2e8f0; font-size: 0.78rem; }
+  .body-mark-list button { width: auto; min-height: 36px; padding: 6px 10px; background: transparent; color: #fca5a5; border: 0; font-size: 0.75rem; }
+  .inv-chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+  .inv-chip-row button { width: auto; min-height: 40px; padding: 8px 12px; border-radius: 999px; font-size: 0.78rem; background: #0f172a; color: #cbd5e1; border: 1px solid #334155; }
+  .inv-chip-row button.on { background: #14532d; color: #bbf7d0; border-color: #22c55e; }
   .cart-top { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
   .cart-top h2 { flex: 1; margin: 0; text-align: center; font-size: 1.15rem; }
   .cart-top button { width: 40px; height: 40px; padding: 0; background: transparent; color: #fff; display: grid; place-items: center; }
@@ -1886,6 +1904,36 @@ var TALLER_TOGGLE_UI = [
   { id: "check_engine", label: "Check engine" },
   { id: "luces_ext", label: "Luces exteriores" }
 ];
+var TALLER_TIRE_POS = [
+  { id: "fl", short: "DI", label: "Delantera izquierda" },
+  { id: "fr", short: "DD", label: "Delantera derecha" },
+  { id: "rl", short: "TI", label: "Trasera izquierda" },
+  { id: "rr", short: "TD", label: "Trasera derecha" },
+  { id: "spare", short: "Auxilio", label: "Rueda de auxilio" }
+];
+var TALLER_TIRE_FAULTS = [
+  { id: "bordes", label: "Bordes" },
+  { id: "centro", label: "Centro" },
+  { id: "borde_ext", label: "Borde ext." },
+  { id: "borde_int", label: "Borde int." },
+  { id: "diagonal", label: "Diagonal" },
+  { id: "puntual", label: "Puntual" },
+  { id: "banda_irregular", label: "Banda irreg." },
+  { id: "abombamiento", label: "Abombamiento" }
+];
+var TALLER_BODY_VIEWS = [
+  { id: "front", label: "Frente" },
+  { id: "rear", label: "Atrás" },
+  { id: "left", label: "Izquierda" },
+  { id: "right", label: "Derecha" }
+];
+var TALLER_BODY_KINDS = [
+  { id: "rayon", label: "Rayón", glyph: "×" },
+  { id: "golpe", label: "Golpe", glyph: "○" },
+  { id: "faltante", label: "Faltante", glyph: "△" }
+];
+var TALLER_INV_CHIPS = ["Documentación", "Herramientas", "Gato", "Extintor", "Botiquín", "Espejos", "Radio / estéreo", "Cargador", "Alfombras", "Antena"];
+var tallerBodyMarkKind = "rayon";
 var tallerWizStep = 1;
 var tallerWizBound = false;
 var tallerWizSession = false;
@@ -1907,7 +1955,10 @@ function emptyTallerDraft() {
       text: {},
       components: {},
       toggles: {},
-      motivo: ""
+      motivo: "",
+      tires: {},
+      body_marks: [],
+      inventory: { items: [], notes: "" }
     },
     intake: {
       work_type: "",
@@ -1980,10 +2031,170 @@ function mergeTallerDraft(base, stored) {
     d.checklist.components = Object.assign({}, stored.checklist.components || {});
     d.checklist.toggles = Object.assign({}, stored.checklist.toggles || {});
     d.checklist.motivo = stored.checklist.motivo || "";
+    d.checklist.tires = Object.assign({}, stored.checklist.tires || {});
+    d.checklist.body_marks = Array.isArray(stored.checklist.body_marks) ? stored.checklist.body_marks.slice() : [];
+    d.checklist.inventory = {
+      items: Array.isArray(stored.checklist.inventory && stored.checklist.inventory.items)
+        ? stored.checklist.inventory.items.slice()
+        : [],
+      notes: (stored.checklist.inventory && stored.checklist.inventory.notes) || ""
+    };
   }
   if (stored.intake) d.intake = Object.assign({}, d.intake, stored.intake);
   d.savedAt = stored.savedAt || null;
   return d;
+}
+function tallerSnapPct(n) {
+  var steps = TALLER_PCT_STEPS;
+  var best = 100;
+  var bestD = 1e9;
+  var v = Number(n);
+  if (!isFinite(v)) return 100;
+  for (var i = 0; i < steps.length; i++) {
+    var d = Math.abs(steps[i] - v);
+    if (d < bestD) { bestD = d; best = steps[i]; }
+  }
+  return best;
+}
+function tallerEnsureTire(pos) {
+  if (!tallerDraft.checklist.tires) tallerDraft.checklist.tires = {};
+  if (!tallerDraft.checklist.tires[pos]) tallerDraft.checklist.tires[pos] = { pct: 100, faults: [] };
+  return tallerDraft.checklist.tires[pos];
+}
+function tallerTiresLegacySummary(tires) {
+  if (!tires) return "";
+  var parts = [];
+  TALLER_TIRE_POS.forEach(function (p) {
+    var e = tires[p.id];
+    if (!e) return;
+    var faults = (e.faults || []).map(function (fid) {
+      var hit = TALLER_TIRE_FAULTS.find(function (f) { return f.id === fid; });
+      return hit ? hit.label : fid;
+    });
+    var bit = p.short + " " + (e.pct != null ? e.pct : 100) + "%";
+    if (faults.length) bit += " (" + faults.join(", ") + ")";
+    parts.push(bit);
+  });
+  return parts.join(" · ");
+}
+function tallerBodyLegacySummary(marks) {
+  if (!marks || !marks.length) return "";
+  var by = {};
+  marks.forEach(function (m) {
+    if (!by[m.view]) by[m.view] = {};
+    by[m.view][m.kind] = (by[m.view][m.kind] || 0) + 1;
+  });
+  return TALLER_BODY_VIEWS.map(function (v) {
+    var counts = by[v.id];
+    if (!counts) return "";
+    var bits = TALLER_BODY_KINDS.filter(function (k) { return counts[k.id]; }).map(function (k) {
+      var n = counts[k.id];
+      return n + " " + k.label.toLowerCase() + (n > 1 ? "s" : "");
+    });
+    return v.label + ": " + bits.join(", ");
+  }).filter(Boolean).join(" · ");
+}
+function tallerBodySvg(view) {
+  if (view === "front" || view === "rear") {
+    return '<rect x="28" y="38" width="64" height="44" rx="8" fill="none" stroke="#94a3b8" stroke-width="2.2"/>'
+      + '<path d="M36 38 L42 22 H78 L84 38" fill="none" stroke="#94a3b8" stroke-width="2.2"/>'
+      + '<rect x="40" y="26" width="40" height="12" rx="2" fill="none" stroke="#64748b" stroke-width="1.6"/>'
+      + '<circle cx="40" cy="86" r="7" fill="none" stroke="#94a3b8" stroke-width="2"/>'
+      + '<circle cx="80" cy="86" r="7" fill="none" stroke="#94a3b8" stroke-width="2"/>'
+      + (view === "front"
+        ? '<rect x="34" y="48" width="14" height="8" rx="2" fill="none" stroke="#64748b" stroke-width="1.5"/><rect x="72" y="48" width="14" height="8" rx="2" fill="none" stroke="#64748b" stroke-width="1.5"/>'
+        : '<rect x="48" y="52" width="24" height="10" rx="2" fill="none" stroke="#64748b" stroke-width="1.5"/>');
+  }
+  var flip = view === "right";
+  var gOpen = flip ? '<g transform="translate(120,0) scale(-1,1)">' : "<g>";
+  return gOpen
+    + '<path d="M18 70 H28 L38 42 H78 L92 58 H104 V78 H18 Z" fill="none" stroke="#94a3b8" stroke-width="2.2"/>'
+    + '<path d="M40 42 L46 28 H70 L78 42" fill="none" stroke="#64748b" stroke-width="1.8"/>'
+    + '<circle cx="40" cy="80" r="8" fill="none" stroke="#94a3b8" stroke-width="2"/>'
+    + '<circle cx="88" cy="80" r="8" fill="none" stroke="#94a3b8" stroke-width="2"/>'
+    + "</g>";
+}
+function tallerBodyMarkGlyph(kind, x, y) {
+  var cx = (Number(x) || 0.5) * 120;
+  var cy = (Number(y) || 0.5) * 100;
+  if (kind === "golpe") {
+    return '<circle cx="' + cx + '" cy="' + cy + '" r="5.5" fill="none" stroke="#ef4444" stroke-width="2.2"/>';
+  }
+  if (kind === "faltante") {
+    return '<polygon points="' + cx + "," + (cy - 7) + " " + (cx + 6.5) + "," + (cy + 5.5) + " " + (cx - 6.5) + "," + (cy + 5.5) + '" fill="none" stroke="#e2e8f0" stroke-width="2"/>';
+  }
+  return '<text x="' + cx + '" y="' + cy + '" text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="800" fill="#f59e0b">×</text>';
+}
+function renderTallerTiresUi(tires) {
+  var showSpare = !!(tires && tires.spare);
+  var list = TALLER_TIRE_POS.filter(function (p) { return p.id !== "spare" || showSpare; });
+  var html = '<div class="taller-section">Neumáticos por rueda</div>'
+    + '<div class="chip-row" style="margin-bottom:8px">'
+    + '<button type="button" data-tire-spare="' + (showSpare ? "0" : "1") + '">' + (showSpare ? "Quitar auxilio" : "Sumar auxilio") + "</button>"
+    + "</div>";
+  list.forEach(function (p) {
+    var e = (tires && tires[p.id]) || { pct: 100, faults: [] };
+    var pct = tallerSnapPct(e.pct);
+    var faults = e.faults || [];
+    html += '<div class="tire-block" data-tire="' + p.id + '">'
+      + '<div class="ttl"><span>' + esc(p.short) + ' <span class="sub">' + esc(p.label) + "</span></span><span>" + pct + "%</span></div>"
+      + '<div class="pct-fill' + tallerPctTone(pct) + '"><i style="width:' + pct + '%"></i></div>'
+      + '<div class="chip-row">'
+      + TALLER_PCT_STEPS.map(function (s) {
+        return '<button type="button" data-tire-pct="' + p.id + '" data-v="' + s + '"' + (s === pct ? ' class="on"' : "") + ">" + s + "%</button>";
+      }).join("")
+      + "</div>"
+      + '<div class="tire-faults"><div class="lab">Fallas</div><div class="chip-row">'
+      + TALLER_TIRE_FAULTS.map(function (f) {
+        var on = faults.indexOf(f.id) >= 0;
+        return '<button type="button" data-tire-fault="' + p.id + '" data-v="' + f.id + '"' + (on ? ' class="on bad"' : "") + ">" + esc(f.label) + "</button>";
+      }).join("")
+      + "</div></div></div>";
+  });
+  return html;
+}
+function renderTallerBodyMapUi(marks) {
+  marks = Array.isArray(marks) ? marks : [];
+  var html = '<div class="taller-section">Croquis de carrocería</div>'
+    + '<p class="note" style="margin-top:0">Elegí el tipo y tocá el dibujo. × rayón · ○ golpe · △ faltante.</p>'
+    + '<div class="body-kind-row">'
+    + TALLER_BODY_KINDS.map(function (k) {
+      return '<button type="button" data-body-kind="' + k.id + '"' + (tallerBodyMarkKind === k.id ? ' class="on"' : "") + ">" + k.glyph + " " + esc(k.label) + "</button>";
+    }).join("")
+    + "</div>"
+    + '<div class="body-map-grid">';
+  TALLER_BODY_VIEWS.forEach(function (v) {
+    var viewMarks = marks.filter(function (m) { return m.view === v.id; });
+    html += '<div class="body-map-card"><div class="lab">' + esc(v.label) + "</div>"
+      + '<svg viewBox="0 0 120 100" data-body-view="' + v.id + '" role="button" aria-label="Croquis ' + esc(v.label) + '">'
+      + tallerBodySvg(v.id)
+      + viewMarks.map(function (m) { return tallerBodyMarkGlyph(m.kind, m.x, m.y); }).join("")
+      + "</svg></div>";
+  });
+  html += "</div>";
+  if (marks.length) {
+    html += '<ul class="body-mark-list">'
+      + marks.map(function (m) {
+        var viewLab = (TALLER_BODY_VIEWS.find(function (v) { return v.id === m.view; }) || {}).label || m.view;
+        var kindLab = (TALLER_BODY_KINDS.find(function (k) { return k.id === m.kind; }) || {}).label || m.kind;
+        return "<li><span>" + esc(viewLab) + " · " + esc(kindLab) + (m.note ? " — " + esc(m.note) : "") + '</span>'
+          + '<button type="button" data-body-del="' + esc(m.id) + '">Quitar</button></li>';
+      }).join("")
+      + "</ul>";
+  }
+  return html;
+}
+function renderTallerInventoryUi(inv) {
+  inv = inv || { items: [], notes: "" };
+  var items = inv.items || [];
+  return '<div class="taller-section">Inventario</div>'
+    + '<div class="inv-chip-row">'
+    + TALLER_INV_CHIPS.map(function (chip) {
+      var on = items.indexOf(chip) >= 0;
+      return '<button type="button" data-inv-chip="' + esc(chip) + '"' + (on ? ' class="on"' : "") + ">" + esc(chip) + "</button>";
+    }).join("")
+    + "</div>"
+    + '<label>Notas de inventario</label><textarea id="tiInvNotes" rows="2" placeholder="Algo que falte o detalle…">' + esc(inv.notes || "") + "</textarea>";
 }
 function captureTallerStepFields() {
   function val(id) { return (($(id) && $(id).value) || "").trim(); }
@@ -2033,31 +2244,54 @@ function captureTallerStepFields() {
     tallerDraft.intake.obs_tablero = val("tiObsTablero");
   } else if (tallerWizStep === 5) {
     tallerDraft.checklist.text.llantas = val("tiLlantas");
-    tallerDraft.checklist.text.neumaticos = val("tiNeumaticos");
     tallerDraft.intake.fuel_level = val("tiFuel");
-    tallerDraft.intake.exterior = val("tiExterior");
     tallerDraft.intake.interior = val("tiInterior");
-    tallerDraft.intake.belongings = val("tiBelongings");
     tallerDraft.intake.damages = val("tiDamages");
     tallerDraft.intake.obs_general = val("tiObsGeneral");
+    if (!tallerDraft.checklist.inventory) tallerDraft.checklist.inventory = { items: [], notes: "" };
+    tallerDraft.checklist.inventory.notes = val("tiInvNotes");
+    var tireSum = tallerTiresLegacySummary(tallerDraft.checklist.tires);
+    if (tireSum) tallerDraft.checklist.text.neumaticos = tireSum;
+    var bodySum = tallerBodyLegacySummary(tallerDraft.checklist.body_marks);
+    if (bodySum) tallerDraft.intake.exterior = bodySum;
+    var invItems = (tallerDraft.checklist.inventory.items || []).slice();
+    var invNotes = (tallerDraft.checklist.inventory.notes || "").trim();
+    tallerDraft.intake.belongings = invItems.length
+      ? (invItems.join(", ") + (invNotes ? " · " + invNotes : ""))
+      : invNotes;
   }
   tallerDraft.step = tallerWizStep;
 }
 function buildTallerChecklistPayload() {
+  var tires = Object.assign({}, tallerDraft.checklist.tires || {});
+  var marks = Array.isArray(tallerDraft.checklist.body_marks) ? tallerDraft.checklist.body_marks.slice() : [];
+  var inv = tallerDraft.checklist.inventory || { items: [], notes: "" };
+  var tireSum = tallerTiresLegacySummary(tires);
+  var bodySum = tallerBodyLegacySummary(marks);
+  var invItems = Array.isArray(inv.items) ? inv.items.slice() : [];
+  var invNotes = (inv.notes || "").trim();
+  var belongings = invItems.length
+    ? (invItems.join(", ") + (invNotes ? " · " + invNotes : ""))
+    : (invNotes || tallerDraft.intake.belongings || "");
+  var text = Object.assign({}, tallerDraft.checklist.text);
+  if (tireSum) text.neumaticos = tireSum;
   var ck = {
     pct: Object.assign({}, tallerDraft.checklist.pct),
     bad: Object.assign({}, tallerDraft.checklist.bad),
-    text: Object.assign({}, tallerDraft.checklist.text),
+    text: text,
     components: Object.assign({}, tallerDraft.checklist.components),
     toggles: Object.assign({}, tallerDraft.checklist.toggles),
     motivo: (tallerDraft.checklist.motivo || "").trim(),
+    tires: tires,
+    body_marks: marks,
+    inventory: { items: invItems, notes: invNotes },
     intake: {
       work_type: tallerDraft.intake.work_type || "",
       intake_at: tallerDraft.intake.intake_at || "",
       fuel_level: tallerDraft.intake.fuel_level || "",
-      exterior: tallerDraft.intake.exterior || "",
+      exterior: bodySum || tallerDraft.intake.exterior || "",
       interior: tallerDraft.intake.interior || "",
-      belongings: tallerDraft.intake.belongings || "",
+      belongings: belongings,
       damages: tallerDraft.intake.damages || "",
       obs_tren: tallerDraft.intake.obs_tren || "",
       obs_fluidos: tallerDraft.intake.obs_fluidos || "",
@@ -2137,8 +2371,103 @@ function bindTallerIngresoControls(root) {
   if (!root || root.getAttribute("data-bound") === "1") return;
   root.setAttribute("data-bound", "1");
   root.addEventListener("click", function (ev) {
-    var t = ev.target.closest ? (ev.target.closest("[data-pct-set],[data-chip-set],[data-oil-set],[data-tog-set],[data-comp-btn],[data-fuel-set],[data-work-set]") || ev.target) : ev.target;
+    var t = ev.target.closest
+      ? (ev.target.closest("[data-pct-set],[data-chip-set],[data-oil-set],[data-tog-set],[data-comp-btn],[data-fuel-set],[data-work-set],[data-tire-pct],[data-tire-fault],[data-tire-spare],[data-body-kind],[data-body-view],[data-body-del],[data-inv-chip]") || ev.target)
+      : ev.target;
     if (!t || !t.getAttribute) return;
+    function stashStep5Text() {
+      if (tallerWizStep !== 5) return;
+      var invNotes = $("tiInvNotes");
+      if (invNotes) {
+        if (!tallerDraft.checklist.inventory) tallerDraft.checklist.inventory = { items: [], notes: "" };
+        tallerDraft.checklist.inventory.notes = (invNotes.value || "").trim();
+      }
+      var damages = $("tiDamages");
+      if (damages) tallerDraft.intake.damages = (damages.value || "").trim();
+      var interior = $("tiInterior");
+      if (interior) tallerDraft.intake.interior = (interior.value || "").trim();
+      var obs = $("tiObsGeneral");
+      if (obs) tallerDraft.intake.obs_general = (obs.value || "").trim();
+      var llantas = $("tiLlantas");
+      if (llantas) tallerDraft.checklist.text.llantas = (llantas.value || "").trim();
+      var fuel = $("tiFuel");
+      if (fuel) tallerDraft.intake.fuel_level = (fuel.value || "").trim();
+    }
+    var tirePct = t.getAttribute("data-tire-pct");
+    if (tirePct) {
+      stashStep5Text();
+      var entry = tallerEnsureTire(tirePct);
+      entry.pct = tallerSnapPct(t.getAttribute("data-v"));
+      renderTallerIngresoForm();
+      return;
+    }
+    var tireFault = t.getAttribute("data-tire-fault");
+    if (tireFault) {
+      stashStep5Text();
+      var tireEnt = tallerEnsureTire(tireFault);
+      var fid = t.getAttribute("data-v") || "";
+      var idx = (tireEnt.faults || []).indexOf(fid);
+      if (idx >= 0) tireEnt.faults.splice(idx, 1);
+      else tireEnt.faults.push(fid);
+      renderTallerIngresoForm();
+      return;
+    }
+    var tireSpare = t.getAttribute("data-tire-spare");
+    if (tireSpare != null) {
+      stashStep5Text();
+      if (!tallerDraft.checklist.tires) tallerDraft.checklist.tires = {};
+      if (tireSpare === "1") tallerDraft.checklist.tires.spare = { pct: 100, faults: [] };
+      else delete tallerDraft.checklist.tires.spare;
+      renderTallerIngresoForm();
+      return;
+    }
+    var bodyKind = t.getAttribute("data-body-kind");
+    if (bodyKind) {
+      stashStep5Text();
+      tallerBodyMarkKind = bodyKind;
+      renderTallerIngresoForm();
+      return;
+    }
+    var bodyDel = t.getAttribute("data-body-del");
+    if (bodyDel) {
+      stashStep5Text();
+      tallerDraft.checklist.body_marks = (tallerDraft.checklist.body_marks || []).filter(function (m) { return m.id !== bodyDel; });
+      renderTallerIngresoForm();
+      return;
+    }
+    var bodyView = t.getAttribute("data-body-view");
+    if (bodyView) {
+      stashStep5Text();
+      var svg = t.tagName === "svg" ? t : (t.closest && t.closest("svg[data-body-view]"));
+      if (!svg) return;
+      var rect = svg.getBoundingClientRect();
+      var x = rect.width ? (ev.clientX - rect.left) / rect.width : 0.5;
+      var y = rect.height ? (ev.clientY - rect.top) / rect.height : 0.5;
+      if (x < 0) x = 0; if (x > 1) x = 1;
+      if (y < 0) y = 0; if (y > 1) y = 1;
+      if (!tallerDraft.checklist.body_marks) tallerDraft.checklist.body_marks = [];
+      tallerDraft.checklist.body_marks.push({
+        id: "bm_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+        view: bodyView,
+        x: x,
+        y: y,
+        kind: tallerBodyMarkKind || "rayon"
+      });
+      renderTallerIngresoForm();
+      return;
+    }
+    var invChip = t.getAttribute("data-inv-chip");
+    if (invChip != null) {
+      stashStep5Text();
+      if (!tallerDraft.checklist.inventory) tallerDraft.checklist.inventory = { items: [], notes: "" };
+      var items = tallerDraft.checklist.inventory.items || [];
+      var i = items.indexOf(invChip);
+      if (i >= 0) items.splice(i, 1);
+      else items.push(invChip);
+      tallerDraft.checklist.inventory.items = items;
+      renderTallerIngresoForm();
+      return;
+    }
     var pctSet = t.getAttribute("data-pct-set");
     if (pctSet) {
       var hidden = $(pctSet);
@@ -2384,16 +2713,22 @@ function renderTallerSummary() {
     + '<div class="sum-block"><h4>Atención / desgaste</h4>' + pills(warn, "warn") + "</div>"
     + '<div class="sum-block"><h4>Urgente / fallas</h4>' + pills(bad, "bad") + "</div>"
     + '<div class="sum-block"><h4>No revisado</h4>' + pills(mute, "mute") + "</div>"
-    + ((intake.fuel_level || intake.exterior || intake.interior || intake.belongings || intake.damages || intake.obs_general)
-      ? '<div class="sum-block"><h4>Estado general</h4>'
+    + (function () {
+      var tireSum = tallerTiresLegacySummary(ck.tires);
+      var bodySum = tallerBodyLegacySummary(ck.body_marks);
+      var inv = ck.inventory || {};
+      var invLine = ((inv.items || []).join(", ") + (inv.notes ? (inv.items && inv.items.length ? " · " : "") + inv.notes : "")).trim();
+      if (!(intake.fuel_level || tireSum || bodySum || intake.exterior || intake.interior || invLine || intake.belongings || intake.damages || intake.obs_general)) return "";
+      return '<div class="sum-block"><h4>Estado general</h4>'
         + (intake.fuel_level ? '<div class="note">Combustible: ' + esc(intake.fuel_level) + "</div>" : "")
-        + (intake.exterior ? '<div class="note">Exterior: ' + esc(intake.exterior) + "</div>" : "")
+        + (tireSum ? '<div class="note">Neumáticos: ' + esc(tireSum) + "</div>" : "")
+        + (bodySum ? '<div class="note">Carrocería: ' + esc(bodySum) + "</div>" : (intake.exterior ? '<div class="note">Exterior: ' + esc(intake.exterior) + "</div>" : ""))
         + (intake.interior ? '<div class="note">Interior: ' + esc(intake.interior) + "</div>" : "")
-        + (intake.belongings ? '<div class="note">Pertenencias: ' + esc(intake.belongings) + "</div>" : "")
+        + (invLine ? '<div class="note">Inventario: ' + esc(invLine) + "</div>" : (intake.belongings ? '<div class="note">Pertenencias: ' + esc(intake.belongings) + "</div>" : ""))
         + (intake.damages ? '<div class="note">Daños: ' + esc(intake.damages) + "</div>" : "")
         + (intake.obs_general ? '<div class="note">' + esc(intake.obs_general) + "</div>" : "")
-        + "</div>"
-      : "")
+        + "</div>";
+    })()
     + '<p class="note">Al finalizar se envía el peritaje a la PC y se genera la OT de ingreso cuando WalQo esté abierto. Sin fotos en esta etapa.</p>';
 }
 function renderTallerStepBody() {
@@ -2494,7 +2829,7 @@ function renderTallerStepBody() {
     html += '<label style="margin-top:10px">Observaciones (temperatura, airbag, etc.)</label><textarea id="tiObsTablero" rows="2" placeholder="Testigos, temperatura, airbag…">' + esc(d.intake.obs_tablero || "") + "</textarea>";
   } else if (tallerWizStep === 5) {
     html += tallerChipField("tiLlantas", "Llantas", TALLER_COND_UI, d.checklist.text.llantas || "")
-      + tallerChipField("tiNeumaticos", "Neumáticos", TALLER_COND_UI, d.checklist.text.neumaticos || "")
+      + renderTallerTiresUi(d.checklist.tires || {})
       + '<label>Combustible</label><input type="hidden" id="tiFuel" value="' + esc(d.intake.fuel_level || "") + '" />'
       + '<div class="chip-row" style="margin-bottom:10px">'
       + '<button type="button" data-fuel-set=""' + (!d.intake.fuel_level ? ' class="on"' : "") + ">Sin indicar</button>"
@@ -2502,10 +2837,10 @@ function renderTallerStepBody() {
         return '<button type="button" data-fuel-set="' + esc(f) + '"' + (d.intake.fuel_level === f ? ' class="on"' : "") + ">" + esc(f) + "</button>";
       }).join("")
       + "</div>"
-      + '<label>Carrocería / exterior</label><textarea id="tiExterior" rows="2" placeholder="Rayones, golpes, faros…">' + esc(d.intake.exterior || "") + "</textarea>"
-      + '<label>Cristales / daños visibles</label><textarea id="tiDamages" rows="2" placeholder="Parabrisas, ópticas…">' + esc(d.intake.damages || "") + "</textarea>"
+      + renderTallerBodyMapUi(d.checklist.body_marks || [])
+      + '<label style="margin-top:10px">Cristales / daños visibles</label><textarea id="tiDamages" rows="2" placeholder="Parabrisas, ópticas…">' + esc(d.intake.damages || "") + "</textarea>"
       + '<label>Interior</label><textarea id="tiInterior" rows="2" placeholder="Tapizados, tablero, olor…">' + esc(d.intake.interior || "") + "</textarea>"
-      + '<label>Accesorios / pertenencias</label><textarea id="tiBelongings" rows="2" placeholder="Documentación, herramientas…">' + esc(d.intake.belongings || "") + "</textarea>"
+      + renderTallerInventoryUi(d.checklist.inventory || { items: [], notes: "" })
       + '<label>Observaciones</label><textarea id="tiObsGeneral" rows="2">' + esc(d.intake.obs_general || "") + "</textarea>";
   } else {
     html += renderTallerSummary();

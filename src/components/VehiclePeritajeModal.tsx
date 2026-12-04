@@ -22,6 +22,9 @@ import {
   checklistHasContent,
   checklistSummaryLines,
   emptyWorkshopChecklist,
+  formatBodyMarksLegacySummary,
+  formatInventoryLegacyBelongings,
+  formatTiresLegacySummary,
   parseWorkshopChecklist,
   serializeWorkshopChecklist,
   type ChecklistTextKey,
@@ -29,7 +32,9 @@ import {
   type WorkshopChecklist,
 } from "../lib/workshopChecklist";
 import FuelLevelPicker from "./FuelLevelPicker";
+import WorkshopBodyMapPanel from "./WorkshopBodyMapPanel";
 import WorkshopChecklistPanel from "./WorkshopChecklistPanel";
+import WorkshopTiresPanel from "./WorkshopTiresPanel";
 
 interface Props {
   open: boolean;
@@ -257,13 +262,15 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
       const summary = checklistHasContent(checklist)
         ? checklistSummaryLines(checklist).join("\n")
         : null;
+      const bodyExterior = formatBodyMarksLegacySummary(checklist.body_marks);
+      const invBelongings = formatInventoryLegacyBelongings(checklist.inventory);
       const payload = {
         customer_id: vehicle.customer_id,
         odometer_km: odometer === "" ? null : odometer,
         fuel_level: fuelLevel || null,
-        exterior_condition: exterior || null,
+        exterior_condition: bodyExterior || exterior || null,
         interior_condition: interior || null,
-        belongings: belongings || null,
+        belongings: invBelongings || belongings || null,
         customer_reported: motivo,
         notes: notes.trim() || summary,
         received_by: receivedBy || null,
@@ -560,7 +567,7 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
 
           {wizardStep === 5 ? (
             <div className="space-y-3">
-              {(["llantas", "neumaticos"] as const).map((key) => {
+              {(["llantas"] as const).map((key) => {
                 const raw = checklist.text[key] ?? "";
                 const shown = raw ? (CONDITION_FRIENDLY[raw] ?? raw) : "No revisado";
                 return (
@@ -600,12 +607,14 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
                   </div>
                 );
               })}
+              <WorkshopTiresPanel value={checklist} onChange={setChecklist} />
               <FuelLevelPicker value={fuelLevel} onChange={setFuelLevel} />
+              <WorkshopBodyMapPanel value={checklist} onChange={setChecklist} />
               <TextArea
-                label="Carrocería / exterior"
+                label="Carrocería / exterior (texto)"
                 value={exterior}
                 onChange={(e) => setExterior(e.target.value)}
-                placeholder="Rayones, golpes, faros…"
+                placeholder="Detalle extra si el croquis no alcanza…"
                 rows={2}
               />
               <TextArea
@@ -659,12 +668,29 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
                   </div>
                 </div>
               ))}
-              {(fuelLevel || exterior || interior || belongings) && (
+              {(fuelLevel ||
+                exterior ||
+                interior ||
+                belongings ||
+                formatTiresLegacySummary(checklist.tires) ||
+                formatBodyMarksLegacySummary(checklist.body_marks) ||
+                formatInventoryLegacyBelongings(checklist.inventory)) && (
                 <div className="rounded-xl border border-[var(--color-panel-border)] px-3 py-3 text-sm text-ink-muted">
                   {fuelLevel ? <p>Combustible: {fuelLevel}</p> : null}
-                  {exterior ? <p>Exterior: {exterior}</p> : null}
+                  {formatTiresLegacySummary(checklist.tires) ? (
+                    <p>Neumáticos: {formatTiresLegacySummary(checklist.tires)}</p>
+                  ) : null}
+                  {formatBodyMarksLegacySummary(checklist.body_marks) ? (
+                    <p>Carrocería: {formatBodyMarksLegacySummary(checklist.body_marks)}</p>
+                  ) : exterior ? (
+                    <p>Exterior: {exterior}</p>
+                  ) : null}
                   {interior ? <p>Interior: {interior}</p> : null}
-                  {belongings ? <p>Pertenencias: {belongings}</p> : null}
+                  {formatInventoryLegacyBelongings(checklist.inventory) ? (
+                    <p>Inventario: {formatInventoryLegacyBelongings(checklist.inventory)}</p>
+                  ) : belongings ? (
+                    <p>Pertenencias: {belongings}</p>
+                  ) : null}
                 </div>
               )}
               {editingId != null ? (

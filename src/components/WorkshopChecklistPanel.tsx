@@ -42,12 +42,17 @@ function patchChecklist(
   patch: Partial<WorkshopChecklist>,
 ): WorkshopChecklist {
   return {
+    ...current,
     pct: { ...current.pct, ...(patch.pct ?? {}) },
     bad: { ...current.bad, ...(patch.bad ?? {}) },
     text: { ...current.text, ...(patch.text ?? {}) },
     components: { ...current.components, ...(patch.components ?? {}) },
     toggles: { ...current.toggles, ...(patch.toggles ?? {}) },
     motivo: patch.motivo ?? current.motivo,
+    intake: patch.intake ?? current.intake,
+    tires: patch.tires ?? current.tires,
+    body_marks: patch.body_marks ?? current.body_marks,
+    inventory: patch.inventory ?? current.inventory,
   };
 }
 

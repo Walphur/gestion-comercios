@@ -294,4 +294,32 @@ console.log("\n=== Workshop flow E2–E7 selftest ===\n");
   ok("parseWorkshopChecklist conserva intake al re-guardar");
 }
 
+// --- neumáticos / croquis / inventario en checklist_json ---
+{
+  const withTires = {
+    ...emptyWorkshopChecklist(),
+    motivo: "Ingreso",
+    tires: {
+      fl: { pct: 75 as const, faults: ["bordes" as const, "centro" as const] },
+      fr: { pct: 100 as const, faults: [] },
+    },
+    body_marks: [
+      { id: "m1", view: "front" as const, x: 0.4, y: 0.3, kind: "rayon" as const },
+      { id: "m2", view: "left" as const, x: 0.6, y: 0.5, kind: "golpe" as const, note: "Puerta" },
+    ],
+    inventory: { items: ["Documentación", "Gato"], notes: "Sin extintor" },
+    future_extra: { keep: true },
+  };
+  const raw = serializeWorkshopChecklist(withTires);
+  const parsed = parseWorkshopChecklist(raw);
+  assert.equal(parsed?.tires?.fl?.pct, 75);
+  assert.ok(parsed?.tires?.fl?.faults.includes("bordes"));
+  assert.equal(parsed?.body_marks?.length, 2);
+  assert.equal(parsed?.inventory?.items.length, 2);
+  assert.ok(String(parsed?.text?.neumaticos || "").includes("DI 75%"));
+  assert.ok(String(parsed?.intake?.exterior || "").includes("Frente"));
+  assert.equal((parsed as { future_extra?: { keep?: boolean } })?.future_extra?.keep, true);
+  ok("parse/serialize conserva tires, body_marks, inventory y extras");
+}
+
 console.log("\nWorkshop flow E2–E7 selftest PASS\n");

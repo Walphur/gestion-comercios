@@ -132,9 +132,32 @@ async function applyWorkshopIngreso(op: WorkshopIngresoOp) {
 
   const intake = readIntakeExtras(op.checklist_json);
   let customerReported = "";
+  let bodyMarksExterior = "";
   try {
-    const raw = op.checklist_json ? (JSON.parse(op.checklist_json) as { motivo?: string }) : null;
+    const raw = op.checklist_json
+      ? (JSON.parse(op.checklist_json) as {
+          motivo?: string;
+          body_marks?: Array<{ view?: string; kind?: string }>;
+        })
+      : null;
     customerReported = typeof raw?.motivo === "string" ? raw.motivo.trim() : "";
+    // Preferir resumen del croquis si hay marcas estructuradas.
+    if (Array.isArray(raw?.body_marks) && raw.body_marks.length) {
+      const viewLabel: Record<string, string> = {
+        front: "Frente",
+        rear: "Atrás",
+        left: "Izquierda",
+        right: "Derecha",
+      };
+      const counts = new Map<string, number>();
+      for (const m of raw.body_marks) {
+        const view = viewLabel[String(m.view || "")] || String(m.view || "—");
+        counts.set(view, (counts.get(view) || 0) + 1);
+      }
+      bodyMarksExterior = Array.from(counts.entries())
+        .map(([view, n]) => `${view}: ${n} marca${n === 1 ? "" : "s"}`)
+        .join(" · ");
+    }
   } catch {
     customerReported = "";
   }
@@ -196,7 +219,8 @@ async function applyWorkshopIngreso(op: WorkshopIngresoOp) {
     .filter(Boolean) as string[];
   const humanNotes = [built.summary, ...extraObs].filter(Boolean).join("\n") || null;
 
-  const exterior = [intake.exterior, intake.damages].filter(Boolean).join(" · ") || null;
+  const exterior =
+    [bodyMarksExterior || intake.exterior, intake.damages].filter(Boolean).join(" · ") || null;
 
   const inspectionId = await createInspection({
     vehicle_id: vehicle.id,

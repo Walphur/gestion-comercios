@@ -3,7 +3,12 @@ import { loadPrintBranding } from "../../config/printBranding";
 import { formatDateShort } from "../format";
 import { formatVehicleLabel } from "../vehicleFormat";
 import { printHtml, escapeHtml } from "../printHtml";
-import { checklistSummaryLines, parseWorkshopChecklist } from "../workshopChecklist";
+import {
+  checklistSummaryLines,
+  formatBodyMarksLegacySummary,
+  formatTiresLegacySummary,
+  parseWorkshopChecklist,
+} from "../workshopChecklist";
 import { buildPrintFooter, buildPrintHeader } from "./printLayout";
 
 function field(label: string, value: string | null | undefined): string {
@@ -49,9 +54,22 @@ export async function printPeritajeDocument(
       const checklist = parseWorkshopChecklist(inspection.checklist_json);
       if (!checklist) return "";
       const lines = checklistSummaryLines(checklist);
-      if (!lines.length) return "";
+      const tireLine = formatTiresLegacySummary(checklist.tires);
+      const bodyLine = formatBodyMarksLegacySummary(checklist.body_marks);
+      const markCount = checklist.body_marks?.length ?? 0;
+      const extra: string[] = [];
+      if (tireLine) extra.push(`Neumáticos (detalle): ${tireLine}`);
+      if (markCount) {
+        extra.push(
+          `Croquis carrocería: ${markCount} marca${markCount === 1 ? "" : "s"}${
+            bodyLine ? ` · ${bodyLine}` : ""
+          }`,
+        );
+      }
+      if (!lines.length && !extra.length) return "";
       return `<h2 style="margin:16px 0 8px;font-size:15px">Checklist de ingreso</h2>
-        ${lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("")}`;
+        ${lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("")}
+        ${extra.map((line) => `<p>${escapeHtml(line)}</p>`).join("")}`;
     })()}
 
     <div style="margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:24px">
