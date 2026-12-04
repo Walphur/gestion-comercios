@@ -1,0 +1,55 @@
+{
+  "results": [
+    {
+      "name": "croquis-5-views",
+      "ok": true,
+      "detail": "front,top,rear,left,right"
+    },
+    {
+      "name": "seeded-marks",
+      "ok": true,
+      "detail": "4"
+    },
+    {
+      "name": "add-mark-top",
+      "ok": true,
+      "detail": "n=5"
+    },
+    {
+      "name": "edit-mark-kind",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "delete-mark",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "draft-save",
+      "ok": true,
+      "detail": "walqo_taller_ingreso_draft_v1"
+    },
+    {
+      "name": "draft-restore",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "step-nav",
+      "ok": true,
+      "detail": "6 then 4"
+    },
+    {
+      "name": "scroll-chrome-tokens",
+      "ok": true,
+      "detail": "{\"progressH\":\"76px\",\"topChrome\":\"calc(calc(62px + 0px) + 76px)\"}"
+    },
+    {
+      "name": "no-horizontal-overflow",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "failed": 0
+}

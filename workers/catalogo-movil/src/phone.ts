@@ -14,15 +14,28 @@ export const PHONE_PAGE = `<!DOCTYPE html>
 <title>WalQo</title>
 <style>
   :root {
-    color-scheme: light;
+    color-scheme: light dark;
     --bar: calc(62px + env(safe-area-inset-top));
     --bg: #eef2f6;
     --ink: #0f172a;
     --muted: #64748b;
+    --panel: #fff;
+    --panel-border: #e2e8f0;
+    --field-bg: #f8fafc;
+    --field-border: #cbd5e1;
+    /* Medidos en runtime (layoutTallerWizardChrome); fallbacks seguros */
+    --taller-tabbar-stack: calc(72px + env(safe-area-inset-bottom));
+    --taller-actions-h: 108px;
+    --taller-progress-h: 72px;
+    --taller-top-chrome: calc(var(--bar) + var(--taller-progress-h));
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; min-height: 100%; min-height: 100dvh; overflow-x: hidden; }
-  html { background: #1d4ed8; }
+  html {
+    background: #1d4ed8;
+    scroll-padding-top: calc(var(--taller-top-chrome) + 12px);
+    scroll-padding-bottom: calc(var(--taller-actions-h) + var(--taller-tabbar-stack) + 16px);
+  }
   body {
     font-family: "Segoe UI", system-ui, sans-serif;
     background: var(--bg);
@@ -98,8 +111,11 @@ export const PHONE_PAGE = `<!DOCTYPE html>
   }
   main { padding: 12px 14px calc(84px + env(safe-area-inset-bottom) / 2); max-width: 640px; margin: 0 auto; min-width: 0; overflow-x: hidden; }
   main.notabs { padding-bottom: 18px; }
-  /* Ingreso taller: espacio para acciones fijas + tabbar + safe-area */
-  #tallerIngresoView:not(.hidden) { padding-bottom: calc(210px + env(safe-area-inset-bottom)); }
+  /* Zona scroll: top = progress fijo bajo header; bottom = acciones + tabbar medidos */
+  #tallerIngresoView:not(.hidden) {
+    padding-top: calc(var(--taller-progress-h) + 10px);
+    padding-bottom: calc(var(--taller-actions-h) + var(--taller-tabbar-stack) + 20px);
+  }
   .card {
     background: #fff;
     border-radius: 16px;
@@ -401,8 +417,8 @@ export const PHONE_PAGE = `<!DOCTYPE html>
   .taller-lookup-field .hint.warn { color: #b45309; }
   .taller-titular-card {
     margin: 0 0 12px; padding: 12px 14px; border-radius: 14px;
-    border: 1px solid #cbd5e1; background: #f8fafc;
-    border-left: 4px solid #0f172a; min-width: 0;
+    border: 1px solid #86efac; background: #f0fdf4;
+    border-left: 4px solid #15803d; min-width: 0;
   }
   .taller-titular-card.hidden { display: none; }
   .taller-titular-card .eyebrow {
@@ -503,10 +519,58 @@ export const PHONE_PAGE = `<!DOCTYPE html>
   }
   .taller-chip.on { border-color: #fca5a5; background: #fef2f2; color: #b91c1c; }
   .taller-chip input { width: 18px; height: 18px; accent-color: #dc2626; }
-  .taller-section { margin: 16px 0 8px; font-weight: 750; color: #0f172a; font-size: 0.92rem; }
+  .taller-section { margin: 10px 0 6px; font-weight: 750; color: #0f172a; font-size: 0.86rem; }
+  .wiz-group {
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px;
+    padding: 12px; margin-bottom: 10px; min-width: 0;
+    box-shadow: 0 1px 2px rgba(15,23,42,.04);
+  }
+  .wiz-group > .ttl {
+    font-weight: 800; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--muted); margin: 0 0 10px;
+  }
+  .wiz-group.found {
+    border-left: 4px solid #15803d; background: #f0fdf4;
+  }
+  #tallerIngresoBody .note { margin: 0 0 8px; font-size: 0.78rem; line-height: 1.35; }
+  #tallerIngresoBody label { margin-top: 6px; font-size: 0.74rem; }
+  #tallerIngresoBody input, #tallerIngresoBody textarea { padding: 10px 12px; }
+  .pct-block, .cond-card, .oil-block, .tire-block { padding: 10px; margin-bottom: 8px; border-radius: 12px; }
+  .pct-tone {
+    display: inline-flex; align-items: center; gap: 4px; margin-top: 6px;
+    font-size: 0.72rem; font-weight: 700; border-radius: 999px; padding: 2px 8px;
+  }
+  .pct-tone.ok { background: #dcfce7; color: #166534; }
+  .pct-tone.warn { background: #fef3c7; color: #92400e; }
+  .pct-tone.bad { background: #fee2e2; color: #991b1b; }
+  .tablero-group { margin-bottom: 10px; }
+  .tablero-group > .ttl {
+    font-weight: 800; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--muted); margin: 0 0 8px;
+  }
+  .sum-block { padding: 12px; margin-bottom: 10px; border-radius: 14px; }
+  .sum-block.urgent { border-color: #fca5a5; background: #fff7f7; }
+  .sum-block.warn-sec { border-color: #fcd34d; background: #fffbeb; }
+  .sum-block.ok-sec { border-color: #86efac; background: #f0fdf4; }
+  .sum-block.mute-sec { border-color: #cbd5e1; background: #f8fafc; }
+  .sum-block .sum-lead { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.02em; margin-bottom: 4px; }
+  .sum-block .sum-sub { color: var(--muted); font-size: 0.82rem; line-height: 1.4; margin-top: 2px; }
+  .sum-block .sum-kv { display: grid; gap: 4px; margin-top: 8px; font-size: 0.82rem; }
+  .sum-block .sum-kv div { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .sum-block .sum-kv b { font-weight: 700; color: var(--ink); }
+  @media (prefers-color-scheme: dark) {
+    .sum-block.urgent { border-color: #991b1b; background: #450a0a; }
+    .sum-block.warn-sec { border-color: #92400e; background: #422006; }
+    .sum-block.ok-sec { border-color: #166534; background: #14532d; }
+    .sum-block.mute-sec { border-color: #334155; background: #1e293b; }
+    .wiz-group.found { background: #14532d; border-left-color: #86efac; }
+    .pct-tone.ok { background: #14532d; color: #bbf7d0; }
+    .pct-tone.warn { background: #78350f; color: #fde68a; }
+    .pct-tone.bad { background: #7f1d1d; color: #fecaca; }
+  }
   .taller-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #334155; }
   .taller-toggle:first-of-type { border-top: 0; }
-  .pct-block { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  .pct-block { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(15,23,42,.04); color: var(--ink); }
   .pct-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #0f172a; font-size: 0.9rem; font-weight: 650; }
   .pct-fill { height: 10px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin: 10px 0 8px; }
   .pct-fill > i { display: block; height: 100%; border-radius: 999px; background: #22c55e; }
@@ -529,11 +593,11 @@ export const PHONE_PAGE = `<!DOCTYPE html>
   .chip-row button.on.warn { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
   .chip-row button.on.bad { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
   .cond-card {
-    background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; margin-bottom: 10px; min-width: 0;
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 12px; margin-bottom: 10px; min-width: 0; color: var(--ink);
   }
-  .cond-card > .lab { font-weight: 700; font-size: 0.9rem; color: #0f172a; margin-bottom: 6px; }
-  .oil-block { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
-  .oil-block .lab { color: #0f172a; font-weight: 650; font-size: 0.9rem; }
+  .cond-card > .lab { font-weight: 700; font-size: 0.9rem; color: var(--ink); margin-bottom: 6px; }
+  .oil-block { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(15,23,42,.04); color: var(--ink); }
+  .oil-block .lab { color: var(--ink); font-weight: 650; font-size: 0.9rem; }
   .oil-block .val { color: #64748b; font-size: 0.78rem; margin-top: 4px; }
   .oil-track { height: 12px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin: 10px 0; }
   .oil-track > i { display: block; height: 100%; border-radius: 999px; }
@@ -548,61 +612,134 @@ export const PHONE_PAGE = `<!DOCTYPE html>
   .badge-soft { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 0.75rem; background: #334155; color: #e2e8f0; }
   .badge-warn { background: #78350f; color: #fde68a; }
   .taller-wiz-progress {
-    margin-bottom: 12px; padding: 10px 12px; border-radius: 14px;
-    background: #fff; border: 1px solid #e2e8f0; box-shadow: 0 1px 2px rgba(15,23,42,.04);
+    position: fixed; left: 50%; transform: translateX(-50%);
+    top: var(--bar); z-index: 28;
+    width: min(640px, 100%);
+    box-sizing: border-box;
+    margin: 0; padding: 8px 12px 10px;
+    border-radius: 0 0 14px 14px;
+    background: var(--panel); border: 1px solid var(--panel-border); border-top: 0;
+    box-shadow: 0 6px 16px rgba(15,23,42,.08);
   }
+  .taller-wiz-progress.hidden { display: none; }
   .taller-wiz-progress .wiz-meta {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; min-width: 0;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; min-width: 0;
   }
   .taller-wiz-progress .wiz-meta strong {
-    font-size: 0.95rem; font-weight: 750; color: #0f172a; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 0.88rem; font-weight: 750; color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .taller-wiz-progress .wiz-meta span { flex-shrink: 0; font-size: 0.75rem; font-weight: 650; color: #64748b; font-variant-numeric: tabular-nums; }
-  .taller-wiz-progress .wiz-track { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  .taller-wiz-progress .wiz-meta span { flex-shrink: 0; font-size: 0.72rem; font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .taller-wiz-progress .wiz-track { display: flex; align-items: center; gap: 3px; min-width: 0; }
   .taller-wiz-progress button {
-    flex: 1; min-width: 0; min-height: 40px; padding: 0; border-radius: 10px; font-size: 0.72rem; font-weight: 750;
+    flex: 1; min-width: 0; min-height: 32px; padding: 0; border-radius: 9px; font-size: 0.68rem; font-weight: 750;
     background: #f1f5f9; color: #64748b; line-height: 1;
   }
   .taller-wiz-progress button .n {
-    display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center;
-    border-radius: 999px; font-size: 0.68rem; background: rgba(15,23,42,.06);
+    display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center;
+    border-radius: 999px; font-size: 0.62rem; background: rgba(15,23,42,.06);
   }
   .taller-wiz-progress button.on { background: #0f172a; color: #fff; }
   .taller-wiz-progress button.on .n { background: rgba(255,255,255,.18); }
   .taller-wiz-progress button.done { background: #dcfce7; color: #166534; }
   .taller-wiz-progress button.done .n { background: rgba(22,101,52,.12); }
   .taller-wiz-progress .wiz-seg {
-    display: none; width: 8px; height: 2px; border-radius: 999px; background: #e2e8f0; flex-shrink: 0;
+    display: none; width: 6px; height: 2px; border-radius: 999px; background: #e2e8f0; flex-shrink: 0;
   }
   @media (min-width: 480px) {
     .taller-wiz-progress .wiz-seg { display: block; }
     .taller-wiz-progress .wiz-seg.done { background: #22c55e; }
   }
-  .taller-wiz-head { margin: 0 0 10px; }
-  .taller-wiz-head strong { display: block; font-size: 1.08rem; }
-  .taller-wiz-head span { color: #64748b; font-size: 0.82rem; }
+  .taller-wiz-head { display: none; }
   .taller-wiz-actions {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-    position: fixed; z-index: 20;
+    display: grid; grid-template-columns: auto auto 1fr; gap: 6px; align-items: stretch;
+    position: fixed; z-index: 24;
     left: 50%; transform: translateX(-50%);
-    width: min(640px, calc(100% - 28px));
-    bottom: calc(78px + env(safe-area-inset-bottom));
+    width: min(640px, calc(100% - 16px));
+    bottom: var(--taller-tabbar-stack);
     box-sizing: border-box;
-    background: linear-gradient(180deg, transparent, var(--bg) 22%);
-    padding: 10px 14px calc(6px + env(safe-area-inset-bottom) / 2);
-    margin: 0;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 8px;
+    margin: 0 0 6px;
+    box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.1);
   }
-  .taller-wiz-actions .span2 { grid-column: 1 / -1; }
-  .taller-wiz-actions button { min-height: 48px; font-size: 0.95rem; }
+  .taller-wiz-actions .span2 { grid-column: auto; }
+  .taller-wiz-actions button { min-height: 44px; font-size: 0.86rem; font-weight: 650; }
+  .taller-wiz-actions .ghost {
+    background: var(--panel); color: var(--ink); border: 1px solid var(--panel-border);
+    min-width: 0; padding: 0 12px; font-size: 0.82rem;
+  }
+  .taller-wiz-actions .primary {
+    min-height: 44px; font-size: 0.92rem; font-weight: 750; border-radius: 12px;
+  }
+  @supports not (background: color-mix(in srgb, white 50%, transparent)) {
+    .taller-wiz-actions { background: var(--bg); }
+  }
   @media (prefers-reduced-motion: reduce) {
     .taller-wiz-progress button, .inv-card, .cond-card, .body-kind-row button { transition: none !important; }
   }
+  /* Dark: contraste del wizard (prefers-color-scheme) */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1220;
+      --ink: #e2e8f0;
+      --muted: #94a3b8;
+      --panel: #111827;
+      --panel-border: #334155;
+      --field-bg: #0f172a;
+      --field-border: #475569;
+    }
+    body { background: var(--bg); color: var(--ink); }
+    .card, .wiz-card, .pct-block, .tire-block, .cond-card, .oil-block,
+    .sum-block, .body-map-card, .body-mark-edit, .draft-banner,
+    .taller-titular-card, .taller-vehicle-list button {
+      background: var(--panel); border-color: var(--panel-border); color: var(--ink);
+      box-shadow: none;
+    }
+    .taller-wiz-progress button { background: #1e293b; color: #94a3b8; }
+    .taller-wiz-progress button.on { background: #f8fafc; color: #0f172a; }
+    .taller-wiz-progress button.done { background: #14532d; color: #bbf7d0; }
+    .taller-wiz-actions .ghost { background: #1e293b; color: #e2e8f0; border-color: #334155; }
+    #tallerIngresoBody label { color: #cbd5e1; }
+    #tallerIngresoBody input, #tallerIngresoBody textarea,
+    input, textarea {
+      background: var(--field-bg); border-color: var(--field-border); color: var(--ink);
+    }
+    .note, .hint, .taller-section, .body-map-card .lab { color: var(--muted); }
+    .taller-section { color: #e2e8f0; }
+    .pct-chips button, .chip-row button, .body-kind-row button, .oil-grid button, .inv-card {
+      background: #1e293b; border-color: #334155; color: #94a3b8;
+    }
+    .pct-chips button.on, .chip-row button.on { background: #f8fafc; color: #0f172a; border-color: #f8fafc; }
+    .chip-row button.on.ok { background: #14532d; color: #bbf7d0; border-color: #166534; }
+    .chip-row button.on.warn { background: #78350f; color: #fde68a; border-color: #92400e; }
+    .chip-row button.on.bad { background: #7f1d1d; color: #fecaca; border-color: #991b1b; }
+    .inv-card.presente { background: #14532d; border-color: #166534; color: #bbf7d0; }
+    .inv-card.faltante { background: #7f1d1d; border-color: #991b1b; color: #fecaca; }
+    .inv-card .name { color: inherit; }
+    .sum-pill.ok { background: #14532d; color: #bbf7d0; }
+    .sum-pill.warn { background: #78350f; color: #fde68a; }
+    .sum-pill.bad { background: #7f1d1d; color: #fecaca; }
+    .sum-pill.mute { background: #1e293b; color: #94a3b8; }
+    .draft-banner { background: #422006; border-color: #92400e; color: #fde68a; }
+    .body-map-card svg { color: #cbd5e1; }
+    .pct-fill { background: #334155; }
+    .taller-chip { background: #1e293b; border-color: #334155; color: #94a3b8; }
+    .taller-chip.on { background: #7f1d1d; border-color: #fca5a5; color: #fecaca; }
+    .taller-lookup-field .hint.ok { color: #86efac; }
+    .taller-titular-card { border-color: #166534; border-left-color: #86efac; background: #14532d; color: #bbf7d0; }
+    .taller-titular-card .name { color: #f0fdf4; }
+    .taller-titular-card .meta, .taller-titular-card .eyebrow { color: #86efac; }
+    .taller-vehicle-list button.on { background: #1e293b; border-color: #93c5fd; box-shadow: inset 0 0 0 1px #93c5fd; }
+  }
   .wiz-card {
-    background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
-    padding: 12px; margin-bottom: 10px; color: #0f172a; box-shadow: 0 1px 2px rgba(15,23,42,.04);
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px;
+    padding: 12px; margin-bottom: 10px; color: var(--ink); box-shadow: 0 1px 2px rgba(15,23,42,.04);
   }
   .wiz-card .ttl { font-weight: 700; font-size: 0.92rem; margin-bottom: 8px; }
-  .wiz-card .hint { color: #64748b; font-size: 0.78rem; margin-top: 6px; }
+  .wiz-card .hint { color: var(--muted); font-size: 0.78rem; margin-top: 6px; }
   .sum-pill {
     display: inline-flex; align-items: center; gap: 6px;
     border-radius: 999px; padding: 4px 10px; font-size: 0.75rem; font-weight: 700;
@@ -612,14 +749,14 @@ export const PHONE_PAGE = `<!DOCTYPE html>
   .sum-pill.warn { background: #fef3c7; color: #92400e; }
   .sum-pill.bad { background: #fee2e2; color: #991b1b; }
   .sum-pill.mute { background: #e2e8f0; color: #475569; }
-  .sum-block { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .sum-block { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 12px; margin-bottom: 10px; color: var(--ink); }
   .sum-block h4 { margin: 0 0 8px; font-size: 0.9rem; }
   .draft-banner {
     background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
     border-radius: 12px; padding: 10px 12px; font-size: 0.82rem; margin-bottom: 10px;
   }
   .pct-block input[type=range] { display: none; }
-  .tire-block { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; margin-bottom: 10px; min-width: 0; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  .tire-block { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 12px; margin-bottom: 10px; min-width: 0; box-shadow: 0 1px 2px rgba(15,23,42,.04); color: var(--ink); }
   .tire-block .ttl { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #0f172a; font-weight: 700; font-size: 0.9rem; }
   .tire-block .sub { color: #64748b; font-size: 0.72rem; font-weight: 500; }
   .tire-faults { margin-top: 8px; }
@@ -635,11 +772,14 @@ export const PHONE_PAGE = `<!DOCTYPE html>
   .body-kind-row button.on { border-color: #0f172a; background: #0f172a; color: #fff; }
   .body-map-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
   .body-map-card {
-    background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 8px; min-width: 0; color: #334155;
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 8px; min-width: 0; color: var(--ink);
     box-shadow: 0 1px 2px rgba(15,23,42,.04);
   }
   .body-map-card .lab { text-align: center; font-size: 0.72rem; font-weight: 700; color: #64748b; margin-bottom: 4px; }
-  .body-map-card svg { display: block; width: 100%; height: auto; touch-action: manipulation; cursor: crosshair; -webkit-tap-highlight-color: transparent; pointer-events: auto; }
+  .body-map-card svg {
+    display: block; width: 100%; height: auto; color: #475569;
+    touch-action: manipulation; cursor: crosshair; -webkit-tap-highlight-color: transparent; pointer-events: auto;
+  }
   .body-map-card svg * { pointer-events: none; }
   .body-map-card svg [data-mark-id],
   .body-map-card svg [data-mark-id] * { pointer-events: auto; cursor: pointer; }
@@ -773,12 +913,12 @@ export const PHONE_PAGE = `<!DOCTYPE html>
       <div id="tallerBoardBody"></div>
     </div>
     <div id="tallerIngresoView" class="hidden">
-      <div id="tallerWizardProgress" class="taller-wiz-progress" aria-label="Progreso del peritaje"></div>
       <div id="tallerDraftBanner" class="draft-banner hidden"></div>
       <div id="tallerIngresoBody"></div>
       <p id="tallerSaveErr" class="err"></p>
     </div>
-    <!-- Acciones fuera del view animado: fixed debe anclarse al viewport, no a un ancestro con transform/animation -->
+    <!-- Chrome fijo fuera del view: progress + acciones anclados al viewport -->
+    <div id="tallerWizardProgress" class="taller-wiz-progress hidden" aria-label="Progreso del peritaje"></div>
     <div id="tallerWizardActions" class="taller-wiz-actions hidden"></div>
     <div id="turnosView" class="hidden">
       <div class="daynav">
@@ -1794,7 +1934,9 @@ function showScreen(which) {
   if ($("tallerHistView")) $("tallerHistView").classList.toggle("hidden", !tallerHist);
   if ($("tallerBoardView")) $("tallerBoardView").classList.toggle("hidden", !tallerBoard);
   if ($("tallerIngresoView")) $("tallerIngresoView").classList.toggle("hidden", !tallerIngreso);
+  if ($("tallerWizardProgress")) $("tallerWizardProgress").classList.toggle("hidden", !tallerIngreso);
   if ($("tallerWizardActions")) $("tallerWizardActions").classList.toggle("hidden", !tallerIngreso);
+  requestAnimationFrame(function () { layoutTallerWizardChrome(); });
   var menu = $("menuBtn");
   if (menu) menu.classList.toggle("hidden", home);
   var leave = $("leave");
@@ -1999,6 +2141,7 @@ var TALLER_TIRE_FAULTS = [
 ];
 var TALLER_BODY_VIEWS = [
   { id: "front", label: "Frente" },
+  { id: "top", label: "Superior" },
   { id: "rear", label: "Atrás" },
   { id: "left", label: "Izquierda" },
   { id: "right", label: "Derecha" }
@@ -2190,64 +2333,127 @@ function tallerBodyLegacySummary(marks) {
   }).filter(Boolean).join(" · ");
 }
 function tallerBodySvg(view) {
-  var s = ' fill="none" stroke="#475569" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"';
-  var soft = ' fill="none" stroke="#64748b" stroke-width="1.1" stroke-linejoin="round" opacity="0.55"';
-  var det = ' fill="none" stroke="#94a3b8" stroke-width="0.9" stroke-linejoin="round" opacity="0.45"';
+  /* Plano técnico sedan; stroke currentColor. viewBox 120×100; marcas relativas 0–1. */
+  var s = ' fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round"';
+  var soft = ' fill="none" stroke="currentColor" stroke-width="1.05" stroke-linejoin="round" opacity="0.5"';
+  var det = ' fill="none" stroke="currentColor" stroke-width="0.85" stroke-linejoin="round" opacity="0.38"';
+  var panel = ' fill="currentColor" opacity="0.055" stroke="none"';
+  var glass = ' fill="currentColor" opacity="0.12" stroke="none"';
+  var zone = ' fill="currentColor" opacity="0.42" font-size="5.2" font-weight="700" font-family="system-ui,sans-serif" text-anchor="middle"';
   if (view === "front") {
     return '<g pointer-events="none">'
-      + '<path d="M30 80 H90 L86 58 L76 40 H44 L34 58 Z"' + s + "/>"
-      + '<path d="M44 40 L48 20 H72 L76 40"' + s + "/>"
-      + '<path d="M50 22 H70 L72 38 H48 Z"' + soft + "/>"
+      + '<path d="M38 18 H82 L90 48 H30 Z"' + panel + "/>"
+      + '<path d="M38 18 H82 L90 48 H30 Z"' + s + "/>"
+      + '<path d="M44 8 H76 L82 18 H38 Z"' + glass + "/>"
+      + '<path d="M44 8 H76 L82 18 H38 Z"' + soft + "/>"
+      + '<path d="M30 48 L18 58 L22 68 L36 58 Z"' + panel + "/>"
+      + '<path d="M30 48 L18 58 L22 68 L36 58 Z"' + s + "/>"
+      + '<path d="M90 48 L102 58 L98 68 L84 58 Z"' + panel + "/>"
+      + '<path d="M90 48 L102 58 L98 68 L84 58 Z"' + s + "/>"
+      + '<path d="M28 68 H92 L96 82 H24 Z"' + panel + "/>"
+      + '<path d="M28 68 H92 L96 82 H24 Z"' + s + "/>"
+      + '<path d="M42 72 H78"' + det + "/>"
+      + '<rect x="52" y="74" width="16" height="5" rx="1"' + soft + "/>"
+      + '<path d="M30 48 L12 42 L14 50 Z"' + s + "/>"
+      + '<path d="M90 48 L108 42 L106 50 Z"' + s + "/>"
       + '<path d="M36 58 H84"' + soft + "/>"
-      + '<path d="M40 64 H80"' + det + "/>"
-      + '<rect x="52" y="62" width="16" height="7" rx="1.2"' + soft + "/>"
-      + '<rect x="34" y="58" width="13" height="6.5" rx="2"' + s + "/>"
-      + '<rect x="73" y="58" width="13" height="6.5" rx="2"' + s + "/>"
-      + '<path d="M30 66 L18 60 M90 66 L102 60"' + s + "/>"
-      + '<ellipse cx="40" cy="88" rx="10" ry="5.5"' + s + "/>"
-      + '<ellipse cx="80" cy="88" rx="10" ry="5.5"' + s + "/>"
-      + '<ellipse cx="40" cy="88" rx="4" ry="2.2"' + det + "/>"
-      + '<ellipse cx="80" cy="88" rx="4" ry="2.2"' + det + "/>"
-      + '<rect x="52" y="72" width="16" height="5" rx="1"' + det + "/>"
+      + '<path d="M48 22 V46 M72 22 V46"' + det + "/>"
+      + '<path d="M60 20 V46"' + det + "/>"
+      + '<ellipse cx="38" cy="90" rx="12" ry="6.5"' + s + "/>"
+      + '<ellipse cx="82" cy="90" rx="12" ry="6.5"' + s + "/>"
+      + '<ellipse cx="38" cy="90" rx="5" ry="2.6"' + soft + "/>"
+      + '<ellipse cx="82" cy="90" rx="5" ry="2.6"' + soft + "/>"
+      + '<text x="58" y="36"' + zone + ">C1</text>"
+      + '<text x="26" y="60"' + zone + ">F1</text>"
+      + '<text x="94" y="60"' + zone + ">F2</text>"
+      + '<text x="60" y="78"' + zone + ">F3</text>"
+      + "</g>";
+  }
+  if (view === "top") {
+    return '<g pointer-events="none">'
+      + '<path d="M28 14 H92 C102 14 108 22 108 32 V68 C108 78 102 86 92 86 H28 C18 86 12 78 12 68 V32 C12 22 18 14 28 14 Z"' + panel + "/>"
+      + '<path d="M28 14 H92 C102 14 108 22 108 32 V68 C108 78 102 86 92 86 H28 C18 86 12 78 12 68 V32 C12 22 18 14 28 14 Z"' + s + "/>"
+      + '<path d="M30 16 H90 V34 H30 Z"' + panel + "/>"
+      + '<path d="M30 16 H90 V34 H30 Z"' + soft + "/>"
+      + '<path d="M34 34 H86 V56 H34 Z"' + panel + "/>"
+      + '<path d="M34 34 H86 V56 H34 Z"' + s + "/>"
+      + '<path d="M36 56 H84 L88 68 H32 Z"' + glass + "/>"
+      + '<path d="M36 56 H84 L88 68 H32 Z"' + soft + "/>"
+      + '<path d="M30 68 H90 V84 H30 Z"' + panel + "/>"
+      + '<path d="M30 68 H90 V84 H30 Z"' + soft + "/>"
+      + '<path d="M12 38 H6 V48 H12 Z"' + s + "/>"
+      + '<path d="M108 38 H114 V48 H108 Z"' + s + "/>"
+      + '<path d="M34 38 H28 V52 H34"' + det + "/>"
+      + '<path d="M86 38 H92 V52 H86"' + det + "/>"
+      + '<path d="M60 18 V32 M60 36 V54 M60 70 V82"' + det + "/>"
+      + '<path d="M40 20 H80 M42 72 H78"' + det + "/>"
+      + '<text x="60" y="27"' + zone + ">S1</text>"
+      + '<text x="60" y="47"' + zone + ">S2</text>"
+      + '<text x="60" y="63"' + zone + ">S3</text>"
+      + '<text x="60" y="78"' + zone + ">S4</text>"
       + "</g>";
   }
   if (view === "rear") {
     return '<g pointer-events="none">'
-      + '<path d="M30 80 H90 L86 56 L74 38 H46 L34 56 Z"' + s + "/>"
-      + '<path d="M46 38 L50 18 H70 L74 38"' + s + "/>"
-      + '<path d="M52 20 H68 L70 36 H50 Z"' + soft + "/>"
-      + '<path d="M36 56 H84"' + soft + "/>"
-      + '<rect x="50" y="56" width="20" height="12" rx="1.5"' + soft + "/>"
-      + '<rect x="34" y="58" width="14" height="5.5" rx="1.5"' + s + "/>"
-      + '<rect x="72" y="58" width="14" height="5.5" rx="1.5"' + s + "/>"
-      + '<path d="M30 66 L18 60 M90 66 L102 60"' + s + "/>"
-      + '<ellipse cx="40" cy="88" rx="10" ry="5.5"' + s + "/>"
-      + '<ellipse cx="80" cy="88" rx="10" ry="5.5"' + s + "/>"
-      + '<ellipse cx="40" cy="88" rx="4" ry="2.2"' + det + "/>"
-      + '<ellipse cx="80" cy="88" rx="4" ry="2.2"' + det + "/>"
-      + '<rect x="52" y="72" width="16" height="5" rx="1"' + det + "/>"
-      + '<path d="M78 78 H86"' + det + "/>"
+      + '<path d="M40 8 H80 L88 28 H32 Z"' + glass + "/>"
+      + '<path d="M40 8 H80 L88 28 H32 Z"' + s + "/>"
+      + '<path d="M32 28 H88 L94 58 H26 Z"' + panel + "/>"
+      + '<path d="M32 28 H88 L94 58 H26 Z"' + s + "/>"
+      + '<path d="M48 34 H72 V50 H48 Z"' + soft + "/>"
+      + '<path d="M52 38 H68 M55 44 H65"' + det + "/>"
+      + '<rect x="24" y="50" width="16" height="8" rx="1.5"' + s + "/>"
+      + '<rect x="80" y="50" width="16" height="8" rx="1.5"' + s + "/>"
+      + '<path d="M26 58 H94 L98 78 H22 Z"' + panel + "/>"
+      + '<path d="M26 58 H94 L98 78 H22 Z"' + s + "/>"
+      + '<path d="M40 64 H80"' + det + "/>"
+      + '<rect x="52" y="66" width="16" height="5" rx="1"' + soft + "/>"
+      + '<path d="M26 36 L10 30 L12 38 Z"' + s + "/>"
+      + '<path d="M94 36 L110 30 L108 38 Z"' + s + "/>"
+      + '<ellipse cx="38" cy="90" rx="12" ry="6.5"' + s + "/>"
+      + '<ellipse cx="82" cy="90" rx="12" ry="6.5"' + s + "/>"
+      + '<ellipse cx="38" cy="90" rx="5" ry="2.6"' + soft + "/>"
+      + '<ellipse cx="82" cy="90" rx="5" ry="2.6"' + soft + "/>"
+      + '<text x="60" y="20"' + zone + ">T1</text>"
+      + '<text x="60" y="46"' + zone + ">T2</text>"
+      + '<text x="60" y="72"' + zone + ">T3</text>"
       + "</g>";
   }
   var flip = view === "right";
   var gOpen = flip
-    ? '<g pointer-events="none" transform="translate(120,0) scale(-1,1)">'
-    : '<g pointer-events="none">';
+    ? '<g pointer-events="none"><g transform="translate(120,0) scale(-1,1)">'
+    : '<g pointer-events="none"><g>';
+  var labels = flip
+    ? '<text x="90" y="58"' + zone + ">R1</text>"
+      + '<text x="68" y="48"' + zone + ">R2</text>"
+      + '<text x="50" y="48"' + zone + ">R3</text>"
+      + '<text x="28" y="56"' + zone + ">R4</text>"
+    : '<text x="30" y="58"' + zone + ">L1</text>"
+      + '<text x="52" y="48"' + zone + ">L2</text>"
+      + '<text x="70" y="48"' + zone + ">L3</text>"
+      + '<text x="92" y="56"' + zone + ">L4</text>";
   return gOpen
-    + '<path d="M10 74 H22 L28 52 H42 L48 28 H84 L96 48 H110 V74 H98 C96 84 88 90 80 90 C72 90 66 84 64 74 H40 C38 84 30 90 22 90 C14 90 8 82 10 74 Z"' + s + "/>"
-    + '<path d="M48 28 L54 48 H82 L76 28 Z"' + soft + "/>"
-    + '<path d="M42 52 L48 28"' + soft + "/>"
-    + '<path d="M54 48 V70 M70 48 V70 M82 48 V68"' + det + "/>"
-    + '<path d="M54 48 V72 M70 48 V72"' + soft + "/>"
-    + '<path d="M58 58 H62 M74 58 H78"' + det + "/>"
-    + '<circle cx="30" cy="80" r="11"' + s + "/>"
-    + '<circle cx="30" cy="80" r="4.5"' + soft + "/>"
-    + '<circle cx="90" cy="80" r="11"' + s + "/>"
-    + '<circle cx="90" cy="80" r="4.5"' + soft + "/>"
-    + '<path d="M48 40 H42"' + soft + "/>"
-    + '<path d="M10 70 H16 M104 70 H110"' + det + "/>"
-    + '<path d="M22 56 H28"' + det + "/>"
-    + '<path d="M100 56 H106"' + det + "/>"
+    + '<path d="M8 70 H18 L24 46 H36 L44 20 H86 L98 42 H112 V70 H102 C100 82 92 90 82 90 C72 90 66 82 64 70 H40 C38 82 30 90 20 90 C10 90 6 80 8 70 Z"' + panel + "/>"
+    + '<path d="M8 70 H18 L24 46 H36 L44 20 H86 L98 42 H112 V70 H102 C100 82 92 90 82 90 C72 90 66 82 64 70 H40 C38 82 30 90 20 90 C10 90 6 80 8 70 Z"' + s + "/>"
+    + '<path d="M18 70 L24 46 H36 L40 70 Z"' + soft + "/>"
+    + '<path d="M40 70 V46 L48 22 H62 V70 Z"' + soft + "/>"
+    + '<path d="M62 70 V22 H78 L84 42 V70 Z"' + soft + "/>"
+    + '<path d="M84 70 V42 L98 42 V70 Z"' + soft + "/>"
+    + '<path d="M46 24 L52 44 H74 L68 24 Z"' + glass + "/>"
+    + '<path d="M46 24 L52 44 H74 L68 24 Z"' + soft + "/>"
+    + '<path d="M52 44 V68 M66 44 V68 M78 42 V66"' + det + "/>"
+    + '<path d="M56 54 H62 M72 54 H78"' + det + "/>"
+    + '<path d="M50 56 H56 M70 56 H76"' + det + "/>"
+    + '<path d="M24 48 H34"' + det + "/>"
+    + '<path d="M98 48 L106 44"' + soft + "/>"
+    + '<path d="M8 66 H16 M106 66 H112"' + det + "/>"
+    + '<circle cx="28" cy="78" r="11.5"' + s + "/>"
+    + '<circle cx="28" cy="78" r="5"' + soft + "/>"
+    + '<circle cx="28" cy="78" r="2"' + det + "/>"
+    + '<circle cx="90" cy="78" r="11.5"' + s + "/>"
+    + '<circle cx="90" cy="78" r="5"' + soft + "/>"
+    + '<circle cx="90" cy="78" r="2"' + det + "/>"
+    + "</g>"
+    + labels
     + "</g>";
 }
 function tallerCoerceBodyKind(raw) {
@@ -2357,8 +2563,8 @@ function renderTallerBodyMapUi(marks) {
     ? marks.find(function (m) { return m.id === tallerBodyMarkSelected; })
     : null;
   if (tallerBodyMarkSelected && !selected) tallerBodyMarkSelected = null;
-  var html = '<div class="taller-section">Croquis de carrocería</div>'
-    + '<p class="note" style="margin-top:0">Elegí el tipo y tocá el dibujo. Tocá una marca para editarla.</p>';
+  var html = '<div class="taller-section">Croquis</div>'
+    + '<p class="note" style="margin-top:0">Tipo → tocá el dibujo. Tocá una marca para editar.</p>';
   if (marks.length) {
     html += '<div class="body-mark-counts">'
       + TALLER_BODY_KINDS.filter(function (k) { return counts[k.id]; }).map(function (k) {
@@ -2413,18 +2619,18 @@ function renderTallerBodyMapUi(marks) {
 function renderTallerInventoryUi(inv) {
   inv = inv || { items: [], missing: [], notes: "" };
   return '<div class="taller-section">Inventario</div>'
-    + '<p class="note" style="margin-top:0">Tocá para ciclar: Presente → Faltante → No revisado</p>'
+    + '<p class="note" style="margin-top:0">Presente → Faltante → Sin revisar</p>'
     + '<div class="inv-grid">'
     + TALLER_INV_CHIPS.map(function (chip) {
       var st = tallerInvState(inv, chip.id);
-      var lab = st === "presente" ? "Presente" : (st === "faltante" ? "Faltante" : "No revisado");
+      var lab = st === "presente" ? "Presente" : (st === "faltante" ? "Faltante" : "—");
       return '<button type="button" class="inv-card ' + st + '" data-inv-chip="' + esc(chip.id) + '">'
         + tallerInvIcon(chip.icon)
         + '<span class="name">' + esc(chip.id) + "</span>"
         + '<span class="st">' + lab + "</span></button>";
     }).join("")
     + "</div>"
-    + '<label>Notas de inventario</label><textarea id="tiInvNotes" rows="2" placeholder="Algo que falte o detalle…">' + esc(inv.notes || "") + "</textarea>";
+    + '<label>Notas inventario</label><textarea id="tiInvNotes" rows="2" placeholder="Detalle…">' + esc(inv.notes || "") + "</textarea>";
 }
 function captureTallerStepFields() {
   function val(id) { return (($(id) && $(id).value) || "").trim(); }
@@ -2558,18 +2764,26 @@ function buildTallerChecklistPayload() {
   }
   return ck;
 }
+function tallerPctWearLabel(n, badOn) {
+  if (badOn) return { cls: "bad", text: "Mal estado" };
+  if (n >= 75) return { cls: "ok", text: "Buen desgaste" };
+  if (n >= 40) return { cls: "warn", text: "Atención" };
+  return { cls: "bad", text: "Crítico" };
+}
 function tallerPctField(id, label, value, badOn) {
   var n = value == null ? 100 : Number(value);
+  var wear = tallerPctWearLabel(n, badOn);
   return '<div class="pct-block" data-pct="' + id + '">'
     + '<div class="pct-head"><span>' + esc(label) + '</span><span class="pct-val" id="' + id + 'Val">' + n + "%</span></div>"
     + '<div class="pct-fill' + tallerPctTone(n) + '" id="' + id + 'Fill"><i style="width:' + n + '%"></i></div>'
+    + '<span class="pct-tone ' + wear.cls + '" id="' + id + 'Tone">' + esc(wear.text) + "</span>"
     + '<input type="hidden" id="' + id + '" value="' + n + '" />'
     + '<div class="pct-chips" data-pct-chips="' + id + '">'
     + TALLER_PCT_STEPS.map(function (s) {
       return '<button type="button" data-pct-set="' + id + '" data-v="' + s + '"' + (s === n ? ' class="on"' : "") + ">" + s + "%</button>";
     }).join("")
     + "</div>"
-    + '<label class="taller-chip" style="margin-top:8px;background:#f8fafc;border-color:#e2e8f0;color:#475569"><input type="checkbox" id="' + id + 'Bad"' + (badOn ? " checked" : "") + ' /> En mal estado</label>'
+    + '<label class="taller-chip" style="margin-top:8px"><input type="checkbox" id="' + id + 'Bad"' + (badOn ? " checked" : "") + ' /> En mal estado</label>'
     + "</div>";
 }
 function tallerChipTone(lab) {
@@ -2790,11 +3004,18 @@ function bindTallerIngresoControls(root) {
       if (hidden) hidden.value = String(n);
       var fill = $(pctSet + "Fill");
       var val = $(pctSet + "Val");
+      var toneEl = $(pctSet + "Tone");
+      var badEl = $(pctSet + "Bad");
       if (fill) {
         fill.className = "pct-fill" + tallerPctTone(n);
         fill.innerHTML = '<i style="width:' + n + '%"></i>';
       }
       if (val) val.textContent = n + "%";
+      if (toneEl) {
+        var wear = tallerPctWearLabel(n, !!(badEl && badEl.checked));
+        toneEl.className = "pct-tone " + wear.cls;
+        toneEl.textContent = wear.text;
+      }
       root.querySelectorAll('[data-pct-set="' + pctSet + '"]').forEach(function (btn) {
         btn.classList.toggle("on", Number(btn.getAttribute("data-v")) === n);
       });
@@ -2904,16 +3125,45 @@ function renderTallerWizardProgress() {
   box.innerHTML = '<div class="wiz-meta"><strong>' + esc(cur.title) + "</strong><span>" + tallerWizStep + " / 6</span></div>"
     + '<div class="wiz-track">' + track + "</div>";
 }
+function layoutTallerWizardChrome() {
+  var root = document.documentElement;
+  var tab = $("tabbar");
+  var actions = $("tallerWizardActions");
+  var progress = $("tallerWizardProgress");
+  var ingresoOn = $("tallerIngresoView") && !$("tallerIngresoView").classList.contains("hidden");
+  if (!tab) return;
+  var tabStack = Math.max(56, Math.ceil(window.innerHeight - tab.getBoundingClientRect().top));
+  var actionsBottom = tabStack + 8; /* holgura táctil sobre tabbar */
+  root.style.setProperty("--taller-tabbar-stack", actionsBottom + "px");
+  if (progress && ingresoOn && !progress.classList.contains("hidden")) {
+    var ph = Math.ceil(progress.getBoundingClientRect().height);
+    if (ph < 48) ph = 72;
+    root.style.setProperty("--taller-progress-h", ph + "px");
+    root.style.setProperty("--taller-top-chrome", "calc(var(--bar) + " + ph + "px)");
+  } else {
+    root.style.setProperty("--taller-progress-h", "0px");
+    root.style.setProperty("--taller-top-chrome", "var(--bar)");
+  }
+  if (actions && ingresoOn && !actions.classList.contains("hidden")) {
+    actions.style.bottom = actionsBottom + "px";
+    var ah = Math.ceil(actions.getBoundingClientRect().height);
+    if (ah < 40) ah = 60;
+    root.style.setProperty("--taller-actions-h", (ah + 10) + "px");
+  } else {
+    root.style.setProperty("--taller-actions-h", "0px");
+    if (actions) actions.style.bottom = "";
+  }
+}
 function renderTallerWizardActions() {
   var box = $("tallerWizardActions");
   if (!box) return;
   var back = tallerWizStep > 1
     ? '<button type="button" class="ghost" id="tallerWizBack">Atrás</button>'
     : '<button type="button" class="ghost" id="tallerWizCancel">Cancelar</button>';
-  var draft = '<button type="button" class="ghost" id="tallerWizDraft">Guardar borrador</button>';
+  var draft = '<button type="button" class="ghost" id="tallerWizDraft">Guardar</button>';
   var next = tallerWizStep < 6
-    ? '<button type="button" class="primary span2" id="tallerWizNext">Siguiente</button>'
-    : '<button type="button" class="primary span2" id="tallerWizFinish">Finalizar y generar OT</button>';
+    ? '<button type="button" class="primary" id="tallerWizNext">Siguiente</button>'
+    : '<button type="button" class="primary" id="tallerWizFinish">Finalizar</button>';
   box.innerHTML = back + draft + next;
   var backBtn = $("tallerWizBack");
   if (backBtn) backBtn.onclick = function () { captureTallerStepFields(); tallerWizStep -= 1; renderTallerIngresoForm(); };
@@ -2936,6 +3186,10 @@ function renderTallerWizardActions() {
   };
   var finishBtn = $("tallerWizFinish");
   if (finishBtn) finishBtn.onclick = function () { submitTallerIngreso(); };
+  requestAnimationFrame(function () {
+    layoutTallerWizardChrome();
+    requestAnimationFrame(layoutTallerWizardChrome);
+  });
 }
 function renderTallerDraftBanner() {
   var box = $("tallerDraftBanner");
@@ -3008,7 +3262,7 @@ function renderTallerSummary() {
     else if (pct >= 40) warn.push(lab);
     else bad.push(lab);
   });
-  ["resortes", "ruleman_del", "ruleman_tras", "fuelle_direccion", "llantas", "neumaticos", "abs", "aceite_motor", "aceite_transmision", "aceite_direccion"].forEach(function (k) {
+  ["resortes", "ruleman_del", "ruleman_tras", "fuelle_direccion", "llantas", "abs", "aceite_motor", "aceite_transmision", "aceite_direccion"].forEach(function (k) {
     pushCond(k.replace(/_/g, " "), (ck.text && ck.text[k]) || "");
   });
   Object.keys(ck.components || {}).forEach(function (k) {
@@ -3023,40 +3277,59 @@ function renderTallerSummary() {
     if (!arr.length) return '<span class="note">Ninguno</span>';
     return arr.map(function (x) { return '<span class="sum-pill ' + tone + '">' + esc(x) + "</span>"; }).join("");
   }
-  return '<div class="sum-block"><h4>Informe de inspección</h4>'
-    + '<div><strong>' + esc(v.plate || "—") + "</strong> · " + esc([v.brand, v.model, v.year].filter(Boolean).join(" ") || "—") + "</div>"
-    + '<div class="note">' + esc([c.first_name, c.last_name].filter(Boolean).join(' ') || 'Sin cliente')
-    + (c.document ? ' · DNI ' + esc(c.document) : '')
-    + (c.phone ? ' · ' + esc(c.phone) : '')
-    + (v.odometer_km !== '' && v.odometer_km != null ? ' · ' + esc(String(v.odometer_km)) + ' km' : '')
-    + '</div>'
-    + '<div class="note">' + esc(intake.work_type || "Sin tipo") + (ck.motivo ? " · " + esc(ck.motivo) : "") + "</div>"
-    + (intake.intake_at ? '<div class="note">Ingreso: ' + esc(String(intake.intake_at).replace("T", " ")) + "</div>" : "")
+  var clientName = [c.first_name, c.last_name].filter(Boolean).join(" ") || "Sin cliente";
+  var vehicleLine = [v.brand, v.model, v.year].filter(Boolean).join(" ") || "Sin marca/modelo";
+  var tireSum = tallerTiresLegacySummary(ck.tires);
+  var bodySum = tallerBodyLegacySummary(ck.body_marks);
+  var inv = ck.inventory || {};
+  var invPresent = (inv.items || []).slice();
+  var invMissing = (inv.missing || []).slice();
+  var invNotes = (inv.notes || "").trim();
+  var notesBits = [];
+  if (ck.motivo) notesBits.push(ck.motivo);
+  if (intake.damages) notesBits.push("Daños: " + intake.damages);
+  if (intake.interior) notesBits.push("Interior: " + intake.interior);
+  if (intake.obs_tren) notesBits.push("Tren: " + intake.obs_tren);
+  if (intake.obs_fluidos) notesBits.push("Fluidos: " + intake.obs_fluidos);
+  if (intake.obs_tablero) notesBits.push("Tablero: " + intake.obs_tablero);
+  if (intake.obs_general) notesBits.push(intake.obs_general);
+  return '<div class="sum-block">'
+    + '<h4>Vehículo</h4>'
+    + '<div class="sum-lead">' + esc(v.plate || "—") + "</div>"
+    + '<div class="sum-sub">' + esc(vehicleLine)
+    + (v.odometer_km !== "" && v.odometer_km != null ? " · " + esc(String(v.odometer_km)) + " km" : "")
     + "</div>"
-    + '<div class="sum-block"><h4>Estado mecánico · OK</h4>' + pills(ok, "ok") + "</div>"
-    + '<div class="sum-block"><h4>Atención / desgaste</h4>' + pills(warn, "warn") + "</div>"
-    + '<div class="sum-block"><h4>Hallazgos / fallas</h4>' + pills(bad, "bad") + "</div>"
-    + '<div class="sum-block"><h4>Sin revisar</h4>' + pills(mute, "mute") + "</div>"
-    + (function () {
-      var tireSum = tallerTiresLegacySummary(ck.tires);
-      var bodySum = tallerBodyLegacySummary(ck.body_marks);
-      var inv = ck.inventory || {};
-      var invParts = [];
-      if ((inv.items || []).length) invParts.push((inv.items || []).join(", "));
-      if ((inv.missing || []).length) invParts.push("Falta: " + (inv.missing || []).join(", "));
-      if (inv.notes) invParts.push(inv.notes);
-      var invLine = invParts.join(" · ");
-      if (!(intake.fuel_level || tireSum || bodySum || intake.exterior || intake.interior || invLine || intake.belongings || intake.damages || intake.obs_general)) return "";
-      return '<div class="sum-block"><h4>Exterior · fluidos · inventario</h4>'
-        + (intake.fuel_level ? '<div class="note">Combustible: ' + esc(intake.fuel_level) + "</div>" : "")
-        + (tireSum ? '<div class="note">Neumáticos: ' + esc(tireSum) + "</div>" : "")
-        + (bodySum ? '<div class="note">Carrocería: ' + esc(bodySum) + "</div>" : (intake.exterior ? '<div class="note">Exterior: ' + esc(intake.exterior) + "</div>" : ""))
-        + (intake.interior ? '<div class="note">Interior: ' + esc(intake.interior) + "</div>" : "")
-        + (invLine ? '<div class="note">Inventario: ' + esc(invLine) + "</div>" : (intake.belongings ? '<div class="note">Pertenencias: ' + esc(intake.belongings) + "</div>" : ""))
-        + (intake.damages ? '<div class="note">Daños: ' + esc(intake.damages) + "</div>" : "")
-        + (intake.obs_general ? '<div class="note">' + esc(intake.obs_general) + "</div>" : "")
-        + "</div>";
-    })()
+    + (intake.fuel_level ? '<div class="sum-sub">Combustible: ' + esc(intake.fuel_level) + "</div>" : "")
+    + "</div>"
+    + '<div class="sum-block">'
+    + "<h4>Cliente</h4>"
+    + '<div class="sum-lead" style="font-size:1rem">' + esc(clientName) + "</div>"
+    + '<div class="sum-sub">'
+    + esc([c.document ? ("DNI " + c.document) : "", c.phone || ""].filter(Boolean).join(" · ") || "Sin DNI ni teléfono")
+    + "</div>"
+    + '<div class="sum-kv">'
+    + '<div><b>Trabajo</b> · ' + esc(intake.work_type || "Sin tipo") + "</div>"
+    + (intake.intake_at ? '<div><b>Ingreso</b> · ' + esc(String(intake.intake_at).replace("T", " ")) + "</div>" : "")
+    + "</div></div>"
+    + '<div class="sum-block ok-sec"><h4>Mecánica OK</h4>' + pills(ok, "ok") + "</div>"
+    + '<div class="sum-block warn-sec"><h4>Atención</h4>' + pills(warn, "warn") + "</div>"
+    + '<div class="sum-block urgent"><h4>Urgente</h4>' + pills(bad, "bad") + "</div>"
+    + '<div class="sum-block mute-sec"><h4>Sin revisar</h4>' + pills(mute, "mute") + "</div>"
+    + '<div class="sum-block"><h4>Inventario</h4>'
+    + (invPresent.length ? '<div class="sum-sub">Presente: ' + esc(invPresent.join(", ")) + "</div>" : "")
+    + (invMissing.length ? '<div class="sum-sub">Faltante: ' + esc(invMissing.join(", ")) + "</div>" : "")
+    + (invNotes ? '<div class="sum-sub">' + esc(invNotes) + "</div>" : "")
+    + (!invPresent.length && !invMissing.length && !invNotes ? '<span class="note">Sin inventario cargado</span>' : "")
+    + "</div>"
+    + '<div class="sum-block"><h4>Marcas de carrocería</h4>'
+    + (bodySum ? '<div class="sum-sub">' + esc(bodySum) + "</div>" : '<span class="note">Sin marcas</span>')
+    + (tireSum ? '<div class="sum-sub" style="margin-top:6px">Neumáticos: ' + esc(tireSum) + "</div>" : "")
+    + "</div>"
+    + (notesBits.length
+      ? '<div class="sum-block"><h4>Notas</h4>' + notesBits.map(function (n) {
+        return '<div class="sum-sub">' + esc(n) + "</div>";
+      }).join("") + "</div>"
+      : "")
     + '<p class="note">Al finalizar se envía el peritaje a la PC y se genera la OT de ingreso cuando WalQo esté abierto. Sin fotos en esta etapa.</p>';
 }
 function renderTallerStepBody() {
@@ -3085,89 +3358,103 @@ function renderTallerStepBody() {
         }).join('')
         + '</div></div>';
     }
-    html += '<div class="taller-lookup-grid">'
+    html += '<div class="wiz-group"><div class="ttl">Titular · búsqueda</div>'
+      + '<div class="taller-lookup-grid">'
       + '<div class="taller-lookup-field">'
       + '<label for="tiDni">DNI del titular</label>'
       + '<input id="tiDni" inputmode="numeric" placeholder="Ej. 30111222" autocomplete="off" value="' + esc(d.customer.document) + '" />'
       + '<p class="hint' + (d.intake.known_customer ? ' ok' : '') + '" id="tiDniHint">'
-      + (d.intake.known_customer ? 'Cliente encontrado en WalQo.' : 'Si ya está en WalQo, se completa solo.')
+      + (d.intake.known_customer ? 'Cliente encontrado.' : 'Si está cargado, se completa solo.')
       + '</p></div>'
       + '<div class="taller-lookup-field">'
       + '<label for="tiPlate">Patente</label>'
       + '<input id="tiPlate" placeholder="ABC123" autocapitalize="characters" autocomplete="off" value="' + esc(d.vehicle.plate) + '" />'
       + '<p class="hint' + (d.intake.known_vehicle ? ' ok' : '') + '" id="tiPlateHint">'
-      + (d.intake.known_vehicle ? 'Vehículo encontrado. Revisá el titular.' : 'Si ya está en WalQo, aparece el titular.')
-      + '</p></div></div>'
-      + '<div class="taller-titular-card' + (showTitular ? '' : ' hidden') + '" id="tiTitularCard">'
-      + '<div class="eyebrow">Titular</div>'
+      + (d.intake.known_vehicle ? 'Vehículo encontrado.' : 'Si está cargado, aparece el titular.')
+      + '</p></div></div></div>'
+      + '<div class="taller-titular-card' + (showTitular ? '' : ' hidden') + (showTitular ? ' found' : '') + '" id="tiTitularCard">'
+      + '<div class="eyebrow">Titular encontrado</div>'
       + '<div class="name" id="tiTitularName">' + esc(titularName || 'Sin nombre') + '</div>'
       + '<div class="meta" id="tiTitularMeta">'
       + esc([d.customer.document ? ('DNI ' + d.customer.document) : '', d.customer.phone || ''].filter(Boolean).join(' · ') || 'Sin teléfono ni DNI')
       + '</div></div>'
       + pickHtml
+      + '<div class="wiz-group' + (d.intake.known_vehicle ? ' found' : '') + '"><div class="ttl">Vehículo</div>'
       + '<div class="taller-vehicle-rest">'
       + '<div class="span2"><label>Marca</label><input id="tiBrand" placeholder="Ej. Ford" value="' + esc(d.vehicle.brand) + '" /></div>'
       + '<div><label>Modelo</label><input id="tiModel" placeholder="Ej. Focus" value="' + esc(d.vehicle.model) + '" /></div>'
       + '<div><label>Año</label><input id="tiYear" inputmode="numeric" placeholder="2018" value="' + esc(d.vehicle.year) + '" /></div>'
       + '<div class="span2"><label>Kilometraje</label><input id="tiKm" type="number" min="0" inputmode="numeric" placeholder="0" value="' + esc(d.vehicle.odometer_km) + '" /></div>'
-      + '</div>'
-      + '<label>Cliente · nombre</label><input id="tiFirst" placeholder="Nombre" value="' + esc(d.customer.first_name) + '" />'
+      + '</div></div>'
+      + '<div class="wiz-group' + (d.intake.known_customer ? ' found' : '') + '"><div class="ttl">Cliente</div>'
+      + '<label>Nombre</label><input id="tiFirst" placeholder="Nombre" value="' + esc(d.customer.first_name) + '" />'
       + '<label>Apellido</label><input id="tiLast" placeholder="Apellido" value="' + esc(d.customer.last_name) + '" />'
       + '<label>Teléfono</label><input id="tiPhone" placeholder="11…" inputmode="tel" value="' + esc(d.customer.phone) + '" />'
-      + '<label>Fecha y hora de ingreso</label><input id="tiIntakeAt" type="datetime-local" value="' + esc(d.intake.intake_at) + '" />'
+      + '</div>'
+      + '<div class="wiz-group"><div class="ttl">Ingreso</div>'
+      + '<label>Fecha y hora</label><input id="tiIntakeAt" type="datetime-local" value="' + esc(d.intake.intake_at) + '" />'
       + '<label>Tipo de trabajo</label><input type="hidden" id="tiWorkType" value="' + esc(d.intake.work_type) + '" />'
-      + '<div class="chip-row cols-4" style="margin-bottom:10px">'
+      + '<div class="chip-row cols-4" style="margin-bottom:8px">'
       + TALLER_WORK_TYPES.map(function (w) {
         return '<button type="button" data-work-set="' + esc(w) + '"' + (d.intake.work_type === w ? ' class="on"' : '') + '>' + esc(w) + '</button>';
       }).join('')
       + '</div>'
-      + '<label>Motivo</label><textarea id="tiMotivo" rows="3" placeholder="Ruidos, trabajo pedido…">' + esc(d.checklist.motivo) + '</textarea>';
+      + '<label>Motivo</label><textarea id="tiMotivo" rows="2" placeholder="Ruidos, trabajo pedido…">' + esc(d.checklist.motivo) + '</textarea>'
+      + '</div>';
   } else if (tallerWizStep === 2) {
-    html += '<p class="note">Estado por componente. Desgaste % solo en amortiguadores, discos y pastillas. Mapeo: Bueno=OK, Regular=Revisar, Malo=Mal.</p>'
+    html += '<p class="note">Desgaste con color + texto. Bueno=OK · Regular=Revisar · Malo=Mal.</p>'
+      + '<div class="tablero-group"><div class="ttl">Desgaste %</div>'
       + tallerPctField("tiAmortDel", "Amortiguadores delanteros", d.checklist.pct.amortiguadores_del, d.checklist.bad.amortiguadores_del)
       + tallerPctField("tiAmortTras", "Amortiguadores traseros", d.checklist.pct.amortiguadores_tras, d.checklist.bad.amortiguadores_tras)
       + tallerPctField("tiDiscos", "Discos de freno", d.checklist.pct.discos_freno, d.checklist.bad.discos_freno)
       + tallerPctField("tiPastillas", "Pastillas de freno", d.checklist.pct.pastillas_freno, d.checklist.bad.pastillas_freno)
+      + "</div>"
+      + '<div class="tablero-group"><div class="ttl">Estado de piezas</div>'
       + tallerChipField("tiResortes", "Resortes", TALLER_COND_UI, d.checklist.text.resortes || "")
       + tallerChipField("tiRuleDel", "Rulemán delantero", TALLER_COND_UI, d.checklist.text.ruleman_del || "")
       + tallerChipField("tiRuleTras", "Rulemán trasero", TALLER_COND_UI, d.checklist.text.ruleman_tras || "")
       + tallerChipField("tiFuelleDir", "Fuelle de dirección", TALLER_COND_UI, d.checklist.text.fuelle_direccion || "")
-      + '<div class="taller-section">Componentes en mal estado</div>'
+      + "</div>"
+      + '<div class="tablero-group"><div class="ttl">Componentes en mal estado</div>'
       + '<div class="taller-chipgrid">'
       + TALLER_COMPONENTS.map(function (c) {
         var on = !!(d.checklist.components && d.checklist.components[c[0]]);
         return '<button type="button" class="taller-chip' + (on ? " on" : "") + '" data-comp-btn data-comp="' + c[0] + '"><input type="checkbox" data-comp="' + c[0] + '"' + (on ? " checked" : "") + ' tabindex="-1" /> ' + esc(c[1]) + "</button>";
       }).join("")
-      + "</div>"
+      + "</div></div>"
       + '<label style="margin-top:10px">Observaciones (opcional)</label><textarea id="tiObsTren" rows="2" placeholder="Ruidos, holguras…">' + esc(d.intake.obs_tren || "") + "</textarea>";
   } else if (tallerWizStep === 3) {
-    html += '<p class="note">Solo marcá los fluidos que revisaste. No asumas que todos aplican.</p>'
+    html += '<p class="note">Swatches de color = estado del fluido. Marcá solo lo revisado.</p>'
       + tallerOilField("tiAceiteMot", "Aceite de motor", d.checklist.text.aceite_motor || "")
       + tallerOilField("tiAceiteTra", "Aceite de transmisión", d.checklist.text.aceite_transmision || "")
-      + tallerOilField("tiAceiteDir", "Aceite dirección hidráulica (si aplica)", d.checklist.text.aceite_direccion || "")
-      + '<label style="margin-top:10px">Observaciones / refrigerante · frenos</label><textarea id="tiObsFluidos" rows="3" placeholder="Refrigerante, líquido de frenos, pérdidas…">' + esc(d.intake.obs_fluidos || "") + "</textarea>";
+      + tallerOilField("tiAceiteDir", "Dirección hidráulica", d.checklist.text.aceite_direccion || "")
+      + '<label>Obs. refrigerante · frenos</label><textarea id="tiObsFluidos" rows="2" placeholder="Pérdidas, niveles…">' + esc(d.intake.obs_fluidos || "") + "</textarea>";
   } else if (tallerWizStep === 4) {
-    html += tallerChipField("tiAbs", "ABS", TALLER_ABS, d.checklist.text.abs || "");
+    html += '<div class="tablero-group"><div class="ttl">ABS</div>'
+      + tallerChipField("tiAbs", "ABS", TALLER_ABS, d.checklist.text.abs || "")
+      + "</div>"
+      + '<div class="tablero-group"><div class="ttl">Testigos y luces</div>';
     TALLER_TOGGLE_UI.forEach(function (t) {
       var st = "";
       if (d.checklist.toggles[t.id] === true) st = "fail";
       else if (d.checklist.toggles[t.id] === false) st = "ok";
       html += tallerToggleField(t.id, t.label, st);
     });
-    html += '<label style="margin-top:10px">Observaciones (temperatura, airbag, etc.)</label><textarea id="tiObsTablero" rows="2" placeholder="Testigos, temperatura, airbag…">' + esc(d.intake.obs_tablero || "") + "</textarea>";
+    html += "</div>"
+      + '<label>Observaciones</label><textarea id="tiObsTablero" rows="2" placeholder="Testigos, temp., airbag…">' + esc(d.intake.obs_tablero || "") + "</textarea>";
   } else if (tallerWizStep === 5) {
     html += tallerChipField("tiLlantas", "Llantas", TALLER_COND_UI, d.checklist.text.llantas || "")
       + renderTallerTiresUi(d.checklist.tires || {})
       + '<label>Combustible</label><input type="hidden" id="tiFuel" value="' + esc(d.intake.fuel_level || "") + '" />'
-      + '<div class="chip-row cols-4" style="margin-bottom:10px">'
+      + '<div class="chip-row cols-4" style="margin-bottom:8px">'
       + '<button type="button" data-fuel-set=""' + (!d.intake.fuel_level ? ' class="on"' : "") + ">Sin indicar</button>"
       + TALLER_FUEL.map(function (f) {
         return '<button type="button" data-fuel-set="' + esc(f) + '"' + (d.intake.fuel_level === f ? ' class="on"' : "") + ">" + esc(f) + "</button>";
       }).join("")
       + "</div>"
       + renderTallerBodyMapUi(d.checklist.body_marks || [])
-      + '<label style="margin-top:10px">Cristales / daños visibles</label><textarea id="tiDamages" rows="2" placeholder="Parabrisas, ópticas…">' + esc(d.intake.damages || "") + "</textarea>"
-      + '<label>Interior</label><textarea id="tiInterior" rows="2" placeholder="Tapizados, tablero, olor…">' + esc(d.intake.interior || "") + "</textarea>"
+      + '<label>Cristales / daños</label><textarea id="tiDamages" rows="2" placeholder="Parabrisas, ópticas…">' + esc(d.intake.damages || "") + "</textarea>"
+      + '<label>Interior</label><textarea id="tiInterior" rows="2" placeholder="Tapizados, olor…">' + esc(d.intake.interior || "") + "</textarea>"
       + renderTallerInventoryUi(d.checklist.inventory || { items: [], missing: [], notes: "" })
       + '<label>Observaciones</label><textarea id="tiObsGeneral" rows="2">' + esc(d.intake.obs_general || "") + "</textarea>";
   } else {
@@ -3484,6 +3771,24 @@ function initTallerIngresoWizard() {
       }
       tallerWizStep = next;
       renderTallerIngresoForm();
+    });
+    window.addEventListener("resize", function () { layoutTallerWizardChrome(); });
+    window.addEventListener("orientationchange", function () {
+      setTimeout(layoutTallerWizardChrome, 120);
+    });
+    document.addEventListener("focusin", function (ev) {
+      var view = $("tallerIngresoView");
+      if (!view || view.classList.contains("hidden")) return;
+      var el = ev.target;
+      if (!el || !view.contains(el)) return;
+      if (el.tagName !== "INPUT" && el.tagName !== "TEXTAREA" && el.tagName !== "SELECT") return;
+      setTimeout(function () {
+        try {
+          el.scrollIntoView({ block: "center", behavior: "smooth" });
+        } catch (e) {
+          el.scrollIntoView(true);
+        }
+      }, 80);
     });
   }
 }

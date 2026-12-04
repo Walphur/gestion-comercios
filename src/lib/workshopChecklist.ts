@@ -118,11 +118,12 @@ export type TirePct = WorkshopTireEntry["pct"];
 
 export type WorkshopTires = Partial<Record<TirePosition, WorkshopTireEntry>>;
 
-export const BODY_MARK_VIEWS = ["front", "rear", "left", "right"] as const;
+export const BODY_MARK_VIEWS = ["front", "top", "rear", "left", "right"] as const;
 export type BodyMarkView = (typeof BODY_MARK_VIEWS)[number];
 
 export const BODY_MARK_VIEW_LABELS: Record<BodyMarkView, string> = {
   front: "Frente",
+  top: "Superior",
   rear: "Atrás",
   left: "Izquierda",
   right: "Derecha",

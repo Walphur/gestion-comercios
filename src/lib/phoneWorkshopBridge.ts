@@ -145,6 +145,7 @@ async function applyWorkshopIngreso(op: WorkshopIngresoOp) {
     if (Array.isArray(raw?.body_marks) && raw.body_marks.length) {
       const viewLabel: Record<string, string> = {
         front: "Frente",
+        top: "Superior",
         rear: "Atrás",
         left: "Izquierda",
         right: "Derecha",

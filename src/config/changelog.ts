@@ -39,6 +39,27 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.66",
+    date: "2026-12-04",
+    items: [
+      {
+        kind: "mejora",
+        text: "En el celular, el peritaje del taller queda más claro y ordenado: pasos fáciles de seguir y pantallas que no se pisan entre sí.",
+        to: "/ordenes",
+      },
+      {
+        kind: "mejora",
+        text: "El croquis del auto ahora tiene cinco vistas (frente, arriba, atrás e laterales) para marcar rayones y golpes con más precisión.",
+        to: "/ordenes",
+      },
+      {
+        kind: "arreglo",
+        text: "En el ingreso del taller desde el celular, el título, el progreso y los botones ya no se superponen en pantallas chicas.",
+        to: "/ordenes",
+      },
+    ],
+  },
+  {
     version: "1.3.65",
     date: "2026-12-04",
     items: [
