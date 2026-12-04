@@ -1330,6 +1330,17 @@ fn collect_workshop(conn: &Connection) -> Value {
                             .unwrap_or("")
                             .trim()
                             .to_string();
+                        let subject_notes_raw = r.get::<_, String>(8).unwrap_or_default();
+                        let subject_notes = if subject_notes_raw.trim().is_empty() {
+                            Value::Null
+                        } else {
+                            json!(subject_notes_raw)
+                        };
+                        let notes_value = if notes_human.is_empty() {
+                            Value::Null
+                        } else {
+                            json!(notes_human)
+                        };
                         Ok(json!({
                             "id": r.get::<_, i64>(0)?,
                             "order_number": r.get::<_, String>(1).unwrap_or_default(),
@@ -1340,15 +1351,8 @@ fn collect_workshop(conn: &Connection) -> Value {
                             "created_at": r.get::<_, String>(5).unwrap_or_default(),
                             "odometer_km": r.get::<_, Option<i64>>(6)?,
                             "service_date": r.get::<_, Option<String>>(7)?,
-                            "subject_notes": {
-                                let s = r.get::<_, String>(8).unwrap_or_default();
-                                if s.trim().is_empty() { Value::Null } else { json!(s) }
-                            },
-                            "notes": if notes_human.is_empty() {
-                                Value::Null
-                            } else {
-                                json!(notes_human)
-                            },
+                            "subject_notes": subject_notes,
+                            "notes": notes_value,
                             "updated_at": r.get::<_, String>(10).unwrap_or_default(),
                         }))
                     }) {

@@ -39,6 +39,17 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.61",
+    date: "2026-12-03",
+    items: [
+      {
+        kind: "arreglo",
+        text: "La actualización del taller en el celular se instala bien en la PC.",
+        to: "/ordenes",
+      },
+    ],
+  },
+  {
     version: "1.3.60",
     date: "2026-12-03",
     items: [
