@@ -4,6 +4,7 @@ import {
   ackWorkshopOps,
   applyWorkshopSnapshot,
   ensureTallerSchema,
+  handleTallerCliente,
   handleTallerHistorial,
   handleTallerIngreso,
   handleTallerTablero,
@@ -1216,6 +1217,9 @@ export default {
         }
         if (url.pathname === "/v1/phone/taller/historial" && request.method === "GET") {
           return handleTallerHistorial(request, env, tenant.id);
+        }
+        if (url.pathname === "/v1/phone/taller/cliente" && request.method === "GET") {
+          return handleTallerCliente(request, env, tenant.id);
         }
         if (url.pathname === "/v1/phone/taller/ingreso" && request.method === "POST") {
           return handleTallerIngreso(request, env, tenant.id);

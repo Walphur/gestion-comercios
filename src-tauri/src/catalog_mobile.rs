@@ -1278,12 +1278,12 @@ fn collect_workshop(conn: &Connection) -> Value {
     if let Ok(mut stmt) = conn.prepare(
         "SELECT v.id, v.plate, COALESCE(v.brand, ''), COALESCE(v.model, ''),
                 COALESCE(c.name, ''), v.odometer_km, v.year, COALESCE(v.notes, ''),
-                v.customer_id, COALESCE(c.phone, '')
+                v.customer_id, COALESCE(c.phone, ''), COALESCE(c.document, '')
          FROM vehicles v
          LEFT JOIN customers c ON c.id = v.customer_id
          WHERE v.active = 1
          ORDER BY v.updated_at DESC
-         LIMIT 200",
+         LIMIT 2000",
     ) {
         if let Ok(rows) = stmt.query_map([], |r| {
             Ok((
@@ -1297,6 +1297,7 @@ fn collect_workshop(conn: &Connection) -> Value {
                 r.get::<_, String>(7).unwrap_or_default(),
                 r.get::<_, Option<i64>>(8)?,
                 r.get::<_, String>(9).unwrap_or_default(),
+                r.get::<_, String>(10).unwrap_or_default(),
             ))
         }) {
             for row in rows.flatten() {
@@ -1311,6 +1312,7 @@ fn collect_workshop(conn: &Connection) -> Value {
                     vehicle_notes,
                     customer_id,
                     customer_phone,
+                    customer_document,
                 ) = row;
                 let mut orders = Vec::new();
                 if let Ok(mut ostmt) = conn.prepare(
@@ -1418,25 +1420,33 @@ fn collect_workshop(conn: &Connection) -> Value {
                     }
                 }
                 // Incluir todos los vehículos activos (aunque no tengan OT/peritaje)
-                // para que el celular complete marca/modelo/cliente al tipear la patente.
+                // para que el celular complete marca/modelo/cliente al tipear la patente o el DNI.
+                let customer_phone_val = if customer_phone.trim().is_empty() {
+                    Value::Null
+                } else {
+                    Value::String(customer_phone)
+                };
+                let customer_document_val = if customer_document.trim().is_empty() {
+                    Value::Null
+                } else {
+                    Value::String(customer_document)
+                };
+                let notes_val = if vehicle_notes.trim().is_empty() {
+                    Value::Null
+                } else {
+                    Value::String(vehicle_notes)
+                };
                 history.push(json!({
                     "vehicle_id": vehicle_id,
                     "plate": plate,
                     "brand": brand,
                     "model": model,
                     "year": year,
-                    "notes": if vehicle_notes.trim().is_empty() {
-                        Value::Null
-                    } else {
-                        json!(vehicle_notes)
-                    },
+                    "notes": notes_val,
                     "customer_id": customer_id,
                     "customer_name": customer_name,
-                    "customer_phone": if customer_phone.trim().is_empty() {
-                        Value::Null
-                    } else {
-                        json!(customer_phone)
-                    },
+                    "customer_phone": customer_phone_val,
+                    "customer_document": customer_document_val,
                     "odometer_km": odometer_km,
                     "orders": orders,
                     "inspections": inspections,
@@ -1445,7 +1455,87 @@ fn collect_workshop(conn: &Connection) -> Value {
         }
     }
 
-    json!({ "board": board, "history": history })
+    // Clientes con DNI o con vehículos activos: lookup por DNI desde el celular.
+    let mut clients = Vec::new();
+    if let Ok(mut stmt) = conn.prepare(
+        "SELECT c.id, COALESCE(c.name, ''), COALESCE(c.phone, ''), COALESCE(c.document, '')
+         FROM customers c
+         WHERE c.active = 1
+           AND (
+             TRIM(COALESCE(c.document, '')) != ''
+             OR EXISTS (
+               SELECT 1 FROM vehicles v
+               WHERE v.customer_id = c.id AND v.active = 1
+             )
+           )
+         ORDER BY c.id DESC
+         LIMIT 2000",
+    ) {
+        if let Ok(rows) = stmt.query_map([], |r| {
+            Ok((
+                r.get::<_, i64>(0)?,
+                r.get::<_, String>(1).unwrap_or_default(),
+                r.get::<_, String>(2).unwrap_or_default(),
+                r.get::<_, String>(3).unwrap_or_default(),
+            ))
+        }) {
+            for row in rows.flatten() {
+                let (customer_id, name, phone, document) = row;
+                let mut vehicles = Vec::new();
+                if let Ok(mut vstmt) = conn.prepare(
+                    "SELECT id, plate, COALESCE(brand, ''), COALESCE(model, ''), year
+                     FROM vehicles
+                     WHERE customer_id=?1 AND active = 1
+                     ORDER BY updated_at DESC
+                     LIMIT 40",
+                ) {
+                    if let Ok(vrows) = vstmt.query_map(params![customer_id], |r| {
+                        Ok((
+                            r.get::<_, i64>(0)?,
+                            r.get::<_, String>(1)?,
+                            r.get::<_, String>(2).unwrap_or_default(),
+                            r.get::<_, String>(3).unwrap_or_default(),
+                            r.get::<_, Option<i64>>(4)?,
+                        ))
+                    }) {
+                        for v in vrows.flatten() {
+                            let (vehicle_id, plate, brand, model, year) = v;
+                            vehicles.push(json!({
+                                "vehicle_id": vehicle_id,
+                                "plate": plate,
+                                "brand": brand,
+                                "model": model,
+                                "year": year,
+                            }));
+                        }
+                    }
+                }
+                // Solo clientes con DNI o con al menos un vehículo en el snapshot.
+                if document.trim().is_empty() && vehicles.is_empty() {
+                    continue;
+                }
+                let phone_val = if phone.trim().is_empty() {
+                    Value::Null
+                } else {
+                    Value::String(phone)
+                };
+                let document_val = if document.trim().is_empty() {
+                    Value::Null
+                } else {
+                    Value::String(document)
+                };
+                clients.push(json!({
+                    "id": customer_id,
+                    "name": name,
+                    "phone": phone_val,
+                    "document": document_val,
+                    "vehicles": vehicles,
+                }));
+            }
+        }
+    }
+
+    json!({ "board": board, "history": history, "clients": clients })
 }
 
 fn mark_acked(conn: &Connection, op_ids: &[String]) -> Result<(), String> {

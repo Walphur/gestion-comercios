@@ -384,6 +384,61 @@ export const PHONE_PAGE = `<!DOCTYPE html>
   #tallerIngresoBody input:focus, #tallerIngresoBody textarea:focus {
     outline: 2px solid #93c5fd; outline-offset: 1px; border-color: #60a5fa;
   }
+  .taller-lookup-grid {
+    display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 12px;
+  }
+  @media (min-width: 560px) {
+    .taller-lookup-grid { grid-template-columns: 1fr 1fr; }
+  }
+  .taller-lookup-field { min-width: 0; }
+  .taller-lookup-field .hint {
+    margin: 4px 0 0; color: #64748b; font-size: 0.78rem; line-height: 1.35;
+  }
+  .taller-lookup-field .hint.ok { color: #15803d; }
+  .taller-lookup-field .hint.warn { color: #b45309; }
+  .taller-titular-card {
+    margin: 0 0 12px; padding: 12px 14px; border-radius: 14px;
+    border: 1px solid #cbd5e1; background: #f8fafc;
+    border-left: 4px solid #0f172a; min-width: 0;
+  }
+  .taller-titular-card.hidden { display: none; }
+  .taller-titular-card .eyebrow {
+    color: #64748b; font-size: 0.72rem; font-weight: 700;
+    letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .taller-titular-card .name {
+    margin-top: 4px; font-size: 1.05rem; font-weight: 800; color: #0f172a;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .taller-titular-card .meta {
+    margin-top: 4px; color: #475569; font-size: 0.86rem;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .taller-vehicle-pick { margin: 0 0 12px; min-width: 0; }
+  .taller-vehicle-pick.hidden { display: none; }
+  .taller-vehicle-pick .lab {
+    margin: 0 0 8px; font-weight: 700; color: #334155; font-size: 0.88rem;
+  }
+  .taller-vehicle-list { display: grid; gap: 8px; }
+  .taller-vehicle-list button {
+    display: grid; gap: 2px; text-align: left; min-width: 0; min-height: 52px;
+    padding: 12px 14px; border-radius: 14px; border: 1px solid #cbd5e1;
+    background: #fff; color: #0f172a;
+  }
+  .taller-vehicle-list button.on {
+    border-color: #0f172a; box-shadow: inset 0 0 0 1px #0f172a; background: #f1f5f9;
+  }
+  .taller-vehicle-list .plate {
+    font-weight: 800; letter-spacing: 0.04em; font-size: 0.98rem;
+  }
+  .taller-vehicle-list .sub {
+    color: #64748b; font-size: 0.8rem;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .taller-vehicle-rest {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-width: 0;
+  }
+  .taller-vehicle-rest .span2 { grid-column: 1 / -1; }
   .taller-card .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; min-width: 0; }
   .taller-card .plate { font-weight: 800; font-size: 1.12rem; color: #fff; letter-spacing: 0.02em; line-height: 1.2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .taller-card .vehicle { color: #e2e8f0; font-size: 0.92rem; font-weight: 600; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1835,6 +1890,8 @@ var tallerWizStep = 1;
 var tallerWizBound = false;
 var tallerWizSession = false;
 var tallerWizLookupTimer = null;
+var tallerWizDniTimer = null;
+var tallerLookupVehicles = [];
 function emptyTallerDraft() {
   var now = new Date();
   var pad = function (n) { return n < 10 ? "0" + n : String(n); };
@@ -1842,7 +1899,7 @@ function emptyTallerDraft() {
     + "T" + pad(now.getHours()) + ":" + pad(now.getMinutes());
   return {
     step: 1,
-    customer: { first_name: "", last_name: "", phone: "" },
+    customer: { first_name: "", last_name: "", phone: "", document: "" },
     vehicle: { plate: "", brand: "", model: "", year: "", odometer_km: "" },
     checklist: {
       pct: { amortiguadores_del: 100, amortiguadores_tras: 100, discos_freno: 100, pastillas_freno: 100 },
@@ -1864,7 +1921,8 @@ function emptyTallerDraft() {
       obs_fluidos: "",
       obs_tablero: "",
       obs_general: "",
-      known_vehicle: false
+      known_vehicle: false,
+      known_customer: false
     },
     savedAt: null
   };
@@ -1906,6 +1964,7 @@ function mergeTallerDraft(base, stored) {
     d.customer.first_name = stored.customer.first_name || "";
     d.customer.last_name = stored.customer.last_name || "";
     d.customer.phone = stored.customer.phone || "";
+    d.customer.document = stored.customer.document || "";
   }
   if (stored.vehicle) {
     d.vehicle.plate = stored.vehicle.plate || "";
@@ -1932,6 +1991,7 @@ function captureTallerStepFields() {
     tallerDraft.customer.first_name = val("tiFirst");
     tallerDraft.customer.last_name = val("tiLast");
     tallerDraft.customer.phone = val("tiPhone");
+    tallerDraft.customer.document = val("tiDni");
     tallerDraft.vehicle.plate = val("tiPlate").toUpperCase();
     tallerDraft.vehicle.brand = val("tiBrand");
     tallerDraft.vehicle.model = val("tiModel");
@@ -2235,10 +2295,11 @@ function renderTallerDraftBanner() {
     if (clear) clear.onclick = function () {
       clearTallerDraftStorage();
       tallerDraft = emptyTallerDraft();
+      tallerLookupVehicles = [];
       tallerWizStep = 1;
       tallerWizSession = true;
       renderTallerIngresoForm();
-      toast("Borrador descartado");
+      toast('Borrador descartado');
     };
   } else {
     box.classList.add("hidden");
@@ -2311,10 +2372,11 @@ function renderTallerSummary() {
   }
   return '<div class="sum-block"><h4>Vehículo</h4>'
     + '<div><strong>' + esc(v.plate || "—") + "</strong> · " + esc([v.brand, v.model, v.year].filter(Boolean).join(" ") || "—") + "</div>"
-    + '<div class="note">' + esc([c.first_name, c.last_name].filter(Boolean).join(" ") || "Sin cliente")
-    + (c.phone ? " · " + esc(c.phone) : "")
-    + (v.odometer_km !== "" && v.odometer_km != null ? " · " + esc(String(v.odometer_km)) + " km" : "")
-    + "</div>"
+    + '<div class="note">' + esc([c.first_name, c.last_name].filter(Boolean).join(' ') || 'Sin cliente')
+    + (c.document ? ' · DNI ' + esc(c.document) : '')
+    + (c.phone ? ' · ' + esc(c.phone) : '')
+    + (v.odometer_km !== '' && v.odometer_km != null ? ' · ' + esc(String(v.odometer_km)) + ' km' : '')
+    + '</div>'
     + '<div class="note">' + esc(intake.work_type || "Sin tipo") + (ck.motivo ? " · " + esc(ck.motivo) : "") + "</div>"
     + (intake.intake_at ? '<div class="note">Ingreso: ' + esc(String(intake.intake_at).replace("T", " ")) + "</div>" : "")
     + "</div>"
@@ -2342,23 +2404,61 @@ function renderTallerStepBody() {
   var html = head;
   var d = tallerDraft;
   if (tallerWizStep === 1) {
-    html += '<label>Patente</label><input id="tiPlate" placeholder="ABC123" autocapitalize="characters" value="' + esc(d.vehicle.plate) + '" />'
-      + '<p class="note" id="tiPlateHint">' + (d.intake.known_vehicle ? "Datos de la PC cargados. Podés corregirlos." : "Si la patente ya está en la PC (con WalQo abierto), se completan marca, modelo, año y cliente.") + "</p>"
-      + '<label>Marca</label><input id="tiBrand" placeholder="Ej. Ford" value="' + esc(d.vehicle.brand) + '" />'
-      + '<label>Modelo</label><input id="tiModel" placeholder="Ej. Focus" value="' + esc(d.vehicle.model) + '" />'
-      + '<label>Año</label><input id="tiYear" inputmode="numeric" placeholder="Ej. 2018" value="' + esc(d.vehicle.year) + '" />'
+    var titularName = [d.customer.first_name, d.customer.last_name].filter(Boolean).join(' ').trim();
+    var showTitular = !!(d.intake.known_customer || d.intake.known_vehicle) && !!(titularName || d.customer.phone || d.customer.document);
+    var pickHtml = '';
+    if (tallerLookupVehicles.length > 1) {
+      pickHtml = '<div class="taller-vehicle-pick" id="tiVehiclePick">'
+        + '<p class="lab">Elegí el vehículo</p>'
+        + '<div class="taller-vehicle-list" id="tiVehicleList">'
+        + tallerLookupVehicles.map(function (vh) {
+          var plate = String(vh.plate || '');
+          var sub = [vh.brand, vh.model, vh.year].filter(Boolean).join(' ');
+          var on = plate && plate.toUpperCase() === String(d.vehicle.plate || '').toUpperCase();
+          return '<button type="button" data-pick-plate="' + esc(plate) + '"' + (on ? ' class="on"' : '') + '>'
+            + '<span class="plate">' + esc(plate || '—') + '</span>'
+            + '<span class="sub">' + esc(sub || 'Sin marca/modelo') + '</span>'
+            + '</button>';
+        }).join('')
+        + '</div></div>';
+    }
+    html += '<div class="taller-lookup-grid">'
+      + '<div class="taller-lookup-field">'
+      + '<label for="tiDni">DNI del titular</label>'
+      + '<input id="tiDni" inputmode="numeric" placeholder="Ej. 30111222" autocomplete="off" value="' + esc(d.customer.document) + '" />'
+      + '<p class="hint' + (d.intake.known_customer ? ' ok' : '') + '" id="tiDniHint">'
+      + (d.intake.known_customer ? 'Cliente encontrado en WalQo.' : 'Si ya está en WalQo, se completa solo.')
+      + '</p></div>'
+      + '<div class="taller-lookup-field">'
+      + '<label for="tiPlate">Patente</label>'
+      + '<input id="tiPlate" placeholder="ABC123" autocapitalize="characters" autocomplete="off" value="' + esc(d.vehicle.plate) + '" />'
+      + '<p class="hint' + (d.intake.known_vehicle ? ' ok' : '') + '" id="tiPlateHint">'
+      + (d.intake.known_vehicle ? 'Vehículo encontrado. Revisá el titular.' : 'Si ya está en WalQo, aparece el titular.')
+      + '</p></div></div>'
+      + '<div class="taller-titular-card' + (showTitular ? '' : ' hidden') + '" id="tiTitularCard">'
+      + '<div class="eyebrow">Titular</div>'
+      + '<div class="name" id="tiTitularName">' + esc(titularName || 'Sin nombre') + '</div>'
+      + '<div class="meta" id="tiTitularMeta">'
+      + esc([d.customer.document ? ('DNI ' + d.customer.document) : '', d.customer.phone || ''].filter(Boolean).join(' · ') || 'Sin teléfono ni DNI')
+      + '</div></div>'
+      + pickHtml
+      + '<div class="taller-vehicle-rest">'
+      + '<div class="span2"><label>Marca</label><input id="tiBrand" placeholder="Ej. Ford" value="' + esc(d.vehicle.brand) + '" /></div>'
+      + '<div><label>Modelo</label><input id="tiModel" placeholder="Ej. Focus" value="' + esc(d.vehicle.model) + '" /></div>'
+      + '<div><label>Año</label><input id="tiYear" inputmode="numeric" placeholder="2018" value="' + esc(d.vehicle.year) + '" /></div>'
+      + '<div class="span2"><label>Kilometraje</label><input id="tiKm" type="number" min="0" inputmode="numeric" placeholder="0" value="' + esc(d.vehicle.odometer_km) + '" /></div>'
+      + '</div>'
       + '<label>Cliente · nombre</label><input id="tiFirst" placeholder="Nombre" value="' + esc(d.customer.first_name) + '" />'
       + '<label>Apellido</label><input id="tiLast" placeholder="Apellido" value="' + esc(d.customer.last_name) + '" />'
       + '<label>Teléfono</label><input id="tiPhone" placeholder="11…" inputmode="tel" value="' + esc(d.customer.phone) + '" />'
-      + '<label>Kilometraje</label><input id="tiKm" type="number" min="0" inputmode="numeric" placeholder="0" value="' + esc(d.vehicle.odometer_km) + '" />'
       + '<label>Fecha y hora de ingreso</label><input id="tiIntakeAt" type="datetime-local" value="' + esc(d.intake.intake_at) + '" />'
       + '<label>Tipo de trabajo</label><input type="hidden" id="tiWorkType" value="' + esc(d.intake.work_type) + '" />'
       + '<div class="chip-row" style="margin-bottom:10px">'
       + TALLER_WORK_TYPES.map(function (w) {
-        return '<button type="button" data-work-set="' + esc(w) + '"' + (d.intake.work_type === w ? ' class="on"' : "") + ">" + esc(w) + "</button>";
-      }).join("")
-      + "</div>"
-      + '<label>Motivo</label><textarea id="tiMotivo" rows="3" placeholder="Ruidos, trabajo pedido…">' + esc(d.checklist.motivo) + "</textarea>";
+        return '<button type="button" data-work-set="' + esc(w) + '"' + (d.intake.work_type === w ? ' class="on"' : '') + '>' + esc(w) + '</button>';
+      }).join('')
+      + '</div>'
+      + '<label>Motivo</label><textarea id="tiMotivo" rows="3" placeholder="Ruidos, trabajo pedido…">' + esc(d.checklist.motivo) + '</textarea>';
   } else if (tallerWizStep === 2) {
     html += '<p class="note">Estado por componente. Desgaste % solo en amortiguadores, discos y pastillas. Mapeo: Bueno=OK, Regular=Revisar, Malo=Mal.</p>'
       + tallerPctField("tiAmortDel", "Amortiguadores delanteros", d.checklist.pct.amortiguadores_del, d.checklist.bad.amortiguadores_del)
@@ -2414,57 +2514,271 @@ function renderTallerStepBody() {
   box.removeAttribute("data-bound");
   bindTallerIngresoControls(box);
   if (tallerWizStep === 1) {
-    var plateEl = $("tiPlate");
+    var plateEl = $('tiPlate');
     if (plateEl) {
-      plateEl.addEventListener("input", function () {
+      plateEl.addEventListener('input', function () {
         if (tallerWizLookupTimer) clearTimeout(tallerWizLookupTimer);
         tallerWizLookupTimer = setTimeout(function () { lookupTallerPlate().catch(function () {}); }, 450);
       });
-      plateEl.addEventListener("blur", function () { lookupTallerPlate().catch(function () {}); });
+      plateEl.addEventListener('blur', function () { lookupTallerPlate().catch(function () {}); });
     }
+    var dniEl = $('tiDni');
+    if (dniEl) {
+      dniEl.addEventListener('input', function () {
+        if (tallerWizDniTimer) clearTimeout(tallerWizDniTimer);
+        tallerWizDniTimer = setTimeout(function () { lookupTallerDni().catch(function () {}); }, 450);
+      });
+      dniEl.addEventListener('blur', function () { lookupTallerDni().catch(function () {}); });
+    }
+    box.querySelectorAll('[data-pick-plate]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var plate = btn.getAttribute('data-pick-plate') || '';
+        var match = null;
+        for (var i = 0; i < tallerLookupVehicles.length; i++) {
+          if (String(tallerLookupVehicles[i].plate || '').toUpperCase() === plate.toUpperCase()) {
+            match = tallerLookupVehicles[i];
+            break;
+          }
+        }
+        if (!match) return;
+        applyTallerVehicleFields(match, true);
+        box.querySelectorAll('[data-pick-plate]').forEach(function (b) {
+          b.classList.toggle('on', (b.getAttribute('data-pick-plate') || '').toUpperCase() === plate.toUpperCase());
+        });
+        var plateHint = $('tiPlateHint');
+        if (plateHint) {
+          plateHint.textContent = 'Vehículo elegido. Podés corregir los datos.';
+          plateHint.className = 'hint ok';
+        }
+      });
+    });
   }
 }
-function fillIfEmpty(id, value) {
+function setFieldValue(id, value, force) {
   var el = $(id);
   if (!el) return;
-  var cur = String(el.value || "").trim();
-  var next = value == null ? "" : String(value).trim();
-  if (!cur && next) el.value = next;
+  var next = value == null ? '' : String(value).trim();
+  if (!force && String(el.value || '').trim()) return;
+  el.value = next;
+}
+function splitCustomerName(fullName) {
+  var parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+  return { first: parts[0] || '', last: parts.slice(1).join(' ') };
+}
+function updateTallerTitularCard() {
+  var card = $('tiTitularCard');
+  if (!card) return;
+  var name = [tallerDraft.customer.first_name, tallerDraft.customer.last_name].filter(Boolean).join(' ').trim();
+  var show = !!(tallerDraft.intake.known_customer || tallerDraft.intake.known_vehicle)
+    && !!(name || tallerDraft.customer.phone || tallerDraft.customer.document);
+  card.classList.toggle('hidden', !show);
+  var nameEl = $('tiTitularName');
+  var metaEl = $('tiTitularMeta');
+  if (nameEl) nameEl.textContent = name || 'Sin nombre';
+  if (metaEl) {
+    metaEl.textContent = [
+      tallerDraft.customer.document ? ('DNI ' + tallerDraft.customer.document) : '',
+      tallerDraft.customer.phone || ''
+    ].filter(Boolean).join(' · ') || 'Sin teléfono ni DNI';
+  }
+}
+function applyTallerCustomerFields(cust, force) {
+  var fullName = String((cust && cust.name) || '').trim();
+  var parts = splitCustomerName(fullName);
+  if (parts.first) {
+    setFieldValue('tiFirst', parts.first, force);
+    tallerDraft.customer.first_name = parts.first;
+  }
+  if (parts.last) {
+    setFieldValue('tiLast', parts.last, force);
+    tallerDraft.customer.last_name = parts.last;
+  } else if (force && parts.first) {
+    setFieldValue('tiLast', '', true);
+    tallerDraft.customer.last_name = '';
+  }
+  var phone = cust && cust.phone ? String(cust.phone) : '';
+  if (phone) {
+    setFieldValue('tiPhone', phone, force);
+    tallerDraft.customer.phone = phone;
+  }
+  var doc = cust && cust.document ? String(cust.document) : '';
+  if (doc) {
+    setFieldValue('tiDni', doc, force);
+    tallerDraft.customer.document = doc;
+  }
+  tallerDraft.intake.known_customer = true;
+  updateTallerTitularCard();
+}
+function applyTallerVehicleFields(v, force) {
+  if (!v) return;
+  var plate = String(v.plate || '').toUpperCase();
+  if (plate) {
+    setFieldValue('tiPlate', plate, force);
+    tallerDraft.vehicle.plate = plate;
+  }
+  if (v.brand) {
+    setFieldValue('tiBrand', v.brand, force);
+    tallerDraft.vehicle.brand = String(v.brand);
+  }
+  if (v.model) {
+    setFieldValue('tiModel', v.model, force);
+    tallerDraft.vehicle.model = String(v.model);
+  }
+  if (v.year != null && v.year !== '') {
+    setFieldValue('tiYear', v.year, force);
+    tallerDraft.vehicle.year = String(v.year);
+  }
+  if (v.odometer_km != null && v.odometer_km !== '') {
+    setFieldValue('tiKm', v.odometer_km, force);
+    tallerDraft.vehicle.odometer_km = String(v.odometer_km);
+  }
+  tallerDraft.intake.known_vehicle = true;
+}
+function renderTallerVehiclePicker(vehicles, selectedPlate) {
+  var existing = $('tiVehiclePick');
+  tallerLookupVehicles = Array.isArray(vehicles) ? vehicles.slice() : [];
+  if (tallerLookupVehicles.length <= 1) {
+    if (existing) existing.classList.add('hidden');
+    return;
+  }
+  var html = '<p class="lab">Elegí el vehículo</p><div class="taller-vehicle-list" id="tiVehicleList">'
+    + tallerLookupVehicles.map(function (vh) {
+      var plate = String(vh.plate || '');
+      var sub = [vh.brand, vh.model, vh.year].filter(Boolean).join(' ');
+      var on = selectedPlate && plate.toUpperCase() === String(selectedPlate).toUpperCase();
+      return '<button type="button" data-pick-plate="' + esc(plate) + '"' + (on ? ' class="on"' : '') + '>'
+        + '<span class="plate">' + esc(plate || '—') + '</span>'
+        + '<span class="sub">' + esc(sub || 'Sin marca/modelo') + '</span>'
+        + '</button>';
+    }).join('')
+    + '</div>';
+  var wrap = existing;
+  if (!wrap) {
+    wrap = document.createElement('div');
+    wrap.id = 'tiVehiclePick';
+    wrap.className = 'taller-vehicle-pick';
+    var card = $('tiTitularCard');
+    if (card && card.parentNode) card.parentNode.insertBefore(wrap, card.nextSibling);
+    else {
+      var body = $('tallerIngresoBody');
+      if (body) body.insertBefore(wrap, body.firstChild);
+    }
+  }
+  wrap.classList.remove('hidden');
+  wrap.innerHTML = html;
+  wrap.querySelectorAll('[data-pick-plate]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var plate = btn.getAttribute('data-pick-plate') || '';
+      var match = null;
+      for (var i = 0; i < tallerLookupVehicles.length; i++) {
+        if (String(tallerLookupVehicles[i].plate || '').toUpperCase() === plate.toUpperCase()) {
+          match = tallerLookupVehicles[i];
+          break;
+        }
+      }
+      if (!match) return;
+      applyTallerVehicleFields(match, true);
+      wrap.querySelectorAll('[data-pick-plate]').forEach(function (b) {
+        b.classList.toggle('on', (b.getAttribute('data-pick-plate') || '').toUpperCase() === plate.toUpperCase());
+      });
+      var plateHint = $('tiPlateHint');
+      if (plateHint) {
+        plateHint.textContent = 'Vehículo elegido. Podés corregir los datos.';
+        plateHint.className = 'hint ok';
+      }
+    });
+  });
 }
 async function lookupTallerPlate() {
-  var plateEl = $("tiPlate");
+  var plateEl = $('tiPlate');
   if (!plateEl) return;
-  var plate = (plateEl.value || "").trim();
-  if (plate.replace(/[^A-Za-z0-9]/g, "").length < 5) return;
+  var plate = (plateEl.value || '').trim();
+  if (plate.replace(/[^A-Za-z0-9]/g, '').length < 5) return;
+  var hint = $('tiPlateHint');
   try {
-    var data = await api("/v1/phone/taller/historial?patente=" + encodeURIComponent(plate));
-    var hint = $("tiPlateHint");
+    var data = await api('/v1/phone/taller/historial?patente=' + encodeURIComponent(plate));
     if (!data.found || !data.vehicle) {
-      if (hint) hint.textContent = "Patente nueva: completá marca, modelo, año y cliente. Se guardan en la PC al finalizar.";
       tallerDraft.intake.known_vehicle = false;
+      if (hint) {
+        hint.textContent = 'Patente nueva: completá marca, modelo y titular.';
+        hint.className = 'hint warn';
+      }
+      updateTallerTitularCard();
       return;
     }
     var v = data.vehicle;
     var cust = data.customer || {};
-    fillIfEmpty("tiBrand", v.brand);
-    fillIfEmpty("tiModel", v.model);
-    if (v.year != null) fillIfEmpty("tiYear", v.year);
-    if (v.odometer_km != null) fillIfEmpty("tiKm", v.odometer_km);
-    var phone = cust.phone || v.customer_phone || "";
-    fillIfEmpty("tiPhone", phone);
-    var fullName = String(cust.name || v.customer_name || "").trim();
-    if (fullName) {
-      var parts = fullName.split(/\s+/);
-      fillIfEmpty("tiFirst", parts[0] || "");
-      fillIfEmpty("tiLast", parts.slice(1).join(" "));
-    }
+    applyTallerVehicleFields(v, true);
+    applyTallerCustomerFields({
+      name: cust.name || v.customer_name || '',
+      phone: cust.phone || v.customer_phone || '',
+      document: cust.document || v.customer_document || ''
+    }, true);
+    tallerLookupVehicles = [v];
+    renderTallerVehiclePicker([], '');
     tallerDraft.intake.known_vehicle = true;
     if (hint) {
-      hint.textContent = "Datos de la PC cargados. Podés corregirlos; al finalizar se sincronizan.";
+      hint.textContent = 'Vehículo encontrado. Revisá el titular.';
+      hint.className = 'hint ok';
     }
+    updateTallerTitularCard();
   } catch (e) {
-    var h = $("tiPlateHint");
-    if (h) h.textContent = "No se pudo consultar la PC. Completá los datos a mano.";
+    if (hint) {
+      hint.textContent = 'No se pudo consultar. Completá a mano.';
+      hint.className = 'hint warn';
+    }
+  }
+}
+async function lookupTallerDni() {
+  var dniEl = $('tiDni');
+  if (!dniEl) return;
+  var dni = String(dniEl.value || '').replace(/\D/g, '');
+  if (dni.length < 7) return;
+  var hint = $('tiDniHint');
+  try {
+    var data = await api('/v1/phone/taller/cliente?dni=' + encodeURIComponent(dni));
+    if (!data.found || !data.customer) {
+      tallerDraft.intake.known_customer = false;
+      tallerLookupVehicles = [];
+      renderTallerVehiclePicker([], '');
+      if (hint) {
+        hint.textContent = 'Cliente no encontrado. Completá los datos.';
+        hint.className = 'hint warn';
+      }
+      updateTallerTitularCard();
+      return;
+    }
+    applyTallerCustomerFields(data.customer, true);
+    var vehicles = Array.isArray(data.vehicles) ? data.vehicles : [];
+    tallerLookupVehicles = vehicles;
+    if (vehicles.length === 1) {
+      applyTallerVehicleFields(vehicles[0], true);
+      renderTallerVehiclePicker([], '');
+      var plateHint = $('tiPlateHint');
+      if (plateHint) {
+        plateHint.textContent = 'Vehículo del titular cargado.';
+        plateHint.className = 'hint ok';
+      }
+    } else if (vehicles.length > 1) {
+      renderTallerVehiclePicker(vehicles, tallerDraft.vehicle.plate);
+      var plateHintMany = $('tiPlateHint');
+      if (plateHintMany) {
+        plateHintMany.textContent = 'Elegí el vehículo del titular.';
+        plateHintMany.className = 'hint';
+      }
+    } else {
+      renderTallerVehiclePicker([], '');
+    }
+    if (hint) {
+      hint.textContent = 'Cliente encontrado en WalQo.';
+      hint.className = 'hint ok';
+    }
+    updateTallerTitularCard();
+  } catch (e) {
+    if (hint) {
+      hint.textContent = 'No se pudo consultar. Completá a mano.';
+      hint.className = 'hint warn';
+    }
   }
 }
 function renderTallerIngresoForm() {
@@ -2522,7 +2836,8 @@ async function submitTallerIngreso() {
         customer: {
           first_name: tallerDraft.customer.first_name,
           last_name: tallerDraft.customer.last_name,
-          phone: tallerDraft.customer.phone
+          phone: tallerDraft.customer.phone,
+          document: tallerDraft.customer.document
         },
         vehicle: {
           plate: tallerDraft.vehicle.plate,
@@ -2537,9 +2852,10 @@ async function submitTallerIngreso() {
     });
     clearTallerDraftStorage();
     tallerDraft = emptyTallerDraft();
+    tallerLookupVehicles = [];
     tallerWizStep = 1;
     tallerWizSession = false;
-    toast("Peritaje enviado. Dejá WalQo abierto en la PC para crear la orden.");
+    toast('Peritaje enviado. Dejá WalQo abierto en la PC para crear la orden.');
     showScreen("taller-board");
     setTimeout(function () { loadTallerBoard().catch(function () {}); }, 2500);
   } catch (e) {

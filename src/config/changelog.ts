@@ -39,6 +39,22 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.62",
+    date: "2026-12-03",
+    items: [
+      {
+        kind: "mejora",
+        text: "En el celular del taller, con el DNI o la patente se completa el titular y se elige el auto si tiene más de uno.",
+        to: "/ordenes",
+      },
+      {
+        kind: "arreglo",
+        text: "Los clientes y DNI del taller llegan al celular cuando WalQo está abierto en la PC.",
+        to: "/ordenes",
+      },
+    ],
+  },
+  {
     version: "1.3.61",
     date: "2026-12-03",
     items: [

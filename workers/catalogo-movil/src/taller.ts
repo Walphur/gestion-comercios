@@ -111,28 +111,57 @@ export async function ackWorkshopOps(
 }
 
 async function readSnapshot(env: Env, tenantId: string) {
+  const empty = {
+    board: [] as Record<string, unknown>[],
+    history: [] as Record<string, unknown>[],
+    clients: [] as Record<string, unknown>[],
+  };
   const row = await env.DB.prepare(
     "SELECT payload FROM workshop_snapshot WHERE tenant_id=?1",
   )
     .bind(tenantId)
     .first<{ payload: string }>();
-  if (!row?.payload) return { board: [] as Record<string, unknown>[], history: [] as Record<string, unknown>[] };
+  if (!row?.payload) return empty;
   try {
     const data = JSON.parse(row.payload) as {
       board?: Record<string, unknown>[];
       history?: Record<string, unknown>[];
+      clients?: Record<string, unknown>[];
     };
     return {
       board: Array.isArray(data.board) ? data.board : [],
       history: Array.isArray(data.history) ? data.history : [],
+      clients: Array.isArray(data.clients) ? data.clients : [],
     };
   } catch {
-    return { board: [], history: [] };
+    return empty;
   }
 }
 
 function normalizePlate(plate: string) {
   return plate.toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+function normalizeDocument(value: string) {
+  return String(value || "").replace(/\D/g, "");
+}
+
+function mapSnapshotVehicle(raw: Record<string, unknown>) {
+  return {
+    vehicle_id: raw.vehicle_id ?? raw.id ?? null,
+    plate: String(raw.plate || ""),
+    brand: String(raw.brand || ""),
+    model: String(raw.model || ""),
+    year: raw.year == null || raw.year === "" ? null : Number(raw.year),
+    odometer_km:
+      raw.odometer_km == null || raw.odometer_km === "" ? null : Number(raw.odometer_km),
+    notes: raw.notes ? String(raw.notes) : null,
+  };
+}
+
+function documentMatches(stored: unknown, digits: string) {
+  const left = normalizeDocument(String(stored || ""));
+  return left.length >= 7 && left === digits;
 }
 
 export async function handleTallerTablero(_request: Request, env: Env, tenantId: string) {
@@ -270,6 +299,7 @@ export async function handleTallerHistorial(request: Request, env: Env, tenantId
   const repairs = orders.filter((o) => o.status === "delivered");
   const customerName = String(match.customer_name || "");
   const customerPhone = match.customer_phone ? String(match.customer_phone) : null;
+  const customerDocument = match.customer_document ? String(match.customer_document) : null;
   const vehiclePayload = {
     vehicle_id: match.vehicle_id ?? null,
     plate: String(match.plate || plate),
@@ -281,6 +311,7 @@ export async function handleTallerHistorial(request: Request, env: Env, tenantId
     customer_id: match.customer_id == null ? null : Number(match.customer_id),
     customer_name: customerName,
     customer_phone: customerPhone,
+    customer_document: customerDocument,
     orders,
     inspections,
   };
@@ -293,6 +324,7 @@ export async function handleTallerHistorial(request: Request, env: Env, tenantId
       id: vehiclePayload.customer_id,
       name: customerName,
       phone: customerPhone,
+      document: customerDocument,
     },
     inspections,
     orders,
@@ -300,9 +332,77 @@ export async function handleTallerHistorial(request: Request, env: Env, tenantId
   });
 }
 
+export async function handleTallerCliente(request: Request, env: Env, tenantId: string) {
+  const url = new URL(request.url);
+  const dni = normalizeDocument(url.searchParams.get("dni") || "");
+  if (dni.length < 7) return err("Ingresá un DNI válido.");
+  const snap = await readSnapshot(env, tenantId);
+
+  let client = snap.clients.find((row) => documentMatches(row.document, dni)) as
+    | Record<string, unknown>
+    | undefined;
+
+  if (!client) {
+    const histMatch = snap.history.find((row) =>
+      documentMatches(row.customer_document, dni),
+    ) as Record<string, unknown> | undefined;
+    if (histMatch) {
+      const sameOwner = snap.history.filter(
+        (row) =>
+          histMatch.customer_id != null &&
+          row.customer_id != null &&
+          Number(row.customer_id) === Number(histMatch.customer_id),
+      ) as Record<string, unknown>[];
+      const vehiclesFromHist =
+        sameOwner.length > 0
+          ? sameOwner
+          : snap.history.filter((row) => documentMatches(row.customer_document, dni));
+      client = {
+        id: histMatch.customer_id ?? null,
+        name: String(histMatch.customer_name || ""),
+        phone: histMatch.customer_phone ? String(histMatch.customer_phone) : null,
+        document: histMatch.customer_document
+          ? String(histMatch.customer_document)
+          : dni,
+        vehicles: vehiclesFromHist.map((row) => mapSnapshotVehicle(row)),
+      };
+    }
+  }
+
+  if (!client) {
+    return json({
+      ok: true,
+      found: false,
+      dni,
+      message: "No hay cliente con ese DNI en la PC todavía.",
+      customer: null,
+      vehicles: [],
+    });
+  }
+
+  const vehiclesRaw = Array.isArray(client.vehicles)
+    ? (client.vehicles as Record<string, unknown>[])
+    : [];
+  const vehicles = vehiclesRaw.map((row) => mapSnapshotVehicle(row)).filter((v) => v.plate);
+  const phone = client.phone ? String(client.phone) : null;
+  const document = client.document ? String(client.document) : dni;
+  return json({
+    ok: true,
+    found: true,
+    dni,
+    customer: {
+      id: client.id == null || client.id === "" ? null : Number(client.id),
+      name: String(client.name || ""),
+      phone,
+      document,
+    },
+    vehicles,
+  });
+}
+
 export async function handleTallerIngreso(request: Request, env: Env, tenantId: string) {
   const body = (await request.json().catch(() => ({}))) as {
-    customer?: { first_name?: string; last_name?: string; phone?: string };
+    customer?: { first_name?: string; last_name?: string; phone?: string; document?: string };
     vehicle?: {
       plate?: string;
       brand?: string;
@@ -318,6 +418,8 @@ export async function handleTallerIngreso(request: Request, env: Env, tenantId: 
   const first = text(body.customer?.first_name, 80);
   const last = text(body.customer?.last_name, 80);
   if (!first && !last) return err("Indicá el nombre del cliente.");
+  const documentRaw = text(body.customer?.document, 32);
+  const document = normalizeDocument(documentRaw) || documentRaw;
 
   const checklistJson = body.checklist != null ? JSON.stringify(body.checklist) : null;
   const id =
@@ -337,6 +439,7 @@ export async function handleTallerIngreso(request: Request, env: Env, tenantId: 
       first_name: first,
       last_name: last,
       phone: text(body.customer?.phone, 40),
+      document,
     },
     vehicle: {
       plate: text(body.vehicle?.plate, 20).toUpperCase(),

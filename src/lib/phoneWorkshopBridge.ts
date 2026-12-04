@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { createCustomer } from "../db/customers";
+import { createCustomer, findCustomerByDocument } from "../db/customers";
 import { createServiceOrder } from "../db/serviceOrders";
 import { createInspection, linkInspectionToServiceOrder } from "../db/vehicleInspections";
 import { buildItemsFromInspectionChecklist } from "./workshopOrderFromInspection";
@@ -20,6 +20,7 @@ type WorkshopIngresoOp = {
     first_name?: string;
     last_name?: string;
     phone?: string;
+    document?: string;
   };
   vehicle?: {
     plate?: string;
@@ -116,6 +117,7 @@ async function applyWorkshopIngreso(op: WorkshopIngresoOp) {
   const first = (op.customer?.first_name || "").trim();
   const last = (op.customer?.last_name || "").trim();
   const phone = (op.customer?.phone || "").trim();
+  const document = (op.customer?.document || "").trim();
   const name = [first, last].filter(Boolean).join(" ").trim() || "Cliente taller";
   const brand = (op.vehicle?.brand || "").trim();
   const model = (op.vehicle?.model || "").trim();
@@ -139,10 +141,15 @@ async function applyWorkshopIngreso(op: WorkshopIngresoOp) {
 
   let vehicle = await findVehicleByPlate(plate);
   let customerId = vehicle?.customer_id ?? null;
+  if (customerId == null && document) {
+    const byDoc = await findCustomerByDocument(document);
+    if (byDoc) customerId = byDoc.id;
+  }
   if (customerId == null) {
     customerId = await createCustomer({
       name,
       phone: phone || undefined,
+      document: document || undefined,
       credit_limit: 0,
     });
   }
