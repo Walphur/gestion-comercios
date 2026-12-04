@@ -2303,17 +2303,17 @@ function renderTallerStepBody() {
   var html = head;
   var d = tallerDraft;
   if (tallerWizStep === 1) {
-    html += "<label>Patente</label><input id=\"tiPlate\" placeholder=\"ABC123\" autocapitalize=\"characters\" value=\"" + esc(d.vehicle.plate) + "\" />"
+    html += '<label>Patente</label><input id="tiPlate" placeholder="ABC123" autocapitalize="characters" value="' + esc(d.vehicle.plate) + '" />'
       + '<p class="note" id="tiPlateHint">' + (d.intake.known_vehicle ? "Vehículo conocido: se reutilizan los datos." : "Si la patente ya está en la PC, se completan marca, modelo y cliente.") + "</p>"
-      + "<label>Marca</label><input id=\"tiBrand\" placeholder=\"Ej. Ford\" value=\"" + esc(d.vehicle.brand) + "\" />"
-      + "<label>Modelo</label><input id=\"tiModel\" placeholder=\"Ej. Focus\" value=\"" + esc(d.vehicle.model) + "\" />"
-      + "<label>Año</label><input id=\"tiYear\" inputmode=\"numeric\" placeholder=\"Ej. 2018\" value=\"" + esc(d.vehicle.year) + "\" />"
-      + "<label>Cliente · nombre</label><input id=\"tiFirst\" placeholder=\"Nombre\" value=\"" + esc(d.customer.first_name) + "\" />"
-      + "<label>Apellido</label><input id=\"tiLast\" placeholder=\"Apellido\" value=\"" + esc(d.customer.last_name) + "\" />"
-      + "<label>Teléfono</label><input id=\"tiPhone\" placeholder=\"11…\" inputmode=\"tel\" value=\"" + esc(d.customer.phone) + "\" />"
-      + "<label>Kilometraje</label><input id=\"tiKm\" type=\"number\" min=\"0\" inputmode=\"numeric\" placeholder=\"0\" value=\"" + esc(d.vehicle.odometer_km) + "\" />"
-      + "<label>Fecha y hora de ingreso</label><input id=\"tiIntakeAt\" type=\"datetime-local\" value=\"" + esc(d.intake.intake_at) + "\" />"
-      + "<label>Tipo de trabajo</label><input type=\"hidden\" id=\"tiWorkType\" value=\"" + esc(d.intake.work_type) + "\" />"
+      + '<label>Marca</label><input id="tiBrand" placeholder="Ej. Ford" value="' + esc(d.vehicle.brand) + '" />'
+      + '<label>Modelo</label><input id="tiModel" placeholder="Ej. Focus" value="' + esc(d.vehicle.model) + '" />'
+      + '<label>Año</label><input id="tiYear" inputmode="numeric" placeholder="Ej. 2018" value="' + esc(d.vehicle.year) + '" />'
+      + '<label>Cliente · nombre</label><input id="tiFirst" placeholder="Nombre" value="' + esc(d.customer.first_name) + '" />'
+      + '<label>Apellido</label><input id="tiLast" placeholder="Apellido" value="' + esc(d.customer.last_name) + '" />'
+      + '<label>Teléfono</label><input id="tiPhone" placeholder="11…" inputmode="tel" value="' + esc(d.customer.phone) + '" />'
+      + '<label>Kilometraje</label><input id="tiKm" type="number" min="0" inputmode="numeric" placeholder="0" value="' + esc(d.vehicle.odometer_km) + '" />'
+      + '<label>Fecha y hora de ingreso</label><input id="tiIntakeAt" type="datetime-local" value="' + esc(d.intake.intake_at) + '" />'
+      + '<label>Tipo de trabajo</label><input type="hidden" id="tiWorkType" value="' + esc(d.intake.work_type) + '" />'
       + '<div class="chip-row" style="margin-bottom:10px">'
       + TALLER_WORK_TYPES.map(function (w) {
         return '<button type="button" data-work-set="' + esc(w) + '"' + (d.intake.work_type === w ? ' class="on"' : "") + ">" + esc(w) + "</button>";
@@ -2356,7 +2356,7 @@ function renderTallerStepBody() {
   } else if (tallerWizStep === 5) {
     html += tallerChipField("tiLlantas", "Llantas", TALLER_COND_UI, d.checklist.text.llantas || "")
       + tallerChipField("tiNeumaticos", "Neumáticos", TALLER_COND_UI, d.checklist.text.neumaticos || "")
-      + "<label>Combustible</label><input type=\"hidden\" id=\"tiFuel\" value=\"" + esc(d.intake.fuel_level || "") + "\" />"
+      + '<label>Combustible</label><input type="hidden" id="tiFuel" value="' + esc(d.intake.fuel_level || "") + '" />'
       + '<div class="chip-row" style="margin-bottom:10px">'
       + '<button type="button" data-fuel-set=""' + (!d.intake.fuel_level ? ' class="on"' : "") + ">Sin indicar</button>"
       + TALLER_FUEL.map(function (f) {
