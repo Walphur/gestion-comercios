@@ -39,6 +39,17 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.68",
+    date: "2026-12-04",
+    items: [
+      {
+        kind: "arreglo",
+        text: "En Productos, «Seleccionar todos» marca el catálogo completo (todas las páginas), no solo la página actual.",
+        to: "/productos",
+      },
+    ],
+  },
+  {
     version: "1.3.67",
     date: "2026-12-04",
     items: [

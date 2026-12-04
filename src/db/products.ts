@@ -193,6 +193,22 @@ export async function countProducts(filter: ProductFilter = {}): Promise<number>
   return rows[0]?.n ?? 0;
 }
 
+/** IDs de todos los productos que cumplen el filtro (sin paginar). */
+export async function listProductIds(filter: ProductFilter = {}): Promise<number[]> {
+  const built = await buildProductQuery(filter);
+  if (built.empty) return [];
+  const from = built.ftsJoin
+    ? `FROM products p
+  ${built.ftsJoin}`
+    : "FROM products p";
+  const db = await getDb();
+  const rows = await db.select<{ id: number }[]>(
+    `SELECT p.id ${from} WHERE ${built.where.join(" AND ")} ORDER BY ${built.orderBy}`,
+    built.params,
+  );
+  return rows.map((r) => r.id);
+}
+
 export async function listProducts(filter: ProductFilter = {}): Promise<Product[]> {
   const built = await buildProductQuery(filter);
   if (built.empty) return [];

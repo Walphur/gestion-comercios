@@ -52,6 +52,7 @@ import { useAppConfig } from "../context/AppConfig";
 import { printProductLabels } from "../lib/prints/productLabels";
 import {
   listProducts,
+  listProductIds,
   deleteProduct,
   duplicateProduct,
   getProduct,
@@ -228,6 +229,7 @@ export default function Products() {
   const [purchaseEntryAutoIa, setPurchaseEntryAutoIa] = useState(false);
   const [focusedProduct, setFocusedProduct] = useState<Product | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [selectingAll, setSelectingAll] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [bulkPriceOpen, setBulkPriceOpen] = useState(false);
   const [posFavoriteIds, setPosFavoriteIds] = useState<Set<number>>(new Set());
@@ -427,15 +429,8 @@ export default function Products() {
   }, [searchParams, setSearchParams, can]);
 
   useEffect(() => {
-    setSelectedIds((prev) => {
-      const visible = new Set(products.map((p) => p.id));
-      const next = new Set<number>();
-      for (const id of prev) {
-        if (visible.has(id)) next.add(id);
-      }
-      return next.size === prev.size ? prev : next;
-    });
-  }, [products]);
+    setSelectedIds(new Set());
+  }, [search, catalogFilters, catalogTab]);
 
   const refreshCatalogCounts = useCallback(() => {
     countCatalogProducts()
@@ -800,8 +795,17 @@ export default function Products() {
     commitWidths,
     colOn,
   } = useProductsListColumns(colCtx);
-  const allVisibleSelected =
-    products.length > 0 && products.every((p) => selectedIds.has(p.id));
+  const filterWithoutPage = useMemo(() => {
+    const baseFilter = toProductFilter(search, catalogFilters);
+    const catalogKind = !splitCatalog
+      ? undefined
+      : catalogTab === "services"
+        ? ("service" as const)
+        : ("goods" as const);
+    return { ...baseFilter, catalogKind };
+  }, [search, catalogFilters, splitCatalog, catalogTab]);
+
+  const allFilteredSelected = filteredCount > 0 && selectedIds.size === filteredCount;
   const someSelected = selectedIds.size > 0;
 
   function toggleSelect(id: number) {
@@ -813,11 +817,19 @@ export default function Products() {
     });
   }
 
-  function toggleSelectAll() {
-    if (allVisibleSelected) {
+  async function toggleSelectAll() {
+    if (allFilteredSelected) {
       setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(products.map((p) => p.id)));
+      return;
+    }
+    setSelectingAll(true);
+    try {
+      const ids = await listProductIds(filterWithoutPage);
+      setSelectedIds(new Set(ids));
+    } catch (e) {
+      showUserError(e);
+    } finally {
+      setSelectingAll(false);
     }
   }
 
@@ -981,17 +993,10 @@ export default function Products() {
             labels={labelsPlan}
             webStore={webStoreOn}
             filterScope={
-              allVisibleSelected && filteredCount > products.length
+              allFilteredSelected && filteredCount > products.length
                 ? {
                     count: filteredCount,
-                    filter: {
-                      ...toProductFilter(search, catalogFilters),
-                      catalogKind: !splitCatalog
-                        ? undefined
-                        : catalogTab === "services"
-                          ? "service"
-                          : "goods",
-                    },
+                    filter: filterWithoutPage,
                   }
                 : null
             }
@@ -1023,12 +1028,22 @@ export default function Products() {
                 {canManage ? (
                   <input
                     type="checkbox"
-                    checked={allVisibleSelected}
+                    checked={allFilteredSelected}
+                    disabled={selectingAll || filteredCount === 0}
                     ref={(el) => {
-                      if (el) el.indeterminate = someSelected && !allVisibleSelected;
+                      if (el) el.indeterminate = someSelected && !allFilteredSelected;
                     }}
-                    onChange={toggleSelectAll}
-                    title="Seleccionar todos los visibles"
+                    onChange={() => void toggleSelectAll()}
+                    title={
+                      filteredCount > 0
+                        ? `Seleccionar todos (${filteredCount})`
+                        : "Seleccionar todos"
+                    }
+                    aria-label={
+                      filteredCount > 0
+                        ? `Seleccionar todos (${filteredCount})`
+                        : "Seleccionar todos"
+                    }
                     className="h-4 w-4 rounded border-[var(--color-panel-border)]"
                   />
                 ) : null}
