@@ -361,9 +361,28 @@ export const PHONE_PAGE = `<!DOCTYPE html>
     background: #111827; border: 1px solid #334155;
   }
   .taller-filter-chips button.on { background: #0f172a; color: #fff; border-color: #94a3b8; }
+  .taller-sync-banner {
+    background: #fff7ed; border: 1px solid #fdba74; color: #9a3412;
+    border-radius: 14px; padding: 10px 12px; font-size: 0.82rem; margin-bottom: 10px; line-height: 1.35;
+  }
+  .taller-sync-banner strong { display: block; margin-bottom: 2px; }
   .taller-card {
     background: #1f2937; border-radius: 16px; padding: 14px 14px 12px; margin-bottom: 10px;
     border: 1px solid #334155; min-width: 0;
+  }
+  .taller-card.sync-err { border-color: #f87171; background: #7f1d1d; }
+  body.rubro-taller #homeBody .hero-stat,
+  body.rubro-taller #homeBody .kpis,
+  body.rubro-taller #homeBody .card { display: none; }
+  .wiz-card, .oil-block, .taller-section + .taller-chipgrid {
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  }
+  #tallerIngresoBody label { font-weight: 650; color: #334155; margin-top: 2px; }
+  #tallerIngresoBody input, #tallerIngresoBody textarea {
+    border: 1px solid #cbd5e1; background: #fff;
+  }
+  #tallerIngresoBody input:focus, #tallerIngresoBody textarea:focus {
+    outline: 2px solid #93c5fd; outline-offset: 1px; border-color: #60a5fa;
   }
   .taller-card .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; min-width: 0; }
   .taller-card .plate { font-weight: 800; font-size: 1.12rem; color: #fff; letter-spacing: 0.02em; line-height: 1.2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -678,9 +697,12 @@ export const PHONE_PAGE = `<!DOCTYPE html>
     <button class="ghost" id="leave" style="width:100%">Salir de este celular</button>
     <nav class="tabbar" id="tabbar">
       <button type="button" data-go="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5"/><path d="M6 10v9h12v-9"/></svg><span>Inicio</span></button>
-      <button type="button" data-go="sell"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/><path d="M3 4h2l2.2 11h11.3l1.8-8H7"/></svg><span>Vender</span></button>
-      <button type="button" data-go="products"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5 12 12 4 7.5z"/><path d="M4 7.5V16.5L12 21l8-4.5V7.5"/><path d="M12 12v9"/></svg><span>Productos</span></button>
-      <button type="button" data-go="reports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15v-4"/><path d="M12 15V8"/><path d="M16 15v-6"/></svg><span>Reportes</span></button>
+      <button type="button" data-tab="sell" data-go="sell"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/><path d="M3 4h2l2.2 11h11.3l1.8-8H7"/></svg><span>Vender</span></button>
+      <button type="button" data-tab="products" data-go="products"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5 12 12 4 7.5z"/><path d="M4 7.5V16.5L12 21l8-4.5V7.5"/><path d="M12 12v9"/></svg><span>Productos</span></button>
+      <button type="button" data-tab="reports" data-go="reports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15v-4"/><path d="M12 15V8"/><path d="M16 15v-6"/></svg><span>Reportes</span></button>
+      <button type="button" data-tab="taller-ingreso" data-go="taller-ingreso" class="hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Ingreso</span></button>
+      <button type="button" data-tab="taller-board" data-go="taller-board" class="hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6v14H4zM14 5h6v8h-6zM14 15h6v4h-6z"/></svg><span>Tablero</span></button>
+      <button type="button" data-tab="turnos" data-go="turnos" class="hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg><span>Turnos</span></button>
     </nav>
   </section>
 </main>
@@ -887,6 +909,19 @@ function busy(on) {
   if (busyN < 0) busyN = 0;
   document.body.classList.toggle("busy", busyN > 0);
 }
+function updateTabbarForRubro() {
+  var taller = shopRubro === "taller";
+  document.body.classList.toggle("rubro-taller", taller);
+  var bar = $("tabbar");
+  if (!bar) return;
+  Array.prototype.forEach.call(bar.querySelectorAll("button[data-tab]"), function (btn) {
+    var tab = btn.getAttribute("data-tab") || "";
+    var show = taller
+      ? tab === "taller-ingreso" || tab === "taller-board" || tab === "turnos"
+      : tab === "sell" || tab === "products" || tab === "reports";
+    btn.classList.toggle("hidden", !show);
+  });
+}
 async function load() {
   busy(true);
   try {
@@ -899,7 +934,8 @@ async function load() {
   $("turnosEntry").classList.toggle("hidden", !showTurnos);
   if ($("drawerTallerSec")) $("drawerTallerSec").classList.toggle("hidden", !showTaller);
   if ($("tallerEntry")) $("tallerEntry").classList.toggle("hidden", !showTaller);
-  $("shop").textContent = data.business_name || "Productos del comercio";
+  updateTabbarForRubro();
+  $("shop").textContent = data.business_name || (showTaller ? "Taller" : "Productos del comercio");
   var box = $("conflicts");
   var items = data.conflicts || [];
   box.innerHTML = items.length
@@ -1722,13 +1758,15 @@ setInterval(function () {
   else if (screen === "taller-board") loadTallerBoard().catch(function () {});
   else if (screen === "home" && shopRubro === "taller") {
     loadTallerHome().catch(function () {});
+  } else if (shopRubro !== "taller") {
     loadReports().catch(function () {});
-  } else loadReports().catch(function () {});
-}, 8000);
+  }
+}, 5000);
 
 var TALLER_STATUS = {
   pending: "Esperando revisión",
   pending_sync: "Esperando PC",
+  sync_error: "Error al sincronizar",
   in_progress: "En reparación",
   waiting_parts: "Espera repuestos",
   ready: "Listo para entrega",
@@ -1739,6 +1777,7 @@ var TALLER_BOARD_STATUS_FILTERS = [
   ["all", "Todos"],
   ["pending", "Revisión"],
   ["pending_sync", "Esperando PC"],
+  ["sync_error", "Error sync"],
   ["in_progress", "En reparación"],
   ["waiting_parts", "Repuestos"],
   ["ready", "Listos"]
@@ -2304,7 +2343,7 @@ function renderTallerStepBody() {
   var d = tallerDraft;
   if (tallerWizStep === 1) {
     html += '<label>Patente</label><input id="tiPlate" placeholder="ABC123" autocapitalize="characters" value="' + esc(d.vehicle.plate) + '" />'
-      + '<p class="note" id="tiPlateHint">' + (d.intake.known_vehicle ? "Vehículo conocido: se reutilizan los datos." : "Si la patente ya está en la PC, se completan marca, modelo y cliente.") + "</p>"
+      + '<p class="note" id="tiPlateHint">' + (d.intake.known_vehicle ? "Datos de la PC cargados. Podés corregirlos." : "Si la patente ya está en la PC (con WalQo abierto), se completan marca, modelo, año y cliente.") + "</p>"
       + '<label>Marca</label><input id="tiBrand" placeholder="Ej. Ford" value="' + esc(d.vehicle.brand) + '" />'
       + '<label>Modelo</label><input id="tiModel" placeholder="Ej. Focus" value="' + esc(d.vehicle.model) + '" />'
       + '<label>Año</label><input id="tiYear" inputmode="numeric" placeholder="Ej. 2018" value="' + esc(d.vehicle.year) + '" />'
@@ -2385,6 +2424,13 @@ function renderTallerStepBody() {
     }
   }
 }
+function fillIfEmpty(id, value) {
+  var el = $(id);
+  if (!el) return;
+  var cur = String(el.value || "").trim();
+  var next = value == null ? "" : String(value).trim();
+  if (!cur && next) el.value = next;
+}
 async function lookupTallerPlate() {
   var plateEl = $("tiPlate");
   if (!plateEl) return;
@@ -2394,22 +2440,32 @@ async function lookupTallerPlate() {
     var data = await api("/v1/phone/taller/historial?patente=" + encodeURIComponent(plate));
     var hint = $("tiPlateHint");
     if (!data.found || !data.vehicle) {
-      if (hint) hint.textContent = "Patente nueva: completá marca, modelo y cliente.";
+      if (hint) hint.textContent = "Patente nueva: completá marca, modelo, año y cliente. Se guardan en la PC al finalizar.";
       tallerDraft.intake.known_vehicle = false;
       return;
     }
     var v = data.vehicle;
-    if ($("tiBrand") && !$("tiBrand").value) $("tiBrand").value = v.brand || "";
-    if ($("tiModel") && !$("tiModel").value) $("tiModel").value = v.model || "";
-    if ($("tiKm") && !$("tiKm").value && v.odometer_km != null) $("tiKm").value = String(v.odometer_km);
-    if (v.customer_name) {
-      var parts = String(v.customer_name).trim().split(/\s+/);
-      if ($("tiFirst") && !$("tiFirst").value) $("tiFirst").value = parts[0] || "";
-      if ($("tiLast") && !$("tiLast").value) $("tiLast").value = parts.slice(1).join(" ");
+    var cust = data.customer || {};
+    fillIfEmpty("tiBrand", v.brand);
+    fillIfEmpty("tiModel", v.model);
+    if (v.year != null) fillIfEmpty("tiYear", v.year);
+    if (v.odometer_km != null) fillIfEmpty("tiKm", v.odometer_km);
+    var phone = cust.phone || v.customer_phone || "";
+    fillIfEmpty("tiPhone", phone);
+    var fullName = String(cust.name || v.customer_name || "").trim();
+    if (fullName) {
+      var parts = fullName.split(/\s+/);
+      fillIfEmpty("tiFirst", parts[0] || "");
+      fillIfEmpty("tiLast", parts.slice(1).join(" "));
     }
     tallerDraft.intake.known_vehicle = true;
-    if (hint) hint.textContent = "Vehículo conocido en la PC. Se reutilizan los datos (podés corregirlos).";
-  } catch (e) { /* silencioso */ }
+    if (hint) {
+      hint.textContent = "Datos de la PC cargados. Podés corregirlos; al finalizar se sincronizan.";
+    }
+  } catch (e) {
+    var h = $("tiPlateHint");
+    if (h) h.textContent = "No se pudo consultar la PC. Completá los datos a mano.";
+  }
 }
 function renderTallerIngresoForm() {
   if ($("tallerSaveErr")) $("tallerSaveErr").textContent = "";
@@ -2483,8 +2539,9 @@ async function submitTallerIngreso() {
     tallerDraft = emptyTallerDraft();
     tallerWizStep = 1;
     tallerWizSession = false;
-    toast("Peritaje enviado. La OT se crea en la PC cuando WalQo está abierto.");
+    toast("Peritaje enviado. Dejá WalQo abierto en la PC para crear la orden.");
     showScreen("taller-board");
+    setTimeout(function () { loadTallerBoard().catch(function () {}); }, 2500);
   } catch (e) {
     if (err) err.textContent = e.message || "No se pudo guardar";
     toast(e.message || "No se pudo guardar", true);
@@ -2494,17 +2551,20 @@ async function submitTallerIngreso() {
 }
 function tallerStatusLabel(row) {
   var key = String((row && row.status) || "");
-  if (row && row.pending && key !== "pending_sync") return TALLER_STATUS.pending_sync;
+  if (key === "sync_error") return TALLER_STATUS.sync_error;
+  if (row && row.pending && key !== "pending_sync" && key !== "sync_error") return TALLER_STATUS.pending_sync;
   if (TALLER_STATUS[key]) return TALLER_STATUS[key];
   return (row && row.status_label) || key || "";
 }
 function tallerStatusKey(row) {
   var st = String((row && row.status) || "");
-  if (row && row.pending && st !== "pending_sync") return "pending_sync";
+  if (st === "sync_error") return "sync_error";
+  if (row && row.pending && st !== "pending_sync" && st !== "sync_error") return "pending_sync";
   return st || "pending";
 }
 function tallerBadgeClass(row) {
   var st = tallerStatusKey(row);
+  if (st === "sync_error") return "badge-soft badge-wait";
   if (st === "pending_sync" || st === "pending") return "badge-soft badge-warn";
   if (st === "waiting_parts") return "badge-soft badge-wait";
   if (st === "ready") return "badge-soft badge-ok";
@@ -2514,7 +2574,8 @@ function tallerBadgeClass(row) {
 function tallerNextAction(row) {
   if (row && row.next_action) return String(row.next_action);
   var st = tallerStatusKey(row);
-  if (st === "pending_sync") return "Esperar sincronización en la PC";
+  if (st === "sync_error") return "Revisá WalQo en la PC";
+  if (st === "pending_sync") return "Dejá WalQo abierto en la PC";
   if (st === "pending") return "Revisar e iniciar";
   if (st === "in_progress") return "Continuar reparación";
   if (st === "waiting_parts") return "Conseguir / recibir repuestos";
@@ -2545,7 +2606,9 @@ function tallerTimeInShop(row) {
 function tallerBoardMatches(row, q, statusFilter) {
   var st = tallerStatusKey(row);
   if (statusFilter && statusFilter !== "all") {
-    if (statusFilter === "pending_sync") {
+    if (statusFilter === "sync_error") {
+      if (st !== "sync_error") return false;
+    } else if (statusFilter === "pending_sync") {
       if (st !== "pending_sync") return false;
     } else if (statusFilter === "pending") {
       if (st !== "pending") return false;
@@ -2591,9 +2654,26 @@ function paintTallerBoard() {
     box.innerHTML = '<div class="card note">Ningún vehículo coincide con el filtro. Probá otro estado o borrá la búsqueda.</div>';
     return;
   }
-  box.innerHTML = board.map(function (row) {
+  var pendingN = (tallerBoardCache || []).filter(function (r) {
+    return tallerStatusKey(r) === "pending_sync";
+  }).length;
+  var errN = (tallerBoardCache || []).filter(function (r) {
+    return tallerStatusKey(r) === "sync_error";
+  }).length;
+  var banner = "";
+  if (pendingN || errN) {
+    banner = '<div class="taller-sync-banner"><strong>'
+      + (errN ? (errN + " ingreso" + (errN === 1 ? "" : "s") + " con error") : (pendingN + " esperando la PC"))
+      + "</strong>"
+      + (errN
+        ? "WalQo en la PC no pudo guardar el ingreso. Dejá la app abierta y revisá Configuración → App del celular."
+        : "Dejá WalQo abierto en la PC (misma red/vínculo). En unos segundos pasa a orden de servicio.")
+      + "</div>";
+  }
+  box.innerHTML = banner + board.map(function (row) {
     var st = tallerStatusLabel(row);
     var badge = tallerBadgeClass(row);
+    var stKey = tallerStatusKey(row);
     var vehicle = [row.brand, row.model].filter(Boolean).join(" ") || "—";
     var time = tallerTimeInShop(row);
     var assignee = String(row.assignee || "").trim();
@@ -2603,7 +2683,7 @@ function paintTallerBoard() {
     if (time) bits.push("<span>" + esc(time) + "</span>");
     if (assignee) bits.push("<span>" + esc(assignee) + "</span>");
     else bits.push("<span>—</span>");
-    return '<div class="taller-card">'
+    return '<div class="taller-card' + (stKey === "sync_error" ? " sync-err" : "") + '">'
       + '<div class="head"><div class="plate">' + esc(row.plate || "Sin patente") + '</div>'
       + '<span class="' + badge + '">' + esc(st) + "</span></div>"
       + '<div class="vehicle">' + esc(vehicle) + "</div>"
@@ -2625,7 +2705,7 @@ function countTallerBoard(board) {
   (board || []).forEach(function (row) {
     var st = tallerStatusKey(row);
     counts.inShop += 1;
-    if (st === "pending" || st === "pending_sync") counts.waitingReview += 1;
+    if (st === "pending" || st === "pending_sync" || st === "sync_error") counts.waitingReview += 1;
     else if (st === "in_progress") counts.inProgress += 1;
     else if (st === "waiting_parts") counts.waitingParts += 1;
     else if (st === "ready") counts.ready += 1;

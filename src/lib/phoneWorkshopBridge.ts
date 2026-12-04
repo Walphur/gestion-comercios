@@ -66,13 +66,20 @@ export function startPhoneWorkshopBridge() {
     void drainWorkshopOps();
   };
   tick();
-  window.setInterval(tick, 12000);
+  // Más frecuente: el ingreso del celular queda en cola hasta que la PC lo tome.
+  window.setInterval(tick, 5000);
 }
 
 async function drainWorkshopOps() {
   if (busy) return;
   busy = true;
   try {
+    // Traer cola del worker antes de aplicar (si el vínculo está activo).
+    try {
+      await invoke("catalog_mobile_sync_now");
+    } catch {
+      /* sin vínculo o sync en curso */
+    }
     const ops = await invoke<WorkshopIngresoOp[]>("catalog_mobile_take_workshop_ops");
     for (const op of ops ?? []) {
       try {

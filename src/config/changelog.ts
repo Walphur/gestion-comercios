@@ -39,6 +39,27 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.60",
+    date: "2026-12-03",
+    items: [
+      {
+        kind: "mejora",
+        text: "En el celular del taller la barra de abajo pasa a Ingreso, Tablero y Turnos (más a mano para el día a día).",
+        to: "/ordenes",
+      },
+      {
+        kind: "arreglo",
+        text: "Al poner la patente en el ingreso, si el auto ya está en la PC se completan marca, modelo, año y cliente.",
+        to: "/ordenes",
+      },
+      {
+        kind: "arreglo",
+        text: "Los ingresos desde el celular llegan más rápido a la PC cuando WalQo está abierto.",
+        to: "/ordenes",
+      },
+    ],
+  },
+  {
     version: "1.3.59",
     date: "2026-12-03",
     items: [

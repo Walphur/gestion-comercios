@@ -1413,9 +1413,8 @@ fn collect_workshop(conn: &Connection) -> Value {
                         }
                     }
                 }
-                if orders.is_empty() && inspections.is_empty() {
-                    continue;
-                }
+                // Incluir todos los vehículos activos (aunque no tengan OT/peritaje)
+                // para que el celular complete marca/modelo/cliente al tipear la patente.
                 history.push(json!({
                     "vehicle_id": vehicle_id,
                     "plate": plate,

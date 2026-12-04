@@ -138,11 +138,12 @@ function normalizePlate(plate: string) {
 export async function handleTallerTablero(_request: Request, env: Env, tenantId: string) {
   const snap = await readSnapshot(env, tenantId);
   const pending = await env.DB.prepare(
-    `SELECT payload, created_at FROM phone_workshop_ops
-     WHERE tenant_id=?1 AND status='pending' ORDER BY created_at DESC LIMIT 30`,
+    `SELECT payload, created_at, status, error FROM phone_workshop_ops
+     WHERE tenant_id=?1 AND status IN ('pending', 'error')
+     ORDER BY created_at DESC LIMIT 40`,
   )
     .bind(tenantId)
-    .all<{ payload: string; created_at: string }>();
+    .all<{ payload: string; created_at: string; status: string; error: string }>();
   const optimistic: Record<string, unknown>[] = [];
   for (const row of pending.results ?? []) {
     try {
@@ -162,12 +163,13 @@ export async function handleTallerTablero(_request: Request, env: Env, tenantId:
         /* ignore */
       }
       const createdAt = row.created_at || op.created_at || "";
+      const isError = row.status === "error";
       optimistic.push({
         id: op.id || "",
         order_number: "—",
         title: motivo,
-        status: "pending_sync",
-        status_label: "Esperando PC",
+        status: isError ? "sync_error" : "pending_sync",
+        status_label: isError ? "Error al sincronizar" : "Esperando PC",
         plate: op.vehicle?.plate || "",
         brand: op.vehicle?.brand || "",
         model: op.vehicle?.model || "",
@@ -175,8 +177,11 @@ export async function handleTallerTablero(_request: Request, env: Env, tenantId:
         service_date: createdAt ? String(createdAt).slice(0, 10) : null,
         created_at: createdAt,
         assignee: text(op.received_by, 80) || "",
-        next_action: "Esperar sincronización en la PC",
+        next_action: isError
+          ? text(row.error, 120) || "Revisá WalQo en la PC y reintentá"
+          : "Dejá WalQo abierto en la PC",
         pending: true,
+        sync_error: isError ? text(row.error, 180) : "",
       });
     } catch {
       /* ignore */
@@ -186,6 +191,7 @@ export async function handleTallerTablero(_request: Request, env: Env, tenantId:
     ok: true,
     board: [...optimistic, ...snap.board],
     total: optimistic.length + snap.board.length,
+    pending_count: optimistic.filter((r) => r.status === "pending_sync").length,
   });
 }
 
