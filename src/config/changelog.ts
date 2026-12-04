@@ -39,6 +39,17 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.67",
+    date: "2026-12-04",
+    items: [
+      {
+        kind: "arreglo",
+        text: "En la app del celular, Entrar con el código vuelve a funcionar.",
+        to: "/configuracion",
+      },
+    ],
+  },
+  {
     version: "1.3.66",
     date: "2026-12-04",
     items: [

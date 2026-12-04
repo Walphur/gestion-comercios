@@ -2568,7 +2568,7 @@ function renderTallerBodyMapUi(marks) {
   if (marks.length) {
     html += '<div class="body-mark-counts">'
       + TALLER_BODY_KINDS.filter(function (k) { return counts[k.id]; }).map(function (k) {
-        return "<span style=\"color:" + k.color + "\">" + k.glyph + " " + counts[k.id] + " " + esc(k.label.toLowerCase()) + (counts[k.id] > 1 ? "s" : "") + "</span>";
+        return '<span style="color:' + k.color + '">' + k.glyph + ' ' + counts[k.id] + ' ' + esc(k.label.toLowerCase()) + (counts[k.id] > 1 ? 's' : '') + '</span>';
       }).join("")
       + "</div>";
   }
