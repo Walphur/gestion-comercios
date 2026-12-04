@@ -13,6 +13,7 @@ import {
   SummaryTotalCard,
   FormActions,
   EmptyState,
+  Badge,
   TableNumberInput,
   tableCellInputClass,
 } from "../components/ui";
@@ -64,6 +65,56 @@ import {
   parseWorkshopChecklist,
 } from "../lib/workshopChecklist";
 import WorkshopChecklistPanel from "../components/WorkshopChecklistPanel";
+import {
+  extractWorkshopFindings,
+  findingAlreadyOnOrder,
+} from "../lib/workshopFindings";
+import {
+  WORKSHOP_AUTH_LABELS,
+  WORKSHOP_LINE_STATUS_LABELS,
+  composeWorkMetaNotes,
+  emptyWorkshopOrderWorkMeta,
+  listUnauthorizedBillableSyncIds,
+  newWorkshopSyncId,
+  splitWorkMetaFromNotes,
+  upsertItemWorkMeta,
+  type WorkshopAuthStatus,
+  type WorkshopLineWorkStatus,
+  type WorkshopOrderWorkMeta,
+} from "../lib/workshopWorkMeta";
+import { useIsMobile } from "../hooks/useIsMobile";
+
+const AUTH_CHIP_ORDER: WorkshopAuthStatus[] = [
+  "recommended",
+  "requested",
+  "authorized",
+  "rejected",
+];
+
+function authBadgeVariant(
+  auth: WorkshopAuthStatus,
+): "neutral" | "info" | "success" | "warning" | "danger" {
+  if (auth === "authorized") return "success";
+  if (auth === "requested") return "info";
+  if (auth === "recommended") return "warning";
+  return "danger";
+}
+
+function authChipClass(auth: WorkshopAuthStatus, selected: boolean): string {
+  if (!selected) {
+    return "border-[var(--color-panel-border)] text-ink-muted hover:text-ink";
+  }
+  if (auth === "authorized") {
+    return "border-[var(--color-success)]/40 bg-[var(--color-success-bg)] text-[var(--color-success)]";
+  }
+  if (auth === "requested") {
+    return "border-[var(--color-info)]/40 bg-[var(--color-info-bg)] text-[var(--color-info)]";
+  }
+  if (auth === "recommended") {
+    return "border-[var(--color-warning)]/40 bg-[var(--color-warning-bg)] text-[var(--color-warning)]";
+  }
+  return "border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] text-[var(--color-danger)]";
+}
 
 export default function ServiceOrderEditor() {
   const { id } = useParams();
@@ -77,12 +128,16 @@ export default function ServiceOrderEditor() {
   const usesVehicles = rubroUsesVehicles(rubro);
   const workshopFlow = rubroUsesWorkshopFlow(rubro);
   const { user } = useAuth();
+  const isMobile = useIsMobile();
 
   const [order, setOrder] = useState<ServiceOrder | null>(null);
   const [customerId, setCustomerId] = useState<number | "">("");
   const [title, setTitle] = useState("");
   const [subjectNotes, setSubjectNotes] = useState("");
   const [notes, setNotes] = useState("");
+  const [workMeta, setWorkMeta] = useState<WorkshopOrderWorkMeta>(() =>
+    emptyWorkshopOrderWorkMeta(),
+  );
   const [globalDiscount, setGlobalDiscount] = useState(0);
   const [items, setItems] = useState<ServiceOrderItemInput[]>([]);
   const [search, setSearch] = useState("");
@@ -131,6 +186,7 @@ export default function ServiceOrderEditor() {
   const load = useCallback(async () => {
     if (isNew) {
       setLinkedInspection(null);
+      setWorkMeta(emptyWorkshopOrderWorkMeta());
       const desdePresupuesto = searchParams.get("desde_presupuesto");
       const desdeTurno = searchParams.get("desde_turno");
       if (desdePresupuesto && !Number.isNaN(Number(desdePresupuesto))) {
@@ -141,9 +197,16 @@ export default function ServiceOrderEditor() {
           setQuoteId(prefill.quote_id);
           setAppointmentId(prefill.appointment_id);
           setTitle(prefill.title);
-          setNotes(prefill.notes ?? "");
+          const split = splitWorkMetaFromNotes(prefill.notes ?? "");
+          setNotes(split.notes);
+          setWorkMeta(split.meta ?? emptyWorkshopOrderWorkMeta());
           setGlobalDiscount(prefill.discount_pct);
-          setItems(prefill.items);
+          setItems(
+            prefill.items.map((it) => ({
+              ...it,
+              sync_id: it.sync_id?.trim() || newWorkshopSyncId(),
+            })),
+          );
         }
       } else if (desdeTurno && !Number.isNaN(Number(desdeTurno))) {
         const prefill = await getOrderPrefillFromAppointment(Number(desdeTurno));
@@ -153,8 +216,15 @@ export default function ServiceOrderEditor() {
           setAppointmentId(prefill.appointment_id);
           setTitle(prefill.title);
           setSubjectNotes(prefill.subject_notes ?? "");
-          setNotes(prefill.notes ?? "");
-          setItems(prefill.items);
+          const split = splitWorkMetaFromNotes(prefill.notes ?? "");
+          setNotes(split.notes);
+          setWorkMeta(split.meta ?? emptyWorkshopOrderWorkMeta());
+          setItems(
+            prefill.items.map((it) => ({
+              ...it,
+              sync_id: it.sync_id?.trim() || newWorkshopSyncId(),
+            })),
+          );
         }
       }
       return;
@@ -169,7 +239,14 @@ export default function ServiceOrderEditor() {
       setCustomerId(o.customer_id ?? "");
       setTitle(o.title);
       setSubjectNotes(o.subject_notes ?? "");
-      setNotes(o.notes ?? "");
+      const split = splitWorkMetaFromNotes(o.notes ?? "");
+      setNotes(split.notes);
+      const inspection = await getInspectionByServiceOrderId(orderId);
+      setLinkedInspection(inspection);
+      setWorkMeta(
+        split.meta ??
+          emptyWorkshopOrderWorkMeta(inspection?.id ?? null),
+      );
       setGlobalDiscount(o.discount_pct);
       setVehicleId(o.vehicle_id ?? "");
       setOdometerKm(o.odometer_km ?? "");
@@ -177,11 +254,10 @@ export default function ServiceOrderEditor() {
       setQuoteId(o.quote_id);
       setAppointmentId(o.appointment_id);
       setLinkedDocs(await getLinkedDocumentsForOrder(orderId));
-      setLinkedInspection(await getInspectionByServiceOrderId(orderId));
       const lines = await getServiceOrderItems(orderId);
       setItems(
         lines.map((it) => ({
-          sync_id: it.sync_id ?? null,
+          sync_id: it.sync_id?.trim() || newWorkshopSyncId(),
           product_id: it.product_id,
           variant_id: it.variant_id,
           name: it.name,
@@ -211,26 +287,118 @@ export default function ServiceOrderEditor() {
   const subtotal = useMemo(() => items.reduce((a, i) => a + i.line_total, 0), [items]);
   const total = subtotal * (1 - globalDiscount / 100);
 
+  function ensureItemSyncId(it: ServiceOrderItemInput): ServiceOrderItemInput {
+    if (it.sync_id?.trim()) return it;
+    return { ...it, sync_id: newWorkshopSyncId() };
+  }
+
   function addProduct(p: Product) {
-    setItems((prev) => [...prev, buildServiceItem(p.name, 1, p.price, 0, p.id, false)]);
+    const syncId = newWorkshopSyncId();
+    setItems((prev) => [
+      ...prev,
+      { ...buildServiceItem(p.name, 1, p.price, 0, p.id, false), sync_id: syncId },
+    ]);
+    if (workshopFlow) {
+      setWorkMeta((prev) =>
+        upsertItemWorkMeta(prev, syncId, {
+          auth: "authorized",
+          work_status: "pending",
+          source: "catalog",
+        }),
+      );
+    }
     setSearch("");
     setResults([]);
   }
 
   function addLabor() {
+    const syncId = newWorkshopSyncId();
     setItems((prev) => [
       ...prev,
-      buildServiceItem(labels.laborDefaultName, 1, 0, 0, null, true),
+      { ...buildServiceItem(labels.laborDefaultName, 1, 0, 0, null, true), sync_id: syncId },
     ]);
+    if (workshopFlow) {
+      setWorkMeta((prev) =>
+        upsertItemWorkMeta(prev, syncId, {
+          auth: "requested",
+          work_status: "pending",
+          source: "extra",
+        }),
+      );
+    }
+  }
+
+  function addFindingAsWork(finding: { key: string; label: string; priority: "low" | "normal" | "high" | "urgent" }) {
+    if (findingAlreadyOnOrder(finding.key, workMeta.items)) {
+      showUserError(new Error("Ese hallazgo ya está como trabajo en la orden."));
+      return;
+    }
+    const syncId = newWorkshopSyncId();
+    setItems((prev) => [
+      ...prev,
+      { ...buildServiceItem(finding.label.slice(0, 160), 1, 0, 0, null, true), sync_id: syncId },
+    ]);
+    setWorkMeta((prev) =>
+      upsertItemWorkMeta(prev, syncId, {
+        auth: "recommended",
+        work_status: "waiting_auth",
+        priority: finding.priority,
+        source: "finding",
+        finding_key: finding.key,
+      }),
+    );
   }
 
   function updateItem(index: number, patch: Partial<ServiceOrderItemInput>) {
     setItems((prev) =>
       prev.map((it, i) => {
         if (i !== index) return it;
-        const next = { ...it, ...patch };
+        const next = ensureItemSyncId({ ...it, ...patch });
         next.line_total = next.qty * next.unit_price * (1 - next.discount_pct / 100);
         return next;
+      }),
+    );
+  }
+
+  function setItemAuth(index: number, auth: WorkshopAuthStatus) {
+    const current = items[index];
+    if (!current) return;
+    const row = ensureItemSyncId(current);
+    const sid = row.sync_id!.trim();
+    if (row !== current) {
+      setItems((prev) => prev.map((it, i) => (i === index ? row : it)));
+    }
+    setWorkMeta((meta) =>
+      upsertItemWorkMeta(meta, sid, {
+        auth,
+        work_status:
+          auth === "authorized"
+            ? meta.items[sid]?.work_status === "waiting_auth"
+              ? "pending"
+              : meta.items[sid]?.work_status
+            : auth === "recommended"
+              ? "waiting_auth"
+              : meta.items[sid]?.work_status,
+        source: meta.items[sid]?.source ?? "extra",
+        finding_key: meta.items[sid]?.finding_key,
+      }),
+    );
+  }
+
+  function setItemWorkStatus(index: number, workStatus: WorkshopLineWorkStatus) {
+    const current = items[index];
+    if (!current) return;
+    const row = ensureItemSyncId(current);
+    const sid = row.sync_id!.trim();
+    if (row !== current) {
+      setItems((prev) => prev.map((it, i) => (i === index ? row : it)));
+    }
+    setWorkMeta((meta) =>
+      upsertItemWorkMeta(meta, sid, {
+        auth: meta.items[sid]?.auth ?? "authorized",
+        work_status: workStatus,
+        source: meta.items[sid]?.source ?? "extra",
+        finding_key: meta.items[sid]?.finding_key,
       }),
     );
   }
@@ -254,6 +422,13 @@ export default function ServiceOrderEditor() {
   async function handleSave() {
     setSaving(true);
     try {
+      const itemsWithIds = items.map(ensureItemSyncId);
+      const notesToStore = workshopFlow
+        ? composeWorkMetaNotes(notes, {
+            ...workMeta,
+            inspection_id: workMeta.inspection_id ?? linkedInspection?.id ?? null,
+          })
+        : notes.trim() || null;
       const payload = {
         customer_id: customerId === "" ? null : customerId,
         vehicle_id: vehicleId === "" ? null : vehicleId,
@@ -264,8 +439,8 @@ export default function ServiceOrderEditor() {
         title,
         subject_notes: subjectNotes.trim() || null,
         discount_pct: globalDiscount,
-        notes,
-        items,
+        notes: notesToStore,
+        items: itemsWithIds,
         user_id: user?.id ?? null,
       };
       if (isNew) {
@@ -318,6 +493,18 @@ export default function ServiceOrderEditor() {
       );
       return;
     }
+    if (workshopFlow) {
+      const blocked = listUnauthorizedBillableSyncIds(items.map(ensureItemSyncId), workMeta);
+      if (blocked.length > 0) {
+        showUserError(
+          new Error(
+            "Hay trabajos recomendados o rechazados con importe. Autorizalos o dejá el precio en $0 antes de cobrar.",
+          ),
+          "Autorización pendiente",
+        );
+        return;
+      }
+    }
     setPaid(total > 0 ? total : "");
     setInstallments(1);
     setDeliverOpen(true);
@@ -325,6 +512,18 @@ export default function ServiceOrderEditor() {
 
   async function handleDeliver() {
     if (!orderId || saving) return;
+    if (workshopFlow) {
+      const blocked = listUnauthorizedBillableSyncIds(items.map(ensureItemSyncId), workMeta);
+      if (blocked.length > 0) {
+        showUserError(
+          new Error(
+            "Hay trabajos recomendados o rechazados con importe. Autorizalos o dejá el precio en $0 antes de cobrar.",
+          ),
+          "Autorización pendiente",
+        );
+        return;
+      }
+    }
     setSaving(true);
     try {
       const saleId = await deliverServiceOrder(
@@ -491,25 +690,68 @@ export default function ServiceOrderEditor() {
 
         {!isNew &&
           usesVehicles &&
+          linkedInspection &&
           (() => {
-            const checklist = parseWorkshopChecklist(linkedInspection?.checklist_json);
-            if (!checklist || !checklistHasContent(checklist)) return null;
+            const checklist = parseWorkshopChecklist(linkedInspection.checklist_json);
+            const findings = extractWorkshopFindings(checklist);
+            const hasChecklist = checklist && checklistHasContent(checklist);
+            if (!hasChecklist && findings.length === 0) return null;
             return (
               <Card>
                 <CardSectionTitle
                   icon={ClipboardCheck}
                   title="Peritaje de ingreso"
-                  description={
-                    linkedInspection
-                      ? `${linkedInspection.inspection_number}${
-                          linkedInspection.received_by
-                            ? ` · ${linkedInspection.received_by}`
-                            : ""
-                        }`
-                      : "Checklist vinculado a esta orden"
-                  }
+                  description={`${linkedInspection.inspection_number}${
+                    linkedInspection.received_by
+                      ? ` · ${linkedInspection.received_by}`
+                      : ""
+                  }${
+                    linkedInspection.odometer_km != null
+                      ? ` · ${linkedInspection.odometer_km.toLocaleString("es-AR")} km`
+                      : ""
+                  }`}
                 />
-                <WorkshopChecklistPanel value={checklist} readOnly />
+                {linkedInspection.customer_reported ? (
+                  <p className="mb-3 text-sm text-ink">
+                    Motivo:{" "}
+                    <span className="font-medium">{linkedInspection.customer_reported}</span>
+                  </p>
+                ) : null}
+                {findings.length > 0 ? (
+                  <div className="mb-4 min-w-0 space-y-2">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                      Hallazgos sugeridos
+                    </p>
+                    <p className="text-xs text-ink-muted">Recomendados hasta autorizar.</p>
+                    <ul className="space-y-2">
+                      {findings.map((f) => {
+                        const already = findingAlreadyOnOrder(f.key, workMeta.items);
+                        return (
+                          <li
+                            key={f.key}
+                            className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--color-panel-border)] px-3 py-2.5 text-sm"
+                          >
+                            <span className="min-w-0 flex-1 break-words text-ink">{f.label}</span>
+                            {editable ? (
+                              <Button
+                                variant="secondary"
+                                className="min-h-10 shrink-0"
+                                disabled={already}
+                                onClick={() => addFindingAsWork(f)}
+                              >
+                                <Plus size={16} aria-hidden />
+                                {already ? "Ya en la OT" : "Agregar trabajo"}
+                              </Button>
+                            ) : already ? (
+                              <Badge variant="warning">En la OT</Badge>
+                            ) : null}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ) : null}
+                {hasChecklist ? <WorkshopChecklistPanel value={checklist!} readOnly /> : null}
               </Card>
             );
           })()}
@@ -574,83 +816,319 @@ export default function ServiceOrderEditor() {
 
         <Card variant="items">
           <div className="border-b border-[var(--color-panel-border)] px-5 py-4">
-            <CardSectionTitle icon={List} title="Ítems" description={`${items.length} línea${items.length === 1 ? "" : "s"}`} className="!mb-0" />
+            <CardSectionTitle
+              icon={List}
+              title="Ítems"
+              description={
+                workshopFlow
+                  ? `${items.length} trabajo${items.length === 1 ? "" : "s"} · autorización aparte del estado`
+                  : `${items.length} línea${items.length === 1 ? "" : "s"}`
+              }
+              className="!mb-0"
+            />
           </div>
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Ítem</th>
-                <th className="text-right">Cant.</th>
-                <th className="text-right">Precio</th>
-                <th className="text-right">Subtotal</th>
-                {editable && <th className="col-actions" />}
-              </tr>
-            </thead>
-            <tbody>
+          {isMobile && workshopFlow ? (
+            <div className="space-y-3 p-3">
               {items.length === 0 ? (
-                <tr>
-                  <td colSpan={editable ? 5 : 4} className="cell-empty">
-                    <EmptyState compact icon={ClipboardList} title="Sin ítems" description={labels.itemsEmpty} />
-                  </td>
-                </tr>
+                <EmptyState compact icon={ClipboardList} title="Sin ítems" description={labels.itemsEmpty} />
               ) : (
-              items.map((it, idx) => (
-                <tr key={idx} className="table-row">
-                  <td>
-                    {editable ? (
-                      <input
-                        value={it.name}
-                        onChange={(e) => updateItem(idx, { name: e.target.value })}
-                        className={tableCellInputClass}
-                      />
-                    ) : (
-                      <>
-                        {it.name}
-                        {it.is_labor && (
-                          <span className="ml-2 text-[10px] text-ink-muted">(mano de obra)</span>
-                        )}
-                      </>
-                    )}
-                  </td>
-                  <td className="text-right">
-                    {editable ? (
-                      <TableNumberInput
-                        min={0}
-                        value={it.qty}
-                        onChange={(e) => updateItem(idx, { qty: Number(e.target.value) })}
-                        className="w-24 ml-auto"
-                      />
-                    ) : (
-                      formatQty(it.qty)
-                    )}
-                  </td>
-                  <td className="text-right">
-                    {editable ? (
-                      <TableNumberInput
-                        min={0}
-                        value={it.unit_price}
-                        onChange={(e) => updateItem(idx, { unit_price: Number(e.target.value) })}
-                        className="w-28 ml-auto"
-                      />
-                    ) : (
-                      formatMoney(it.unit_price, currency)
-                    )}
-                  </td>
-                  <td className="text-right font-semibold tabular-nums">
-                    {formatMoney(it.line_total, currency)}
-                  </td>
-                  {editable && (
-                    <td className="col-actions">
-                      <button type="button" onClick={() => setItems((p) => p.filter((_, i) => i !== idx))} className="wt-icon-btn wt-icon-btn--danger" aria-label="Quitar ítem">
-                        <Trash2 size={15} />
-                      </button>
-                    </td>
-                  )}
-                </tr>
-              ))
+                items.map((it, idx) => {
+                  const sid = (it.sync_id ?? "").trim();
+                  const meta = sid ? workMeta.items[sid] : undefined;
+                  const auth = meta?.auth ?? "authorized";
+                  return (
+                    <div
+                      key={sid || idx}
+                      className="min-w-0 rounded-xl border border-[var(--color-panel-border)] p-3"
+                    >
+                      {editable ? (
+                        <input
+                          value={it.name}
+                          onChange={(e) => updateItem(idx, { name: e.target.value })}
+                          className={`${tableCellInputClass} w-full`}
+                        />
+                      ) : (
+                        <p className="font-medium text-ink">
+                          {it.name}
+                          {it.is_labor ? (
+                            <span className="ml-2 text-[10px] text-ink-muted">(mano de obra)</span>
+                          ) : null}
+                        </p>
+                      )}
+                      <div
+                        className="mt-2 flex flex-wrap gap-2"
+                        role="group"
+                        aria-label="Autorización del cliente"
+                      >
+                        {AUTH_CHIP_ORDER.map((a) => (
+                          <button
+                            key={a}
+                            type="button"
+                            disabled={!editable}
+                            onClick={() => setItemAuth(idx, a)}
+                            aria-pressed={auth === a}
+                            className={`min-h-10 rounded-xl border px-3 py-2 text-xs font-semibold ${authChipClass(a, auth === a)}`}
+                          >
+                            {WORKSHOP_AUTH_LABELS[a]}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="mt-2 grid grid-cols-2 gap-2">
+                        <label className="text-xs text-ink-muted">
+                          Estado trabajo
+                          <select
+                            className="mt-1 min-h-10 w-full rounded-xl border border-[var(--color-panel-border)] bg-[var(--color-input-bg)] px-2 py-2 text-sm text-ink"
+                            disabled={!editable}
+                            value={meta?.work_status ?? "pending"}
+                            onChange={(e) =>
+                              setItemWorkStatus(idx, e.target.value as WorkshopLineWorkStatus)
+                            }
+                          >
+                            {(Object.keys(WORKSHOP_LINE_STATUS_LABELS) as WorkshopLineWorkStatus[]).map(
+                              (st) => (
+                                <option key={st} value={st}>
+                                  {WORKSHOP_LINE_STATUS_LABELS[st]}
+                                </option>
+                              ),
+                            )}
+                          </select>
+                        </label>
+                        <label className="text-xs text-ink-muted">
+                          Cant.
+                          {editable ? (
+                            <TableNumberInput
+                              min={0}
+                              value={it.qty}
+                              onChange={(e) => updateItem(idx, { qty: Number(e.target.value) })}
+                              className="mt-1 w-full"
+                            />
+                          ) : (
+                            <p className="mt-1 text-sm tabular-nums text-ink">{formatQty(it.qty)}</p>
+                          )}
+                        </label>
+                        <label className="text-xs text-ink-muted">
+                          Precio
+                          {editable ? (
+                            <TableNumberInput
+                              min={0}
+                              value={it.unit_price}
+                              onChange={(e) =>
+                                updateItem(idx, { unit_price: Number(e.target.value) })
+                              }
+                              className="mt-1 w-full"
+                            />
+                          ) : (
+                            <p className="mt-1 text-sm tabular-nums text-ink">
+                              {formatMoney(it.unit_price, currency)}
+                            </p>
+                          )}
+                        </label>
+                        <div className="text-xs text-ink-muted">
+                          Subtotal
+                          <p className="mt-1 text-sm font-semibold tabular-nums text-ink">
+                            {formatMoney(it.line_total, currency)}
+                          </p>
+                        </div>
+                      </div>
+                      {(auth === "recommended" || auth === "rejected") && it.line_total > 0 ? (
+                        <p className="mt-2 text-xs text-warning">
+                          No se cobra como autorizado hasta marcarlo autorizado (o precio $0).
+                        </p>
+                      ) : null}
+                      {editable ? (
+                        <div className="mt-2 flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const drop = (it.sync_id ?? "").trim();
+                              setItems((p) => p.filter((_, i) => i !== idx));
+                              if (drop) {
+                                setWorkMeta((m) => {
+                                  const rest = { ...m.items };
+                                  delete rest[drop];
+                                  return { ...m, items: rest };
+                                });
+                              }
+                            }}
+                            className="wt-icon-btn wt-icon-btn--danger"
+                            aria-label="Quitar ítem"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })
               )}
-            </tbody>
-          </table>
+            </div>
+          ) : (
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Ítem</th>
+                  <th className="text-right">Cant.</th>
+                  <th className="text-right">Precio</th>
+                  <th className="text-right">Subtotal</th>
+                  {editable && <th className="col-actions" />}
+                </tr>
+              </thead>
+              <tbody>
+                {items.length === 0 ? (
+                  <tr>
+                    <td colSpan={editable ? 5 : 4} className="cell-empty">
+                      <EmptyState
+                        compact
+                        icon={ClipboardList}
+                        title="Sin ítems"
+                        description={labels.itemsEmpty}
+                      />
+                    </td>
+                  </tr>
+                ) : (
+                  items.map((it, idx) => {
+                    const sid = (it.sync_id ?? "").trim();
+                    const meta = sid ? workMeta.items[sid] : undefined;
+                    const auth = meta?.auth ?? (workshopFlow ? "authorized" : undefined);
+                    return (
+                      <tr key={sid || idx} className="table-row">
+                        <td className="min-w-0">
+                          {editable ? (
+                            <input
+                              value={it.name}
+                              onChange={(e) => updateItem(idx, { name: e.target.value })}
+                              className={tableCellInputClass}
+                            />
+                          ) : (
+                            <>
+                              {it.name}
+                              {it.is_labor && (
+                                <span className="ml-2 text-[10px] text-ink-muted">
+                                  (mano de obra)
+                                </span>
+                              )}
+                            </>
+                          )}
+                          {workshopFlow ? (
+                            <div className="mt-2 space-y-2">
+                              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                                <Badge variant={authBadgeVariant(auth ?? "authorized")}>
+                                  {WORKSHOP_AUTH_LABELS[auth ?? "authorized"]}
+                                </Badge>
+                                {editable
+                                  ? AUTH_CHIP_ORDER.map((a) => (
+                                      <button
+                                        key={a}
+                                        type="button"
+                                        onClick={() => setItemAuth(idx, a)}
+                                        aria-pressed={auth === a}
+                                        className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${authChipClass(a, auth === a)}`}
+                                      >
+                                        {WORKSHOP_AUTH_LABELS[a]}
+                                      </button>
+                                    ))
+                                  : null}
+                              </div>
+                              {editable ? (
+                                <select
+                                  className="max-w-full rounded-lg border border-[var(--color-panel-border)] bg-[var(--color-input-bg)] px-2 py-1 text-xs text-ink"
+                                  value={meta?.work_status ?? "pending"}
+                                  onChange={(e) =>
+                                    setItemWorkStatus(
+                                      idx,
+                                      e.target.value as WorkshopLineWorkStatus,
+                                    )
+                                  }
+                                  aria-label="Estado del trabajo"
+                                >
+                                  {(
+                                    Object.keys(
+                                      WORKSHOP_LINE_STATUS_LABELS,
+                                    ) as WorkshopLineWorkStatus[]
+                                  ).map((st) => (
+                                    <option key={st} value={st}>
+                                      {WORKSHOP_LINE_STATUS_LABELS[st]}
+                                    </option>
+                                  ))}
+                                </select>
+                              ) : (
+                                <span className="text-[11px] text-ink-muted">
+                                  {
+                                    WORKSHOP_LINE_STATUS_LABELS[
+                                      meta?.work_status ?? "pending"
+                                    ]
+                                  }
+                                </span>
+                              )}
+                              {(auth === "recommended" || auth === "rejected") &&
+                              it.line_total > 0 ? (
+                                <p className="text-[11px] text-warning">
+                                  Sin autorización de cobro
+                                </p>
+                              ) : null}
+                            </div>
+                          ) : null}
+                        </td>
+                        <td className="text-right">
+                          {editable ? (
+                            <TableNumberInput
+                              min={0}
+                              value={it.qty}
+                              onChange={(e) =>
+                                updateItem(idx, { qty: Number(e.target.value) })
+                              }
+                              className="ml-auto w-24"
+                            />
+                          ) : (
+                            formatQty(it.qty)
+                          )}
+                        </td>
+                        <td className="text-right">
+                          {editable ? (
+                            <TableNumberInput
+                              min={0}
+                              value={it.unit_price}
+                              onChange={(e) =>
+                                updateItem(idx, { unit_price: Number(e.target.value) })
+                              }
+                              className="ml-auto w-28"
+                            />
+                          ) : (
+                            formatMoney(it.unit_price, currency)
+                          )}
+                        </td>
+                        <td className="text-right font-semibold tabular-nums">
+                          {formatMoney(it.line_total, currency)}
+                        </td>
+                        {editable && (
+                          <td className="col-actions">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const drop = (it.sync_id ?? "").trim();
+                                setItems((p) => p.filter((_, i) => i !== idx));
+                                if (drop) {
+                                  setWorkMeta((m) => {
+                                    const rest = { ...m.items };
+                                    delete rest[drop];
+                                    return { ...m, items: rest };
+                                  });
+                                }
+                              }}
+                              className="wt-icon-btn wt-icon-btn--danger"
+                              aria-label="Quitar ítem"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          )}
         </Card>
 
         <SummaryTotalCard total={formatMoney(total, currency)} />

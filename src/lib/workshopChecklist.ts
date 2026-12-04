@@ -37,6 +37,21 @@ export const CHECKLIST_COMPONENT_FLAGS = [
 
 export type ChecklistComponentFlag = (typeof CHECKLIST_COMPONENT_FLAGS)[number];
 
+/** Extras del asistente de ingreso (celular). Se guardan en checklist_json sin migración. */
+export interface WorkshopIntakeExtras {
+  work_type?: string;
+  intake_at?: string;
+  fuel_level?: string;
+  exterior?: string;
+  interior?: string;
+  belongings?: string;
+  damages?: string;
+  obs_tren?: string;
+  obs_fluidos?: string;
+  obs_tablero?: string;
+  obs_general?: string;
+}
+
 export interface WorkshopChecklist {
   pct: Partial<Record<ChecklistPctKey, number>>;
   bad: Partial<Record<ChecklistPctKey | ChecklistTextKey, boolean>>;
@@ -44,6 +59,8 @@ export interface WorkshopChecklist {
   components: Partial<Record<ChecklistComponentFlag, boolean>>;
   toggles: Partial<Record<ChecklistToggleKey, boolean>>;
   motivo: string;
+  /** Opcional: datos del wizard celular; parse tipado los conserva al re-guardar. */
+  intake?: WorkshopIntakeExtras;
 }
 
 export const CHECKLIST_PCT_KEYS = [
@@ -148,7 +165,7 @@ export function parseWorkshopChecklist(raw: string | null | undefined): Workshop
   try {
     const data = JSON.parse(raw) as WorkshopChecklist;
     if (!data || typeof data !== "object") return null;
-    return {
+    const parsed: WorkshopChecklist = {
       pct: data.pct && typeof data.pct === "object" ? data.pct : {},
       bad: data.bad && typeof data.bad === "object" ? data.bad : {},
       text: data.text && typeof data.text === "object" ? data.text : {},
@@ -156,6 +173,11 @@ export function parseWorkshopChecklist(raw: string | null | undefined): Workshop
       toggles: data.toggles && typeof data.toggles === "object" ? data.toggles : {},
       motivo: typeof data.motivo === "string" ? data.motivo : "",
     };
+    // Conservar intake del wizard celular para no borrarlo al re-guardar en PC.
+    if (data.intake && typeof data.intake === "object") {
+      parsed.intake = data.intake;
+    }
+    return parsed;
   } catch {
     return null;
   }

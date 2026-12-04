@@ -1,0 +1,25 @@
+{
+  "generated": "2026-12-03T23:28:10.794Z",
+  "source": {
+    "phone": "workers/catalogo-movil/src/phone.ts (styles + tallerPctField/tallerOilField/renderTallerIngresoForm)",
+    "pc": "src/components/WorkshopChecklistPanel.tsx via scripts/marketing/taller-pc-qa/"
+  },
+  "files": [
+    "pc-checklist-peritaje-1366x768.png",
+    "tablet-historial-patente-768x1024.png",
+    "tablet-inicio-taller-768x1024.png",
+    "tablet-menu-taller-768x1024.png",
+    "tablet-nuevo-ingreso-checklist-1024x768-fluidos-aceite.png",
+    "tablet-nuevo-ingreso-checklist-1024x768-toggles-chips.png",
+    "tablet-nuevo-ingreso-checklist-1024x768-tren-frenos.png",
+    "tablet-nuevo-ingreso-checklist-1024x768.png",
+    "tablet-nuevo-ingreso-checklist-768x1024-fluidos-aceite.png",
+    "tablet-nuevo-ingreso-checklist-768x1024-toggles-chips.png",
+    "tablet-nuevo-ingreso-checklist-768x1024-tren-frenos.png",
+    "tablet-nuevo-ingreso-checklist-768x1024.png",
+    "tablet-nuevo-ingreso-fluidos-aceite-768x1024.png",
+    "tablet-nuevo-ingreso-toggles-chips-768x1024.png",
+    "tablet-nuevo-ingreso-tren-frenos-768x1024.png",
+    "tablet-tablero-autos-768x1024.png"
+  ]
+}

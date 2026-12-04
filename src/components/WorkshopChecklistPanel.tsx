@@ -22,6 +22,8 @@ import {
   type WorkshopChecklist,
 } from "../lib/workshopChecklist";
 
+export type WorkshopChecklistSection = "full" | "tren" | "fluidos" | "tablero" | "motivo";
+
 interface Props {
   value: WorkshopChecklist;
   onChange?: (next: WorkshopChecklist) => void;
@@ -29,6 +31,10 @@ interface Props {
   readOnly?: boolean;
   className?: string;
   title?: string;
+  /** Mostrar solo una sección (asistente por pasos). */
+  section?: WorkshopChecklistSection;
+  /** Etiquetas amigables Bueno/Regular/Malo (valores OK/Revisar/Mal). */
+  friendlyConditionLabels?: boolean;
 }
 
 function patchChecklist(
@@ -45,30 +51,72 @@ function patchChecklist(
   };
 }
 
+function conditionChipTone(label: string): "ok" | "warn" | "bad" | "mute" | "brand" {
+  if (label === "Bueno" || label === "OK" || label === "Correcto" || label === "nuevo" || label === "claro") {
+    return "ok";
+  }
+  if (label === "Regular" || label === "Revisar" || label === "medio" || label === "Testigo") {
+    return "warn";
+  }
+  if (
+    label === "Malo" ||
+    label === "Mal" ||
+    label === "Cambiar" ||
+    label === "Con falla" ||
+    label === "Fallo" ||
+    label === "oscuro"
+  ) {
+    return "bad";
+  }
+  if (label === "No revisado" || !label) return "mute";
+  return "brand";
+}
+
+function selectedChipClass(tone: "ok" | "warn" | "bad" | "mute" | "brand"): string {
+  if (tone === "ok") {
+    return "border-[var(--color-success)]/45 bg-[var(--color-success-bg)] text-[var(--color-success)]";
+  }
+  if (tone === "warn") {
+    return "border-[var(--color-warning)]/45 bg-[var(--color-warning-bg)] text-[var(--color-warning)]";
+  }
+  if (tone === "bad") {
+    return "border-[var(--color-danger)]/45 bg-[var(--color-danger-bg)] text-[var(--color-danger)]";
+  }
+  if (tone === "mute") {
+    return "border-[var(--color-panel-border)] bg-[var(--color-input-bg)] text-ink-muted";
+  }
+  return "border-brand-500 bg-brand-50 text-brand-800 dark:bg-brand-900/40 dark:text-brand-100";
+}
+
 function ChipRow({
   options,
   value,
   disabled,
   onPick,
+  semantic = false,
 }: {
   options: readonly string[];
   value: string;
   disabled?: boolean;
   onPick: (next: string) => void;
+  /** Colores semánticos al seleccionar (condiciones / OK-falla). */
+  semantic?: boolean;
 }) {
   return (
     <div className="flex min-w-0 flex-wrap gap-1.5">
       {options.map((opt) => {
         const on = value === opt;
+        const tone = semantic ? conditionChipTone(opt) : "brand";
         return (
           <button
             key={opt}
             type="button"
             disabled={disabled}
             onClick={() => onPick(on ? "" : opt)}
-            className={`rounded-full border px-2.5 py-1 text-xs font-medium ${
+            aria-pressed={on}
+            className={`min-h-10 rounded-full border px-3 py-2 text-xs font-medium ${
               on
-                ? "border-brand-500 bg-brand-50 text-brand-800 dark:bg-brand-900/40 dark:text-brand-100"
+                ? selectedChipClass(tone)
                 : "border-[var(--color-panel-border)] text-ink-muted hover:text-ink"
             }`}
           >
@@ -110,27 +158,18 @@ function PctBar({
       </div>
       {!readOnly ? (
         <>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={5}
-            value={pct}
-            aria-label={label}
-            onChange={(e) => onPct(Number(e.target.value))}
-            className="w-full accent-[var(--wt-brand-500,#3b82f6)]"
-          />
           <div className="flex flex-wrap gap-1.5">
             {CHECKLIST_PCT_STEPS.map((step) => (
               <button
                 key={step}
                 type="button"
                 onClick={() => onPct(step)}
-                className={`rounded-full border px-2.5 py-1 text-xs font-medium tabular-nums ${
+                className={`min-h-10 rounded-full border px-3 py-2 text-xs font-medium tabular-nums ${
                   pct === step
                     ? "border-brand-500 bg-brand-50 text-brand-800 dark:bg-brand-900/40 dark:text-brand-100"
                     : "border-[var(--color-panel-border)] text-ink-muted hover:text-ink"
                 }`}
+                aria-pressed={pct === step}
               >
                 {step}%
               </button>
@@ -192,7 +231,7 @@ function OilLevelBar({
               type="button"
               disabled={readOnly}
               onClick={() => onPick(on ? "" : level.id)}
-              className={`flex min-w-0 flex-col items-center gap-1 rounded-lg border px-1 py-2 text-[0.65rem] font-medium ${
+              className={`flex min-h-12 min-w-0 flex-col items-center gap-1 rounded-xl border px-1 py-2 text-[0.65rem] font-medium ${
                 on
                   ? "border-ink ring-2 ring-brand-500/40"
                   : "border-[var(--color-panel-border)] text-ink-muted"
@@ -214,14 +253,35 @@ function OilLevelBar({
   );
 }
 
+const CONDITION_FRIENDLY: Record<string, string> = {
+  OK: "Bueno",
+  Revisar: "Regular",
+  Mal: "Malo",
+  Cambiar: "Cambiar",
+};
+
 export default function WorkshopChecklistPanel({
   value,
   onChange,
   readOnly = false,
   className = "",
   title = "Checklist de ingreso / peritaje",
+  section = "full",
+  friendlyConditionLabels = false,
 }: Props) {
   const editable = !readOnly && Boolean(onChange);
+  const showTren = section === "full" || section === "tren";
+  const showFluidos = section === "full" || section === "fluidos";
+  const showTablero = section === "full" || section === "tablero";
+  const showMotivo = section === "full" || section === "motivo";
+  const conditionOptions = friendlyConditionLabels
+    ? CHECKLIST_CONDITION_OPTIONS.map((opt) => CONDITION_FRIENDLY[opt] ?? opt)
+    : CHECKLIST_CONDITION_OPTIONS;
+  const conditionValueMap = friendlyConditionLabels
+    ? Object.fromEntries(
+        CHECKLIST_CONDITION_OPTIONS.map((opt) => [CONDITION_FRIENDLY[opt] ?? opt, opt]),
+      )
+    : null;
 
   function setPct(key: ChecklistPctKey, n: number) {
     if (!onChange) return;
@@ -247,148 +307,215 @@ export default function WorkshopChecklistPanel({
     );
   }
 
-  function setToggle(key: ChecklistToggleKey, on: boolean) {
+  function setToggle(key: ChecklistToggleKey, state: "ok" | "fail" | "") {
     if (!onChange) return;
-    onChange(patchChecklist(value, { toggles: { [key]: on } }));
+    const next = { ...value.toggles };
+    if (state === "") delete next[key];
+    else next[key] = state === "fail";
+    // Reemplazo completo: el merge superficial no puede borrar claves.
+    onChange({ ...value, toggles: next });
+  }
+
+  function displayCondition(raw: string) {
+    if (!raw) return "";
+    if (!friendlyConditionLabels) return raw;
+    return CONDITION_FRIENDLY[raw] ?? raw;
+  }
+
+  function pickCondition(key: ChecklistTextKey, pickedLabel: string) {
+    if (!pickedLabel) {
+      setText(key, "");
+      return;
+    }
+    const stored = conditionValueMap?.[pickedLabel] ?? pickedLabel;
+    setText(key, value.text[key] === stored ? "" : stored);
   }
 
   return (
     <div className={`min-w-0 space-y-4 ${className}`}>
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{title}</p>
-        <p className="mt-1 text-sm text-ink-muted">
-          Estado del vehículo al ingresar. Preferí barras y chips; el motivo puede ir en texto corto.
-        </p>
-      </div>
-
-      <section className="space-y-3">
-        <h4 className="font-display text-sm font-semibold text-ink">Tren de rodaje y frenos</h4>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {CHECKLIST_PCT_KEYS.map((key) => (
-            <PctBar
-              key={key}
-              label={CHECKLIST_PCT_LABELS[key]}
-              value={value.pct[key] ?? 100}
-              bad={value.bad[key]}
-              readOnly={!editable}
-              onPct={(n) => setPct(key, n)}
-              onBad={(v) => setBad(key, v)}
-            />
-          ))}
+      {section === "full" ? (
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{title}</p>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {CHECKLIST_CONDITION_KEYS.map((key) => (
-            <div key={key} className="min-w-0 space-y-1.5">
-              <p className="text-sm font-medium text-ink">{CHECKLIST_TEXT_LABELS[key]}</p>
-              {editable ? (
-                <ChipRow
-                  options={CHECKLIST_CONDITION_OPTIONS}
-                  value={value.text[key] ?? ""}
-                  onPick={(next) => setText(key, next)}
+      ) : null}
+
+      {showTren ? (
+        <>
+          <section className="space-y-3">
+            {section === "full" ? (
+              <h4 className="font-display text-sm font-semibold text-ink">Tren de rodaje y frenos</h4>
+            ) : null}
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {CHECKLIST_PCT_KEYS.map((key) => (
+                <PctBar
+                  key={key}
+                  label={CHECKLIST_PCT_LABELS[key]}
+                  value={value.pct[key] ?? 100}
+                  bad={value.bad[key]}
+                  readOnly={!editable}
+                  onPct={(n) => setPct(key, n)}
+                  onBad={(v) => setBad(key, v)}
                 />
-              ) : (
-                <p className="text-sm text-ink-muted">{value.text[key]?.trim() || "—"}</p>
-              )}
+              ))}
             </div>
-          ))}
-        </div>
-      </section>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {CHECKLIST_CONDITION_KEYS.filter(
+                (key) => key !== "llantas" && key !== "neumaticos",
+              ).map((key) => (
+                <div key={key} className="min-w-0 space-y-1.5">
+                  <p className="text-sm font-medium text-ink">{CHECKLIST_TEXT_LABELS[key]}</p>
+                  {editable ? (
+                    <ChipRow
+                      semantic
+                      options={[...conditionOptions, "No revisado"]}
+                      value={
+                        value.text[key]
+                          ? displayCondition(value.text[key] ?? "")
+                          : "No revisado"
+                      }
+                      onPick={(next) =>
+                        pickCondition(key, next === "No revisado" ? "" : next)
+                      }
+                    />
+                  ) : (
+                    <p className="text-sm text-ink-muted">
+                      {displayCondition(value.text[key]?.trim() || "") || "—"}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
 
-      <section className="space-y-2">
-        <h4 className="font-display text-sm font-semibold text-ink">Componentes en mal estado</h4>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-          {CHECKLIST_COMPONENT_FLAGS.map((flag) => {
-            const on = Boolean(value.components[flag]);
-            return (
-              <button
-                key={flag}
-                type="button"
-                disabled={!editable}
-                onClick={() => toggleComponent(flag)}
-                className={`rounded-xl border px-2.5 py-2 text-left text-xs font-medium ${
-                  on
-                    ? "border-[var(--color-danger)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]"
-                    : "border-[var(--color-panel-border)] text-ink-muted"
-                }`}
-              >
-                {CHECKLIST_COMPONENT_LABELS[flag]}
-              </button>
-            );
-          })}
-        </div>
-      </section>
+          <section className="space-y-2">
+            <h4 className="font-display text-sm font-semibold text-ink">Componentes en mal estado</h4>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+              {CHECKLIST_COMPONENT_FLAGS.map((flag) => {
+                const on = Boolean(value.components[flag]);
+                return (
+                  <button
+                    key={flag}
+                    type="button"
+                    disabled={!editable}
+                    onClick={() => toggleComponent(flag)}
+                    className={`min-h-11 rounded-xl border px-2.5 py-2.5 text-left text-xs font-medium ${
+                      on
+                        ? "border-[var(--color-danger)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]"
+                        : "border-[var(--color-panel-border)] text-ink-muted"
+                    }`}
+                    aria-pressed={on}
+                  >
+                    {CHECKLIST_COMPONENT_LABELS[flag]}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        </>
+      ) : null}
 
-      <section className="space-y-3">
-        <h4 className="font-display text-sm font-semibold text-ink">Fluidos</h4>
-        {CHECKLIST_OIL_KEYS.map((key) => (
-          <OilLevelBar
-            key={key}
-            label={CHECKLIST_TEXT_LABELS[key]}
-            value={value.text[key] ?? ""}
-            readOnly={!editable}
-            onPick={(id) => setText(key, id)}
-          />
-        ))}
-      </section>
-
-      <section className="space-y-3">
-        <h4 className="font-display text-sm font-semibold text-ink">Tablero y luces</h4>
-        <div className="min-w-0 space-y-1.5">
-          <p className="text-sm font-medium text-ink">{CHECKLIST_TEXT_LABELS.abs}</p>
-          {editable ? (
-            <ChipRow
-              options={CHECKLIST_ABS_OPTIONS}
-              value={value.text.abs ?? ""}
-              onPick={(next) => setText("abs", next)}
+      {showFluidos ? (
+        <section className="space-y-3">
+          {section === "full" ? (
+            <h4 className="font-display text-sm font-semibold text-ink">Fluidos</h4>
+          ) : null}
+          {CHECKLIST_OIL_KEYS.map((key) => (
+            <OilLevelBar
+              key={key}
+              label={CHECKLIST_TEXT_LABELS[key]}
+              value={value.text[key] ?? ""}
+              readOnly={!editable}
+              onPick={(id) => setText(key, id)}
             />
-          ) : (
-            <p className="text-sm text-ink-muted">{value.text.abs?.trim() || "—"}</p>
-          )}
-        </div>
-        <div className="divide-y divide-[var(--color-panel-border)] rounded-xl border border-[var(--color-panel-border)]">
-          {(Object.keys(CHECKLIST_TOGGLE_LABELS) as ChecklistToggleKey[]).map((key) => {
-            const on = Boolean(value.toggles[key]);
-            return (
-              <label
-                key={key}
-                className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm text-ink"
-              >
-                <span>{CHECKLIST_TOGGLE_LABELS[key]}</span>
-                {editable ? (
-                  <input
-                    type="checkbox"
-                    checked={on}
-                    onChange={(e) => setToggle(key, e.target.checked)}
-                    className="size-4 accent-[var(--wt-brand-500,#3b82f6)]"
-                  />
-                ) : (
-                  <span className="text-ink-muted">{on ? "Sí" : "No"}</span>
-                )}
-              </label>
-            );
-          })}
-        </div>
-      </section>
+          ))}
+        </section>
+      ) : null}
 
-      {editable ? (
-        <div className="min-w-0 space-y-1.5">
-          <label htmlFor="wk-motivo" className="text-sm font-medium text-ink">
-            Motivo del ingreso
-          </label>
-          <textarea
-            id="wk-motivo"
-            rows={3}
-            value={value.motivo}
-            onChange={(e) => onChange?.(patchChecklist(value, { motivo: e.target.value }))}
-            placeholder="Ruidos, trabajo pedido…"
-            className="wt-field w-full min-w-0 rounded-xl border border-[var(--color-panel-border)] bg-[var(--color-input-bg)] px-3 py-2 text-sm"
-          />
-        </div>
-      ) : value.motivo.trim() ? (
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-ink">Motivo</p>
-          <p className="mt-1 whitespace-pre-wrap text-sm text-ink-muted">{value.motivo.trim()}</p>
-        </div>
+      {showTablero ? (
+        <section className="space-y-3">
+          {section === "full" ? (
+            <h4 className="font-display text-sm font-semibold text-ink">Tablero y luces</h4>
+          ) : null}
+          <div className="min-w-0 space-y-1.5">
+            <p className="text-sm font-medium text-ink">{CHECKLIST_TEXT_LABELS.abs}</p>
+            {editable ? (
+              <ChipRow
+                semantic
+                options={CHECKLIST_ABS_OPTIONS}
+                value={value.text.abs ?? ""}
+                onPick={(next) => setText("abs", next)}
+              />
+            ) : (
+              <p className="text-sm text-ink-muted">{value.text.abs?.trim() || "—"}</p>
+            )}
+          </div>
+          <div className="space-y-2">
+            {(Object.keys(CHECKLIST_TOGGLE_LABELS) as ChecklistToggleKey[]).map((key) => {
+              const current =
+                value.toggles[key] === true ? "fail" : value.toggles[key] === false ? "ok" : "";
+              return (
+                <div
+                  key={key}
+                  className="min-w-0 rounded-xl border border-[var(--color-panel-border)] bg-[var(--color-input-bg)] px-3 py-3"
+                >
+                  <p className="mb-2 text-sm font-medium text-ink">{CHECKLIST_TOGGLE_LABELS[key]}</p>
+                  {editable ? (
+                    <div className="flex min-w-0 flex-wrap gap-1.5" role="group" aria-label={CHECKLIST_TOGGLE_LABELS[key]}>
+                      {(
+                        [
+                          ["ok", "Correcto"],
+                          ["fail", "Con falla"],
+                          ["", "No revisado"],
+                        ] as const
+                      ).map(([state, label]) => (
+                        <button
+                          key={label}
+                          type="button"
+                          onClick={() => setToggle(key, state)}
+                          aria-pressed={current === state}
+                          className={`min-h-10 rounded-full border px-3 py-2 text-xs font-medium ${
+                            current === state
+                              ? selectedChipClass(conditionChipTone(label))
+                              : "border-[var(--color-panel-border)] text-ink-muted hover:text-ink"
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-ink-muted">
+                      {current === "fail" ? "Con falla" : current === "ok" ? "Correcto" : "No revisado"}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      {showMotivo ? (
+        editable ? (
+          <div className="min-w-0 space-y-1.5">
+            <label htmlFor="wk-motivo" className="text-sm font-medium text-ink">
+              Motivo del ingreso
+            </label>
+            <textarea
+              id="wk-motivo"
+              rows={3}
+              value={value.motivo}
+              onChange={(e) => onChange?.(patchChecklist(value, { motivo: e.target.value }))}
+              placeholder="Ruidos, trabajo pedido…"
+              className="wt-field w-full min-w-0 rounded-xl border border-[var(--color-panel-border)] bg-[var(--color-input-bg)] px-3 py-2 text-sm"
+            />
+          </div>
+        ) : value.motivo.trim() ? (
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-ink">Motivo</p>
+            <p className="mt-1 whitespace-pre-wrap text-sm text-ink-muted">{value.motivo.trim()}</p>
+          </div>
+        ) : null
       ) : null}
     </div>
   );

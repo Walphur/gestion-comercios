@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { ChevronDown, ClipboardCheck, Pencil, Plus } from "lucide-react";
+import { ChevronDown, ClipboardCheck, History, Pencil, Plus } from "lucide-react";
 import { Button } from "./ui";
 import { listVehicles, listVehiclesWithoutCustomer } from "../db/vehicles";
 import type { Vehicle } from "../types";
 import { formatVehicleLabel } from "../lib/vehicleFormat";
 import VehicleFormModal from "./VehicleFormModal";
 import VehiclePeritajeModal from "./VehiclePeritajeModal";
+import VehicleHistoryModal from "./VehicleHistoryModal";
 
 interface Props {
   customerId: number | "";
@@ -26,6 +27,7 @@ export default function VehiclePicker({
   const [formOpen, setFormOpen] = useState(false);
   const [formVehicle, setFormVehicle] = useState<Vehicle | null>(null);
   const [peritajeOpen, setPeritajeOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   const reload = useCallback(async () => {
     setVehicles(
@@ -104,6 +106,18 @@ export default function VehiclePicker({
           >
             <ClipboardCheck size={14} /> Peritaje
           </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            className="text-xs"
+            disabled={!selected}
+            onClick={() => {
+              if (!selected) return;
+              setHistoryOpen(true);
+            }}
+          >
+            <History size={14} /> Historial
+          </Button>
         </div>
       )}
 
@@ -122,6 +136,13 @@ export default function VehiclePicker({
         vehicle={selected}
         onClose={() => setPeritajeOpen(false)}
         onSaved={() => void reload()}
+      />
+
+      <VehicleHistoryModal
+        open={historyOpen}
+        vehicleId={selected?.id ?? null}
+        initialPlate={selected?.plate ?? ""}
+        onClose={() => setHistoryOpen(false)}
       />
     </div>
   );

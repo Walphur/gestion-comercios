@@ -15,6 +15,8 @@ import {
   Boxes,
   Users,
   Settings,
+  ClipboardCheck,
+  Wrench,
 } from "lucide-react";
 import {
   PageHeader,
@@ -417,11 +419,54 @@ export default function Dashboard() {
         )}
 
         {showWorkshop && workshop && !receptionHome && (
-          <SectionCard title="Taller hoy">
-            <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
-              <WorkshopStat label="En reparación" value={workshop.ordersInProgress} to="/ordenes" />
-              <WorkshopStat label="Espera repuestos" value={workshop.ordersWaitingParts} to="/ordenes" />
-              <WorkshopStat label="Listos" value={workshop.ordersReady} to="/ordenes" />
+          <SectionCard
+            title="Taller hoy"
+            actions={
+              <Link
+                to="/ordenes/nuevo"
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
+              >
+                <ClipboardCheck size={18} aria-hidden />
+                + Nuevo ingreso / peritaje
+              </Link>
+            }
+          >
+            <div className="mb-3 flex min-w-0 flex-wrap items-end justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  En taller ahora
+                </p>
+                <p className="font-display text-2xl font-bold tabular-nums tracking-tight text-ink">
+                  {workshop.ordersInProgress + workshop.ordersWaitingParts + workshop.ordersReady}
+                </p>
+              </div>
+              <Link
+                to="/ordenes"
+                className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-brand-600 dark:text-brand-300"
+              >
+                <Wrench size={16} aria-hidden />
+                Ver órdenes
+              </Link>
+            </div>
+            <div className="grid min-w-0 grid-cols-2 gap-2 text-sm sm:grid-cols-3 lg:grid-cols-5">
+              <WorkshopStat
+                label="En reparación"
+                value={workshop.ordersInProgress}
+                to="/ordenes"
+                tone="warn"
+              />
+              <WorkshopStat
+                label="Espera repuestos"
+                value={workshop.ordersWaitingParts}
+                to="/ordenes"
+                tone="info"
+              />
+              <WorkshopStat
+                label="Listos para entrega"
+                value={workshop.ordersReady}
+                to="/ordenes"
+                tone="ok"
+              />
               <WorkshopStat label="Turnos hoy" value={workshop.appointmentsToday} to="/turnos" />
               <WorkshopStat label="Presupuestos" value={workshop.quotesPending} to="/presupuestos" />
             </div>
@@ -525,14 +570,32 @@ function StatusBar({
   );
 }
 
-function WorkshopStat({ label, value, to }: { label: string; value: number; to: string }) {
+function WorkshopStat({
+  label,
+  value,
+  to,
+  tone,
+}: {
+  label: string;
+  value: number;
+  to: string;
+  tone?: "warn" | "info" | "ok";
+}) {
+  const toneBorder =
+    tone === "warn"
+      ? "border-l-[var(--color-warning)]"
+      : tone === "info"
+        ? "border-l-[var(--color-info)]"
+        : tone === "ok"
+          ? "border-l-[var(--color-success)]"
+          : "border-l-transparent";
   return (
     <Link
       to={to}
-      className="min-w-0 rounded-xl border border-[var(--color-panel-border)] bg-[var(--color-panel)] px-3 py-2.5 transition-all hover:border-brand-300 hover:bg-brand-50/50 hover:shadow-sm dark:hover:bg-brand-950/30"
+      className={`min-w-0 rounded-xl border border-l-4 border-[var(--color-panel-border)] bg-[var(--color-panel)] px-3 py-3 transition-all hover:bg-brand-50/50 hover:shadow-sm dark:hover:bg-brand-950/30 ${toneBorder}`}
     >
-      <p className="text-xs text-ink-muted">{label}</p>
-      <p className="font-display text-xl font-bold tabular-nums tracking-tight text-ink">{value}</p>
+      <p className="truncate text-xs text-ink-muted">{label}</p>
+      <p className="mt-0.5 font-display text-xl font-bold tabular-nums tracking-tight text-ink">{value}</p>
     </Link>
   );
 }

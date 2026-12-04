@@ -12,7 +12,19 @@ import {
   getServiceOrder,
   type ServiceOrderInput,
 } from "./serviceOrders";
+import { getInspection, linkInspectionToServiceOrder } from "./vehicleInspections";
 import { getDb } from "./index";
+import {
+  composeWorkMetaNotes,
+} from "../lib/workshopWorkMeta";
+import {
+  buildItemsFromInspectionChecklist,
+  reuseLinkedServiceOrderIfAny,
+  type CreateOrderFromInspectionResult,
+} from "../lib/workshopOrderFromInspection";
+
+export type { CreateOrderFromInspectionResult };
+export { buildItemsFromInspectionChecklist };
 
 export async function listQuotesForAppointment(appointmentId: number) {
   const db = await getDb();
@@ -105,6 +117,53 @@ export async function createServiceOrderFromQuote(
     user_id: userId,
   };
   return createServiceOrder(input);
+}
+
+/**
+ * Genera OT desde un peritaje finalizado, o abre la existente si ya hay vínculo
+ * (`vehicle_inspections.service_order_id`). No crea una segunda entidad «orden».
+ */
+export async function createServiceOrderFromInspection(
+  inspectionId: number,
+  userId: number | null = null,
+): Promise<CreateOrderFromInspectionResult> {
+  const inspection = await getInspection(inspectionId);
+  if (!inspection) throw new Error("Peritaje no encontrado.");
+
+  if (inspection.service_order_id != null) {
+    const existing = await getServiceOrder(inspection.service_order_id);
+    const reused = reuseLinkedServiceOrderIfAny(inspection, existing);
+    if (reused) return reused;
+  }
+
+  const built = buildItemsFromInspectionChecklist(
+    inspection.checklist_json,
+    inspection.customer_reported,
+    inspection.id,
+  );
+  const notes = composeWorkMetaNotes(
+    [built.summary, inspection.notes?.trim()].filter(Boolean).join("\n") || null,
+    built.workMeta,
+  );
+
+  const orderId = await createServiceOrder({
+    customer_id: inspection.customer_id,
+    vehicle_id: inspection.vehicle_id,
+    odometer_km: inspection.odometer_km,
+    title: built.title,
+    subject_notes: built.summary || null,
+    discount_pct: 0,
+    notes,
+    items: built.items,
+    user_id: userId,
+  });
+  await linkInspectionToServiceOrder(inspection.id, orderId);
+  const created = await getServiceOrder(orderId);
+  return {
+    orderId,
+    created: true,
+    orderNumber: created?.order_number,
+  };
 }
 
 export async function createServiceOrderFromAppointment(

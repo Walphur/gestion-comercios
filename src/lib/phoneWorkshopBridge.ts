@@ -1,7 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { createCustomer } from "../db/customers";
-import { buildServiceItem, createServiceOrder } from "../db/serviceOrders";
-import { createInspection } from "../db/vehicleInspections";
+import { createServiceOrder } from "../db/serviceOrders";
+import { createInspection, linkInspectionToServiceOrder } from "../db/vehicleInspections";
+import { buildItemsFromInspectionChecklist } from "./workshopOrderFromInspection";
 import {
   createVehicle,
   findVehicleByPlate,
@@ -9,7 +10,7 @@ import {
   normalizePlate,
   updateVehicle,
 } from "../db/vehicles";
-import { checklistSummaryLines, parseWorkshopChecklist } from "./workshopChecklist";
+import { composeWorkMetaNotes } from "./workshopWorkMeta";
 
 type WorkshopIngresoOp = {
   id: string;
@@ -24,11 +25,36 @@ type WorkshopIngresoOp = {
     plate?: string;
     brand?: string;
     model?: string;
+    year?: number | null;
     odometer_km?: number | null;
   };
   checklist_json?: string | null;
   received_by?: string | null;
 };
+
+type IntakeExtras = {
+  fuel_level?: string;
+  exterior?: string;
+  interior?: string;
+  belongings?: string;
+  damages?: string;
+  obs_tren?: string;
+  obs_fluidos?: string;
+  obs_tablero?: string;
+  obs_general?: string;
+  work_type?: string;
+  intake_at?: string;
+};
+
+function readIntakeExtras(checklistJson: string | null | undefined): IntakeExtras {
+  if (!checklistJson?.trim()) return {};
+  try {
+    const raw = JSON.parse(checklistJson) as { intake?: IntakeExtras };
+    return raw?.intake && typeof raw.intake === "object" ? raw.intake : {};
+  } catch {
+    return {};
+  }
+}
 
 let busy = false;
 let started = false;
@@ -86,14 +112,23 @@ async function applyWorkshopIngreso(op: WorkshopIngresoOp) {
   const name = [first, last].filter(Boolean).join(" ").trim() || "Cliente taller";
   const brand = (op.vehicle?.brand || "").trim();
   const model = (op.vehicle?.model || "").trim();
+  const year =
+    op.vehicle?.year != null && Number.isFinite(Number(op.vehicle.year))
+      ? Math.max(1900, Math.min(2100, Math.floor(Number(op.vehicle.year))))
+      : null;
   const odometer =
     op.vehicle?.odometer_km != null && Number.isFinite(Number(op.vehicle.odometer_km))
       ? Math.max(0, Math.floor(Number(op.vehicle.odometer_km)))
       : null;
 
-  const checklist = parseWorkshopChecklist(op.checklist_json || null);
-  const motivo = checklist?.motivo?.trim() || "Ingreso / diagnóstico";
-  const summary = checklist ? checklistSummaryLines(checklist).join("\n") : "";
+  const intake = readIntakeExtras(op.checklist_json);
+  let customerReported = "";
+  try {
+    const raw = op.checklist_json ? (JSON.parse(op.checklist_json) as { motivo?: string }) : null;
+    customerReported = typeof raw?.motivo === "string" ? raw.motivo.trim() : "";
+  } catch {
+    customerReported = "";
+  }
 
   let vehicle = await findVehicleByPlate(plate);
   let customerId = vehicle?.customer_id ?? null;
@@ -111,6 +146,7 @@ async function applyWorkshopIngreso(op: WorkshopIngresoOp) {
       plate: plateRaw.toUpperCase(),
       brand: brand || null,
       model: model || null,
+      year,
       odometer_km: odometer,
     });
     vehicle = await getVehicle(vehicleId);
@@ -120,7 +156,7 @@ async function applyWorkshopIngreso(op: WorkshopIngresoOp) {
       plate: vehicle.plate,
       brand: brand || vehicle.brand || null,
       model: model || vehicle.model || null,
-      year: vehicle.year ?? null,
+      year: year ?? vehicle.year ?? null,
       kind: vehicle.kind ?? null,
       odometer_km: odometer ?? vehicle.odometer_km ?? null,
       notes: vehicle.notes ?? null,
@@ -130,25 +166,52 @@ async function applyWorkshopIngreso(op: WorkshopIngresoOp) {
 
   if (!vehicle) throw new Error("No se pudo guardar el vehículo.");
 
+  const built = buildItemsFromInspectionChecklist(
+    op.checklist_json,
+    customerReported || null,
+    null,
+  );
+  const extraObs = [
+    intake.obs_tren,
+    intake.obs_fluidos,
+    intake.obs_tablero,
+    intake.damages,
+    intake.obs_general,
+  ]
+    .map((s) => s?.trim())
+    .filter(Boolean) as string[];
+  const humanNotes = [built.summary, ...extraObs].filter(Boolean).join("\n") || null;
+
+  const exterior = [intake.exterior, intake.damages].filter(Boolean).join(" · ") || null;
+
+  const inspectionId = await createInspection({
+    vehicle_id: vehicle.id,
+    customer_id: customerId,
+    odometer_km: odometer,
+    fuel_level: intake.fuel_level?.trim() || null,
+    exterior_condition: exterior,
+    interior_condition: intake.interior?.trim() || null,
+    belongings: intake.belongings?.trim() || null,
+    customer_reported: built.title,
+    notes: humanNotes,
+    received_by: op.received_by?.trim() || "App celular",
+    service_order_id: null,
+    checklist_json: op.checklist_json?.trim() || null,
+  });
+
+  built.workMeta.inspection_id = inspectionId;
+  const notesWithInspection = composeWorkMetaNotes(humanNotes, built.workMeta);
+
   const orderId = await createServiceOrder({
     customer_id: customerId,
     vehicle_id: vehicle.id,
     odometer_km: odometer,
-    title: motivo.slice(0, 120),
-    subject_notes: summary || null,
+    title: built.title,
+    subject_notes: built.summary || null,
     discount_pct: 0,
-    notes: summary || null,
-    items: [buildServiceItem("Diagnóstico / ingreso", 1, 0, 0, null, true)],
+    notes: notesWithInspection,
+    items: built.items,
   });
 
-  await createInspection({
-    vehicle_id: vehicle.id,
-    customer_id: customerId,
-    odometer_km: odometer,
-    customer_reported: motivo,
-    notes: summary || null,
-    received_by: op.received_by?.trim() || "App celular",
-    service_order_id: orderId,
-    checklist_json: op.checklist_json?.trim() || null,
-  });
+  await linkInspectionToServiceOrder(inspectionId, orderId);
 }

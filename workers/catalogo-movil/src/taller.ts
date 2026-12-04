@@ -138,11 +138,11 @@ function normalizePlate(plate: string) {
 export async function handleTallerTablero(_request: Request, env: Env, tenantId: string) {
   const snap = await readSnapshot(env, tenantId);
   const pending = await env.DB.prepare(
-    `SELECT payload FROM phone_workshop_ops
+    `SELECT payload, created_at FROM phone_workshop_ops
      WHERE tenant_id=?1 AND status='pending' ORDER BY created_at DESC LIMIT 30`,
   )
     .bind(tenantId)
-    .all<{ payload: string }>();
+    .all<{ payload: string; created_at: string }>();
   const optimistic: Record<string, unknown>[] = [];
   for (const row of pending.results ?? []) {
     try {
@@ -151,6 +151,8 @@ export async function handleTallerTablero(_request: Request, env: Env, tenantId:
         vehicle?: { plate?: string; brand?: string; model?: string };
         customer?: { first_name?: string; last_name?: string };
         checklist_json?: string;
+        received_by?: string;
+        created_at?: string;
       };
       let motivo = "Ingreso pendiente de la PC";
       try {
@@ -159,6 +161,7 @@ export async function handleTallerTablero(_request: Request, env: Env, tenantId:
       } catch {
         /* ignore */
       }
+      const createdAt = row.created_at || op.created_at || "";
       optimistic.push({
         id: op.id || "",
         order_number: "—",
@@ -169,6 +172,10 @@ export async function handleTallerTablero(_request: Request, env: Env, tenantId:
         brand: op.vehicle?.brand || "",
         model: op.vehicle?.model || "",
         customer_name: [op.customer?.first_name, op.customer?.last_name].filter(Boolean).join(" "),
+        service_date: createdAt ? String(createdAt).slice(0, 10) : null,
+        created_at: createdAt,
+        assignee: text(op.received_by, 80) || "",
+        next_action: "Esperar sincronización en la PC",
         pending: true,
       });
     } catch {
@@ -182,12 +189,59 @@ export async function handleTallerTablero(_request: Request, env: Env, tenantId:
   });
 }
 
+const ORDER_STATUS_LABEL: Record<string, string> = {
+  pending: "Esperando revisión",
+  in_progress: "En reparación",
+  waiting_parts: "Espera repuestos",
+  ready: "Listo para entrega",
+  delivered: "Entregada",
+  cancelled: "Cancelada",
+};
+
+function mapHistorialOrder(raw: Record<string, unknown>) {
+  const status = String(raw.status || "");
+  return {
+    id: raw.id ?? null,
+    order_number: String(raw.order_number || ""),
+    title: String(raw.title || ""),
+    status,
+    status_label: String(raw.status_label || ORDER_STATUS_LABEL[status] || status || "—"),
+    total: typeof raw.total === "number" ? raw.total : Number(raw.total) || 0,
+    created_at: String(raw.created_at || ""),
+    updated_at: raw.updated_at != null ? String(raw.updated_at) : null,
+    odometer_km: raw.odometer_km == null || raw.odometer_km === "" ? null : Number(raw.odometer_km),
+    service_date: raw.service_date ? String(raw.service_date) : null,
+    subject_notes: raw.subject_notes ? String(raw.subject_notes) : null,
+    notes: raw.notes ? String(raw.notes) : null,
+  };
+}
+
+function mapHistorialInspection(raw: Record<string, unknown>) {
+  return {
+    id: raw.id ?? null,
+    inspection_number: String(raw.inspection_number || ""),
+    odometer_km: raw.odometer_km == null || raw.odometer_km === "" ? null : Number(raw.odometer_km),
+    customer_reported: raw.customer_reported ? String(raw.customer_reported) : null,
+    created_at: String(raw.created_at || ""),
+    checklist_json: raw.checklist_json ?? null,
+    service_order_id: raw.service_order_id == null ? null : Number(raw.service_order_id),
+    order_number: raw.order_number ? String(raw.order_number) : null,
+    notes: raw.notes ? String(raw.notes) : null,
+    fuel_level: raw.fuel_level ? String(raw.fuel_level) : null,
+    exterior_condition: raw.exterior_condition ? String(raw.exterior_condition) : null,
+    interior_condition: raw.interior_condition ? String(raw.interior_condition) : null,
+    received_by: raw.received_by ? String(raw.received_by) : null,
+  };
+}
+
 export async function handleTallerHistorial(request: Request, env: Env, tenantId: string) {
   const url = new URL(request.url);
   const plate = normalizePlate(url.searchParams.get("patente") || "");
   if (plate.length < 5) return err("Ingresá una patente.");
   const snap = await readSnapshot(env, tenantId);
-  const match = snap.history.find((row) => normalizePlate(String(row.plate || "")) === plate);
+  const match = snap.history.find((row) => normalizePlate(String(row.plate || "")) === plate) as
+    | Record<string, unknown>
+    | undefined;
   if (!match) {
     return json({
       ok: true,
@@ -195,15 +249,61 @@ export async function handleTallerHistorial(request: Request, env: Env, tenantId
       plate,
       message: "No hay historial para esa patente en la compu todavía.",
       vehicle: null,
+      customer: null,
+      inspections: [],
+      orders: [],
+      repairs: [],
     });
   }
-  return json({ ok: true, found: true, plate, vehicle: match });
+  const ordersRaw = Array.isArray(match.orders) ? (match.orders as Record<string, unknown>[]) : [];
+  const inspectionsRaw = Array.isArray(match.inspections)
+    ? (match.inspections as Record<string, unknown>[])
+    : [];
+  const orders = ordersRaw.map(mapHistorialOrder);
+  const inspections = inspectionsRaw.map(mapHistorialInspection);
+  const repairs = orders.filter((o) => o.status === "delivered");
+  const customerName = String(match.customer_name || "");
+  const customerPhone = match.customer_phone ? String(match.customer_phone) : null;
+  const vehiclePayload = {
+    vehicle_id: match.vehicle_id ?? null,
+    plate: String(match.plate || plate),
+    brand: String(match.brand || ""),
+    model: String(match.model || ""),
+    year: match.year == null || match.year === "" ? null : Number(match.year),
+    notes: match.notes ? String(match.notes) : null,
+    odometer_km: match.odometer_km == null || match.odometer_km === "" ? null : Number(match.odometer_km),
+    customer_id: match.customer_id == null ? null : Number(match.customer_id),
+    customer_name: customerName,
+    customer_phone: customerPhone,
+    orders,
+    inspections,
+  };
+  return json({
+    ok: true,
+    found: true,
+    plate,
+    vehicle: vehiclePayload,
+    customer: {
+      id: vehiclePayload.customer_id,
+      name: customerName,
+      phone: customerPhone,
+    },
+    inspections,
+    orders,
+    repairs,
+  });
 }
 
 export async function handleTallerIngreso(request: Request, env: Env, tenantId: string) {
   const body = (await request.json().catch(() => ({}))) as {
     customer?: { first_name?: string; last_name?: string; phone?: string };
-    vehicle?: { plate?: string; brand?: string; model?: string; odometer_km?: number | null };
+    vehicle?: {
+      plate?: string;
+      brand?: string;
+      model?: string;
+      year?: number | null;
+      odometer_km?: number | null;
+    };
     checklist?: unknown;
     received_by?: string;
   };
@@ -218,6 +318,11 @@ export async function handleTallerIngreso(request: Request, env: Env, tenantId: 
     typeof crypto !== "undefined" && "randomUUID" in crypto
       ? crypto.randomUUID().replace(/-/g, "")
       : `w${Date.now().toString(16)}${Math.random().toString(16).slice(2, 10)}`;
+  const yearRaw = body.vehicle?.year;
+  const year =
+    yearRaw == null || yearRaw === ("" as unknown)
+      ? null
+      : Math.max(1900, Math.min(2100, Math.floor(num(yearRaw))));
 
   const payload = {
     id,
@@ -231,6 +336,7 @@ export async function handleTallerIngreso(request: Request, env: Env, tenantId: 
       plate: text(body.vehicle?.plate, 20).toUpperCase(),
       brand: text(body.vehicle?.brand, 60),
       model: text(body.vehicle?.model, 60),
+      year,
       odometer_km:
         body.vehicle?.odometer_km == null || body.vehicle.odometer_km === ("" as unknown)
           ? null

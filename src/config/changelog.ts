@@ -44,12 +44,17 @@ export const CHANGELOG: ReleaseNote[] = [
     items: [
       {
         kind: "mejora",
-        text: "En la app del celular del taller podés cargar un ingreso con peritaje desde la tablet: historial por patente, tablero y ficha con barras y niveles.",
+        text: "En el taller, el ingreso del auto va por pasos en tablet o celular: checklist, niveles y hallazgos claros.",
         to: "/ordenes",
       },
       {
         kind: "mejora",
-        text: "En la orden de servicio ves el checklist de peritaje vinculado a ese ingreso, con el mismo detalle que en Peritaje.",
+        text: "Tenés tablero de autos en taller e historial por patente para retomar lo ya cargado.",
+        to: "/ordenes",
+      },
+      {
+        kind: "mejora",
+        text: "Desde el peritaje podés armar la orden de servicio con lo detectado, y ver el checklist en la OT.",
         to: "/ordenes",
       },
     ],

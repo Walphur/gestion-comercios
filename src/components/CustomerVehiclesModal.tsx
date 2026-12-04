@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Car, ChevronRight, ClipboardCheck, Pencil, Plus } from "lucide-react";
+import { Car, ChevronRight, ClipboardCheck, History, Pencil, Plus } from "lucide-react";
 import { Modal, Button } from "./ui";
 import { listVehicles, getVehicleHistory, type VehicleHistory } from "../db/vehicles";
-import type { Customer, Vehicle } from "../types";
+import { listInspectionsForVehicle } from "../db/vehicleInspections";
+import type { Customer, Vehicle, VehicleInspection } from "../types";
 import { formatVehicleLabel } from "../lib/vehicleFormat";
 import { formatDateShort, formatMoney, formatTime } from "../lib/format";
 import { useAppConfig } from "../context/AppConfig";
 import VehicleFormModal from "./VehicleFormModal";
 import VehiclePeritajeModal from "./VehiclePeritajeModal";
+import VehicleHistoryModal from "./VehicleHistoryModal";
 
 const APPT_STATUS: Record<string, string> = {
   scheduled: "Programado",
@@ -50,6 +52,8 @@ export default function CustomerVehiclesModal({ customer, open, onClose }: Props
   const [editOpen, setEditOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [peritajeOpen, setPeritajeOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [inspections, setInspections] = useState<VehicleInspection[]>([]);
 
   const reload = useCallback(async () => {
     if (!customer) return;
@@ -72,15 +76,19 @@ export default function CustomerVehiclesModal({ customer, open, onClose }: Props
       setEditOpen(false);
       setCreating(false);
       setPeritajeOpen(false);
+      setHistoryOpen(false);
+      setInspections([]);
     }
   }, [open]);
 
   useEffect(() => {
     if (selectedId == null) {
       setHistory(null);
+      setInspections([]);
       return;
     }
     void getVehicleHistory(selectedId).then(setHistory);
+    void listInspectionsForVehicle(selectedId).then(setInspections);
   }, [selectedId]);
 
   const selected = vehicles.find((v) => v.id === selectedId) ?? null;
@@ -146,6 +154,14 @@ export default function CustomerVehiclesModal({ customer, open, onClose }: Props
                   >
                     <ClipboardCheck size={14} /> Peritaje de ingreso
                   </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="text-xs"
+                    onClick={() => setHistoryOpen(true)}
+                  >
+                    <History size={14} /> Ficha completa
+                  </Button>
                 </div>
               </div>
             )}
@@ -154,6 +170,30 @@ export default function CustomerVehiclesModal({ customer, open, onClose }: Props
               <p className="text-sm text-ink-muted">Seleccioná un vehículo.</p>
             ) : (
               <div className="max-h-80 space-y-4 overflow-y-auto pr-1">
+                <HistorySection title="Peritajes">
+                  {inspections.length === 0 ? (
+                    <p className="text-xs text-ink-muted">Sin peritajes.</p>
+                  ) : (
+                    inspections.map((i) => (
+                      <button
+                        key={i.id}
+                        type="button"
+                        onClick={() => setPeritajeOpen(true)}
+                        className="mb-1 flex w-full items-center justify-between rounded-lg border border-[var(--color-panel-border)] px-3 py-2 text-left text-sm hover:border-brand-400"
+                      >
+                        <span className="min-w-0">
+                          <span className="font-medium text-ink">{i.inspection_number}</span>
+                          <span className="ml-2 text-xs text-ink-muted">
+                            {formatDateShort(i.created_at)}
+                            {i.customer_reported ? ` · ${i.customer_reported}` : ""}
+                          </span>
+                        </span>
+                        <ChevronRight size={14} className="shrink-0 text-ink-muted" />
+                      </button>
+                    ))
+                  )}
+                </HistorySection>
+
                 <HistorySection title="Turnos">
                   {history.appointments.length === 0 ? (
                     <p className="text-xs text-ink-muted">Sin turnos.</p>
@@ -269,6 +309,12 @@ export default function CustomerVehiclesModal({ customer, open, onClose }: Props
         vehicle={selected}
         onClose={() => setPeritajeOpen(false)}
         onSaved={() => void reload()}
+      />
+      <VehicleHistoryModal
+        open={historyOpen}
+        vehicleId={selected?.id ?? null}
+        initialPlate={selected?.plate ?? ""}
+        onClose={() => setHistoryOpen(false)}
       />
     </Modal>
   );

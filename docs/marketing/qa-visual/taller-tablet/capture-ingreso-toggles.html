@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Toggles</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:#eef2f6;color:#0f172a}
+header{background:#1d4ed8;color:#fff;padding:14px 12px}header h1{margin:0;font-size:1.15rem}
+main{padding:12px 14px;max-width:640px;margin:0 auto}
+.taller-section{margin:12px 0 8px;font-weight:700;color:#93c5fd}
+.card{background:#fff;border-radius:16px;padding:14px;margin-top:8px}
+.taller-toggle{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid #334155;background:#111827;margin:0 -14px;padding-left:14px;padding-right:14px;color:#e2e8f0}
+.taller-toggle:first-of-type{border-top:0}
+.chip-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip-row button{padding:8px 12px;border-radius:999px;font-size:.78rem;background:#0f172a;color:#dbeafe;border:1px solid #60a5fa}
+.taller-chipgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.taller-chip{display:flex;align-items:center;gap:8px;background:#111827;border:1px solid #ef4444;background:#450a0a;color:#fecaca;border-radius:12px;padding:10px 12px;font-size:.86rem}
+.taller-chip.neutral{border-color:#334155;background:#111827;color:#e2e8f0}
+</style></head><body>
+<header><h1>Nuevo ingreso</h1></header>
+<main>
+<div class="taller-section">C. Tablero, sensores y luces</div>
+<label style="display:block;font-size:.78rem;color:#475569">ABS</label>
+<div class="chip-row"><button class="on">Testigo</button></div>
+<div class="card" style="background:#111827;border:1px solid #334155;color:#e2e8f0">
+<div class="taller-toggle"><span>Presión de aceite</span><input type="checkbox" checked/></div>
+<div class="taller-toggle"><span>Luces exteriores</span><input type="checkbox"/></div>
+<div class="taller-toggle"><span>Check engine</span><input type="checkbox" checked/></div>
+</div>
+<div class="taller-section">Marcar componentes en mal estado</div>
+<div class="taller-chipgrid">
+<button type="button" class="taller-chip"><input type="checkbox" checked/> Rótulas</button>
+<button type="button" class="taller-chip"><input type="checkbox" checked/> Bieletas</button>
+<button type="button" class="taller-chip neutral"><input type="checkbox"/> Cazoletas</button>
+<button type="button" class="taller-chip neutral"><input type="checkbox"/> Precaps</button>
+</div>
+</main></body></html>

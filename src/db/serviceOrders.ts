@@ -119,6 +119,21 @@ export async function listServiceOrdersByCustomer(
   );
 }
 
+/** Órdenes de un vehículo (ficha unificada por patente). */
+export async function listServiceOrdersByVehicle(
+  vehicleId: number,
+  limit = 50,
+): Promise<ServiceOrder[]> {
+  const db = await getDb();
+  return db.select<ServiceOrder[]>(
+    `SELECT ${ORDER_SELECT}
+     ${ORDER_FROM}
+     WHERE o.vehicle_id = $1
+     ORDER BY o.id DESC LIMIT $2`,
+    [vehicleId, limit],
+  );
+}
+
 export async function getServiceOrder(id: number): Promise<ServiceOrder | null> {
   const db = await getDb();
   const rows = await db.select<ServiceOrder[]>(

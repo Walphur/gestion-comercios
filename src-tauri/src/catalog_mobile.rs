@@ -1135,6 +1135,82 @@ pub fn finish_workshop_op(id: &str, ok: bool, error: Option<String>) -> Result<(
     Ok(())
 }
 
+fn workshop_status_label(status: &str) -> &'static str {
+    match status {
+        "pending" => "Esperando revisión",
+        "in_progress" => "En reparación",
+        "waiting_parts" => "Espera repuestos",
+        "ready" => "Listo para entrega",
+        "delivered" => "Entregada",
+        "cancelled" => "Cancelada",
+        _ => "En taller",
+    }
+}
+
+fn workshop_next_action_from_status(status: &str) -> &'static str {
+    match status {
+        "pending" => "Revisar e iniciar",
+        "in_progress" => "Continuar reparación",
+        "waiting_parts" => "Conseguir / recibir repuestos",
+        "ready" => "Entregar al cliente",
+        "delivered" => "Entregada",
+        "cancelled" => "Cancelada",
+        _ => "Seguir en taller",
+    }
+}
+
+/// Extrae assignee y próxima acción desde meta `---wq_work_v1---` en notes (sin migración).
+fn workshop_meta_board_hints(notes: &str) -> (Option<String>, Option<String>) {
+    const MARKER: &str = "---wq_work_v1---";
+    let Some(idx) = notes.find(MARKER) else {
+        return (None, None);
+    };
+    let json_part = notes[idx + MARKER.len()..].trim();
+    let Ok(parsed) = serde_json::from_str::<Value>(json_part) else {
+        return (None, None);
+    };
+    let Some(items) = parsed.get("items").and_then(|v| v.as_object()) else {
+        return (None, None);
+    };
+    let mut assignee_active: Option<String> = None;
+    let mut assignee_any: Option<String> = None;
+    let mut best_action: Option<String> = None;
+    let mut best_rank: i32 = i32::MAX;
+    for (_k, item) in items {
+        let ws = item
+            .get("work_status")
+            .and_then(|v| v.as_str())
+            .unwrap_or("pending");
+        if let Some(name) = item.get("assignee").and_then(|v| v.as_str()) {
+            let trimmed = name.trim();
+            if !trimmed.is_empty() {
+                if assignee_any.is_none() {
+                    assignee_any = Some(trimmed.to_string());
+                }
+                if ws != "done" && ws != "not_done" && assignee_active.is_none() {
+                    assignee_active = Some(trimmed.to_string());
+                }
+            }
+        }
+        if ws == "done" || ws == "not_done" {
+            continue;
+        }
+        let (rank, label) = match ws {
+            "waiting_auth" => (10, "Pedir autorización"),
+            "waiting_parts" => (20, "Conseguir / recibir repuestos"),
+            "diagnosing" => (30, "Completar diagnóstico"),
+            "pending" => (40, "Iniciar trabajo pendiente"),
+            "repairing" => (50, "Continuar reparación"),
+            _ => (80, "Seguir trabajo"),
+        };
+        if rank < best_rank {
+            best_rank = rank;
+            best_action = Some(label.to_string());
+        }
+    }
+    (assignee_active.or(assignee_any), best_action)
+}
+
 fn collect_workshop(conn: &Connection) -> Value {
     let mut board = Vec::new();
     if let Ok(mut stmt) = conn.prepare(
@@ -1142,24 +1218,37 @@ fn collect_workshop(conn: &Connection) -> Value {
                 COALESCE(c.name, '') AS customer_name,
                 COALESCE(v.plate, '') AS plate,
                 COALESCE(v.brand, '') AS brand,
-                COALESCE(v.model, '') AS model
+                COALESCE(v.model, '') AS model,
+                o.service_date, o.created_at, COALESCE(o.notes, ''),
+                COALESCE(u.display_name, '') AS seller_name
          FROM service_orders o
          LEFT JOIN customers c ON c.id = o.customer_id
          LEFT JOIN vehicles v ON v.id = o.vehicle_id
+         LEFT JOIN users u ON u.id = o.user_id
          WHERE o.status NOT IN ('delivered', 'cancelled')
          ORDER BY o.updated_at DESC
          LIMIT 120",
     ) {
         if let Ok(rows) = stmt.query_map([], |r| {
             let status = r.get::<_, String>(3).unwrap_or_default();
-            let status_label = match status.as_str() {
-                "pending" => "Pendiente",
-                "in_progress" => "En curso",
-                "ready" => "Lista",
-                "delivered" => "Entregada",
-                "cancelled" => "Cancelada",
-                other => other,
-            };
+            let notes = r.get::<_, String>(12).unwrap_or_default();
+            let seller_name = r.get::<_, String>(13).unwrap_or_default();
+            let (meta_assignee, meta_next) = workshop_meta_board_hints(&notes);
+            let assignee = meta_assignee
+                .filter(|s| !s.is_empty())
+                .or_else(|| {
+                    let s = seller_name.trim();
+                    if s.is_empty() {
+                        None
+                    } else {
+                        Some(s.to_string())
+                    }
+                })
+                .unwrap_or_default();
+            let status_label = workshop_status_label(&status);
+            let next_action = meta_next.unwrap_or_else(|| {
+                workshop_next_action_from_status(&status).to_string()
+            });
             Ok(json!({
                 "id": r.get::<_, i64>(0)?,
                 "order_number": r.get::<_, String>(1).unwrap_or_default(),
@@ -1172,6 +1261,10 @@ fn collect_workshop(conn: &Connection) -> Value {
                 "plate": r.get::<_, String>(7).unwrap_or_default(),
                 "brand": r.get::<_, String>(8).unwrap_or_default(),
                 "model": r.get::<_, String>(9).unwrap_or_default(),
+                "service_date": r.get::<_, Option<String>>(10)?,
+                "created_at": r.get::<_, String>(11).unwrap_or_default(),
+                "assignee": assignee,
+                "next_action": next_action,
                 "pending": false,
             }))
         }) {
@@ -1184,7 +1277,8 @@ fn collect_workshop(conn: &Connection) -> Value {
     let mut history = Vec::new();
     if let Ok(mut stmt) = conn.prepare(
         "SELECT v.id, v.plate, COALESCE(v.brand, ''), COALESCE(v.model, ''),
-                COALESCE(c.name, ''), v.odometer_km
+                COALESCE(c.name, ''), v.odometer_km, v.year, COALESCE(v.notes, ''),
+                v.customer_id, COALESCE(c.phone, '')
          FROM vehicles v
          LEFT JOIN customers c ON c.id = v.customer_id
          WHERE v.active = 1
@@ -1199,24 +1293,63 @@ fn collect_workshop(conn: &Connection) -> Value {
                 r.get::<_, String>(3)?,
                 r.get::<_, String>(4)?,
                 r.get::<_, Option<i64>>(5)?,
+                r.get::<_, Option<i64>>(6)?,
+                r.get::<_, String>(7).unwrap_or_default(),
+                r.get::<_, Option<i64>>(8)?,
+                r.get::<_, String>(9).unwrap_or_default(),
             ))
         }) {
             for row in rows.flatten() {
-                let (vehicle_id, plate, brand, model, customer_name, odometer_km) = row;
+                let (
+                    vehicle_id,
+                    plate,
+                    brand,
+                    model,
+                    customer_name,
+                    odometer_km,
+                    year,
+                    vehicle_notes,
+                    customer_id,
+                    customer_phone,
+                ) = row;
                 let mut orders = Vec::new();
                 if let Ok(mut ostmt) = conn.prepare(
-                    "SELECT id, order_number, title, status, total, created_at
+                    "SELECT id, order_number, title, status, total, created_at,
+                            odometer_km, service_date, COALESCE(subject_notes, ''),
+                            COALESCE(notes, ''), updated_at
                      FROM service_orders WHERE vehicle_id=?1
-                     ORDER BY id DESC LIMIT 20",
+                     ORDER BY id DESC LIMIT 30",
                 ) {
                     if let Ok(orows) = ostmt.query_map(params![vehicle_id], |r| {
+                        let status = r.get::<_, String>(3).unwrap_or_default();
+                        let status_label = workshop_status_label(&status).to_string();
+                        let notes_raw = r.get::<_, String>(9).unwrap_or_default();
+                        let notes_human = notes_raw
+                            .split("---wq_work_v1---")
+                            .next()
+                            .unwrap_or("")
+                            .trim()
+                            .to_string();
                         Ok(json!({
                             "id": r.get::<_, i64>(0)?,
                             "order_number": r.get::<_, String>(1).unwrap_or_default(),
                             "title": r.get::<_, String>(2).unwrap_or_default(),
-                            "status": r.get::<_, String>(3).unwrap_or_default(),
+                            "status": status,
+                            "status_label": status_label,
                             "total": r.get::<_, f64>(4).unwrap_or(0.0),
                             "created_at": r.get::<_, String>(5).unwrap_or_default(),
+                            "odometer_km": r.get::<_, Option<i64>>(6)?,
+                            "service_date": r.get::<_, Option<String>>(7)?,
+                            "subject_notes": {
+                                let s = r.get::<_, String>(8).unwrap_or_default();
+                                if s.trim().is_empty() { Value::Null } else { json!(s) }
+                            },
+                            "notes": if notes_human.is_empty() {
+                                Value::Null
+                            } else {
+                                json!(notes_human)
+                            },
+                            "updated_at": r.get::<_, String>(10).unwrap_or_default(),
                         }))
                     }) {
                         for o in orows.flatten() {
@@ -1226,12 +1359,23 @@ fn collect_workshop(conn: &Connection) -> Value {
                 }
                 let mut inspections = Vec::new();
                 if let Ok(mut istmt) = conn.prepare(
-                    "SELECT id, inspection_number, odometer_km, customer_reported, created_at,
-                            checklist_json, service_order_id
-                     FROM vehicle_inspections WHERE vehicle_id=?1
-                     ORDER BY id DESC LIMIT 20",
+                    "SELECT i.id, i.inspection_number, i.odometer_km, i.customer_reported, i.created_at,
+                            i.checklist_json, i.service_order_id, COALESCE(i.notes, ''),
+                            COALESCE(i.fuel_level, ''), COALESCE(i.exterior_condition, ''),
+                            COALESCE(i.interior_condition, ''), COALESCE(i.received_by, ''),
+                            COALESCE(so.order_number, '')
+                     FROM vehicle_inspections i
+                     LEFT JOIN service_orders so ON so.id = i.service_order_id
+                     WHERE i.vehicle_id=?1
+                     ORDER BY i.id DESC LIMIT 30",
                 ) {
                     if let Ok(irows) = istmt.query_map(params![vehicle_id], |r| {
+                        let notes = r.get::<_, String>(7).unwrap_or_default();
+                        let fuel = r.get::<_, String>(8).unwrap_or_default();
+                        let exterior = r.get::<_, String>(9).unwrap_or_default();
+                        let interior = r.get::<_, String>(10).unwrap_or_default();
+                        let received = r.get::<_, String>(11).unwrap_or_default();
+                        let order_number = r.get::<_, String>(12).unwrap_or_default();
                         Ok(json!({
                             "id": r.get::<_, i64>(0)?,
                             "inspection_number": r.get::<_, String>(1).unwrap_or_default(),
@@ -1240,6 +1384,28 @@ fn collect_workshop(conn: &Connection) -> Value {
                             "created_at": r.get::<_, String>(4).unwrap_or_default(),
                             "checklist_json": r.get::<_, Option<String>>(5)?,
                             "service_order_id": r.get::<_, Option<i64>>(6)?,
+                            "notes": if notes.trim().is_empty() { Value::Null } else { json!(notes) },
+                            "fuel_level": if fuel.trim().is_empty() { Value::Null } else { json!(fuel) },
+                            "exterior_condition": if exterior.trim().is_empty() {
+                                Value::Null
+                            } else {
+                                json!(exterior)
+                            },
+                            "interior_condition": if interior.trim().is_empty() {
+                                Value::Null
+                            } else {
+                                json!(interior)
+                            },
+                            "received_by": if received.trim().is_empty() {
+                                Value::Null
+                            } else {
+                                json!(received)
+                            },
+                            "order_number": if order_number.trim().is_empty() {
+                                Value::Null
+                            } else {
+                                json!(order_number)
+                            },
                         }))
                     }) {
                         for i in irows.flatten() {
@@ -1255,7 +1421,19 @@ fn collect_workshop(conn: &Connection) -> Value {
                     "plate": plate,
                     "brand": brand,
                     "model": model,
+                    "year": year,
+                    "notes": if vehicle_notes.trim().is_empty() {
+                        Value::Null
+                    } else {
+                        json!(vehicle_notes)
+                    },
+                    "customer_id": customer_id,
                     "customer_name": customer_name,
+                    "customer_phone": if customer_phone.trim().is_empty() {
+                        Value::Null
+                    } else {
+                        json!(customer_phone)
+                    },
                     "odometer_km": odometer_km,
                     "orders": orders,
                     "inspections": inspections,

@@ -139,3 +139,24 @@ export async function updateInspection(
   }
   scheduleWorkshopPortalPush();
 }
+
+/** Vincula un peritaje a una OT. No reemplaza un vínculo distinto (evita OT cruzadas). */
+export async function linkInspectionToServiceOrder(
+  inspectionId: number,
+  serviceOrderId: number,
+): Promise<void> {
+  const existing = await getInspection(inspectionId);
+  if (!existing) throw new Error("Peritaje no encontrado");
+  if (existing.service_order_id != null && existing.service_order_id !== serviceOrderId) {
+    throw new Error("Este peritaje ya está vinculado a otra orden de servicio.");
+  }
+  if (existing.service_order_id === serviceOrderId) return;
+  const db = await getDb();
+  await db.execute(
+    `UPDATE vehicle_inspections
+     SET service_order_id = $1, updated_at = datetime('now','localtime')
+     WHERE id = $2`,
+    [serviceOrderId, inspectionId],
+  );
+  scheduleWorkshopPortalPush();
+}

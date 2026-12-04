@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Fluidos</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:#eef2f6;color:#0f172a}
+header{background:#1d4ed8;color:#fff;padding:14px 12px;display:flex;align-items:center;gap:8px}
+header h1{margin:0;flex:1;font-size:1.15rem;font-weight:700}
+main{padding:12px 14px;max-width:640px;margin:0 auto}
+.taller-section{margin:8px 0;font-weight:700;color:#93c5fd}
+.oil-block{background:#111827;border:1px solid #334155;border-radius:14px;padding:12px;margin-bottom:10px}
+.oil-block .lab{color:#e2e8f0;font-weight:600;font-size:.9rem}
+.oil-block .val{color:#94a3b8;font-size:.78rem;margin-top:4px}
+.oil-track{height:14px;border-radius:999px;background:#0f172a;overflow:hidden;margin:10px 0}
+.oil-track>i{display:block;height:100%;border-radius:999px}
+.oil-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.oil-grid button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border-radius:12px;font-size:.68rem;color:#cbd5e1;background:#0f172a;border:1px solid #334155}
+.oil-grid button.on{border-color:#fff;box-shadow:0 0 0 2px rgba(59,130,246,.45)}
+.oil-swatch{width:100%;max-width:28px;height:18px;border-radius:6px;border:1px solid rgba(0,0,0,.35)}
+</style></head><body>
+<header><h1>Nuevo ingreso</h1></header>
+<main>
+<div class="taller-section">B. Fluidos (color del aceite)</div>
+<div class="oil-block">
+<div class="lab">Aceite de motor</div><div class="val">Oscuro</div>
+<div class="oil-track"><i style="width:80%;background:#3a342c"></i></div>
+<div class="oil-grid">
+<button><span class="oil-swatch" style="background:#f5c518"></span>Nuevo</button>
+<button><span class="oil-swatch" style="background:#c9a227"></span>Claro</button>
+<button><span class="oil-swatch" style="background:#6b5428"></span>Medio</button>
+<button class="on"><span class="oil-swatch" style="background:#3a342c"></span>Oscuro</button>
+<button><span class="oil-swatch" style="background:#111"></span>Negro</button>
+</div></div>
+<div class="oil-block">
+<div class="lab">Aceite de transmisión</div><div class="val">Negro</div>
+<div class="oil-track"><i style="width:100%;background:#111111"></i></div>
+<div class="oil-grid">
+<button><span class="oil-swatch" style="background:#f5c518"></span>Nuevo</button>
+<button><span class="oil-swatch" style="background:#c9a227"></span>Claro</button>
+<button><span class="oil-swatch" style="background:#6b5428"></span>Medio</button>
+<button><span class="oil-swatch" style="background:#3a342c"></span>Oscuro</button>
+<button class="on"><span class="oil-swatch" style="background:#111"></span>Negro</button>
+</div></div>
+<div class="oil-block">
+<div class="lab">Aceite dirección hidráulica</div><div class="val">Sin indicar</div>
+<div class="oil-track"><i style="width:0"></i></div>
+<div class="oil-grid">
+<button><span class="oil-swatch" style="background:#f5c518"></span>Nuevo</button>
+<button><span class="oil-swatch" style="background:#c9a227"></span>Claro</button>
+<button><span class="oil-swatch" style="background:#6b5428"></span>Medio</button>
+<button><span class="oil-swatch" style="background:#3a342c"></span>Oscuro</button>
+<button><span class="oil-swatch" style="background:#111"></span>Negro</button>
+</div></div>
+</main></body></html>

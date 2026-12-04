@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Nuevo ingreso</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:#eef2f6;color:#0f172a}
+header{background:#1d4ed8;color:#fff;padding:14px 12px;display:flex;align-items:center;gap:8px}
+header h1{margin:0;flex:1;font-size:1.15rem;font-weight:700}
+.mark{width:36px;height:36px;background:#0b1422;border-radius:10px}
+main{padding:12px 14px;max-width:640px;margin:0 auto}
+label{display:block;font-size:.78rem;color:#475569;margin:8px 0 4px}
+input{width:100%;border:1px solid #d5deea;border-radius:12px;padding:12px;font-size:16px;background:#f8fafc}
+.taller-section{margin:16px 0 8px;font-weight:700;color:#93c5fd}
+.pct-block{background:#111827;border:1px solid #334155;border-radius:14px;padding:12px;margin-bottom:10px}
+.pct-head{display:flex;justify-content:space-between;color:#e2e8f0;font-size:.9rem;font-weight:600}
+.pct-fill{height:12px;border-radius:999px;background:#0f172a;overflow:hidden;margin:10px 0 8px}
+.pct-fill>i{display:block;height:100%;border-radius:999px;background:#22c55e}
+.pct-fill.warn>i{background:#f59e0b}.pct-fill.bad>i{background:#ef4444}
+.pct-block input[type=range]{width:100%;accent-color:#3b82f6}
+.chip-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip-row button{padding:8px 12px;border-radius:999px;font-size:.78rem;background:#0f172a;color:#cbd5e1;border:1px solid #334155}
+.chip-row button.on{background:#1e3a8a;color:#dbeafe;border-color:#60a5fa}
+.taller-chip{display:flex;align-items:center;gap:8px;margin-top:8px;color:#e2e8f0;font-size:.86rem}
+</style></head><body>
+<header><h1>Nuevo ingreso</h1><span class="mark"></span></header>
+<main>
+<div class="taller-section">A. Tren de rodaje y frenos</div>
+<div class="pct-block"><div class="pct-head"><span>Amortiguadores delanteros</span><span>75%</span></div><div class="pct-fill"><i style="width:75%"></i></div><input type="range" value="75" min="0" max="100"/></div>
+<div class="pct-block"><div class="pct-head"><span>Amortiguadores traseros</span><span>50%</span></div><div class="pct-fill warn"><i style="width:50%"></i></div><input type="range" value="50"/><div class="chip-row"><button>100%</button><button>75%</button><button class="on">50%</button><button>25%</button><button>0%</button></div></div>
+<div class="pct-block"><div class="pct-head"><span>Discos de freno</span><span>40%</span></div><div class="pct-fill warn"><i style="width:40%"></i></div><input type="range" value="40"/></div>
+<div class="pct-block"><div class="pct-head"><span>Pastillas de freno</span><span>25%</span></div><div class="pct-fill bad"><i style="width:25%"></i></div><input type="range" value="25"/><label class="taller-chip"><input type="checkbox" checked/> En mal estado</label></div>
+</main></body></html>
