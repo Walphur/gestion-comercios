@@ -47,6 +47,11 @@ export const CHANGELOG: ReleaseNote[] = [
         text: "En Productos, «Seleccionar todos» marca el catálogo completo (todas las páginas), no solo la página actual.",
         to: "/productos",
       },
+      {
+        kind: "mejora",
+        text: "El listado de inventario en PDF y Excel muestra el precio por kg suelto, además del precio de la bolsa.",
+        to: "/productos",
+      },
     ],
   },
   {

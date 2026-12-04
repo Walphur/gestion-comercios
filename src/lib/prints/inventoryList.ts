@@ -12,6 +12,7 @@ export type InventoryColumnId =
   | "stock"
   | "min"
   | "price"
+  | "loosePrice"
   | "cost"
   | "costValue";
 
@@ -33,6 +34,7 @@ export const INVENTORY_COLUMNS: InventoryColumnDef[] = [
   { id: "stock", label: "Stock", num: true, needsStock: true },
   { id: "min", label: "Mín.", num: true, needsStock: true },
   { id: "price", label: "Precio venta", num: true },
+  { id: "loosePrice", label: "Precio kg suelto", num: true },
   { id: "cost", label: "Costo", num: true, needsCost: true },
   { id: "costValue", label: "Valor costo", num: true, needsStock: true, needsCost: true },
 ];
@@ -42,6 +44,7 @@ export const DEFAULT_INVENTORY_COLUMNS: InventoryColumnId[] = [
   "code",
   "stock",
   "price",
+  "loosePrice",
 ];
 
 export type InventoryExportFormat = "pdf" | "excel";
@@ -87,6 +90,10 @@ function cellValue(p: Product, col: InventoryColumnId, currency: string): string
       return p.track_stock === 0 ? "—" : formatQty(p.min_stock ?? 0);
     case "price":
       return formatMoney(p.price ?? 0, currency);
+    case "loosePrice":
+      return productSellsLoose(p)
+        ? formatMoney(p.loose_price_per_kg ?? 0, currency)
+        : "—";
     case "cost":
       return formatMoney(p.cost ?? 0, currency);
     case "costValue":
@@ -109,6 +116,8 @@ function cellCsvValue(p: Product, col: InventoryColumnId, currency: string): str
       return p.track_stock === 0 ? "—" : csvNumber(p.min_stock ?? 0);
     case "price":
       return csvNumber(p.price ?? 0);
+    case "loosePrice":
+      return productSellsLoose(p) ? csvNumber(p.loose_price_per_kg ?? 0) : "—";
     case "cost":
       return csvNumber(p.cost ?? 0);
     case "costValue":
