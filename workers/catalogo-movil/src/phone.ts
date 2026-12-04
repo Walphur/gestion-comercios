@@ -2804,7 +2804,7 @@ async function searchTallerHistorial() {
       ? repairs.map(function (o) { return renderHistOrderCard(o, "reparacion"); }).join("")
       : '<p class="hist-empty">Sin reparaciones entregadas todavía.</p>';
     var notesHtml = v.notes
-      ? '<div class="hist-item"><div class="body">' + esc(v.notes) + "</div><div class="meta">Nota del vehículo</div></div>"
+      ? '<div class="hist-item"><div class="body">' + esc(v.notes) + '</div><div class="meta">Nota del vehículo</div></div>'
       : "";
     box.innerHTML =
       '<div class="hist-fiche">'
