@@ -587,7 +587,9 @@ export const PHONE_PAGE = `<!DOCTYPE html>
   .body-map-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
   .body-map-card { background: #111827; border: 1px solid #334155; border-radius: 14px; padding: 8px; min-width: 0; color: #cbd5e1; }
   .body-map-card .lab { text-align: center; font-size: 0.72rem; font-weight: 700; color: #94a3b8; margin-bottom: 4px; }
-  .body-map-card svg { display: block; width: 100%; height: auto; touch-action: manipulation; }
+  .body-map-card svg { display: block; width: 100%; height: auto; touch-action: manipulation; cursor: crosshair; -webkit-tap-highlight-color: transparent; }
+  .body-map-card svg * { pointer-events: none; }
+  .body-map-card svg { pointer-events: auto; }
   .body-mark-list { margin: 8px 0 0; padding: 0; list-style: none; }
   .body-mark-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 8px 10px; margin-bottom: 6px; border-radius: 10px; background: #0f172a; border: 1px solid #334155; color: #e2e8f0; font-size: 0.78rem; }
   .body-mark-list button { width: auto; min-height: 36px; padding: 6px 10px; background: transparent; color: #fca5a5; border: 0; font-size: 0.75rem; }
@@ -2095,35 +2097,63 @@ function tallerBodyLegacySummary(marks) {
   }).filter(Boolean).join(" · ");
 }
 function tallerBodySvg(view) {
-  if (view === "front" || view === "rear") {
-    return '<rect x="28" y="38" width="64" height="44" rx="8" fill="none" stroke="#94a3b8" stroke-width="2.2"/>'
-      + '<path d="M36 38 L42 22 H78 L84 38" fill="none" stroke="#94a3b8" stroke-width="2.2"/>'
-      + '<rect x="40" y="26" width="40" height="12" rx="2" fill="none" stroke="#64748b" stroke-width="1.6"/>'
-      + '<circle cx="40" cy="86" r="7" fill="none" stroke="#94a3b8" stroke-width="2"/>'
-      + '<circle cx="80" cy="86" r="7" fill="none" stroke="#94a3b8" stroke-width="2"/>'
-      + (view === "front"
-        ? '<rect x="34" y="48" width="14" height="8" rx="2" fill="none" stroke="#64748b" stroke-width="1.5"/><rect x="72" y="48" width="14" height="8" rx="2" fill="none" stroke="#64748b" stroke-width="1.5"/>'
-        : '<rect x="48" y="52" width="24" height="10" rx="2" fill="none" stroke="#64748b" stroke-width="1.5"/>');
+  var s = ' fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
+  var soft = ' fill="none" stroke="#64748b" stroke-width="1.5" stroke-linejoin="round"';
+  if (view === "front") {
+    return '<g pointer-events="none">'
+      + '<path d="M28 78 H92 L88 58 L78 42 H42 L32 58 Z"' + s + "/>"
+      + '<path d="M42 42 L46 24 H74 L78 42"' + s + "/>"
+      + '<path d="M48 26 H72 L74 40 H46 Z"' + soft + "/>"
+      + '<path d="M34 58 H86"' + soft + "/>"
+      + '<rect x="50" y="62" width="20" height="8" rx="1.5"' + soft + "/>"
+      + '<rect x="34" y="60" width="12" height="7" rx="2"' + soft + "/>"
+      + '<rect x="74" y="60" width="12" height="7" rx="2"' + soft + "/>"
+      + '<path d="M28 66 L18 62 M92 66 L102 62"' + s + "/>"
+      + '<ellipse cx="38" cy="86" rx="9" ry="5"' + s + "/>"
+      + '<ellipse cx="82" cy="86" rx="9" ry="5"' + s + "/>"
+      + "</g>";
+  }
+  if (view === "rear") {
+    return '<g pointer-events="none">'
+      + '<path d="M28 78 H92 L88 56 L76 40 H44 L32 56 Z"' + s + "/>"
+      + '<path d="M44 40 L48 22 H72 L76 40"' + s + "/>"
+      + '<path d="M50 24 H70 L72 38 H48 Z"' + soft + "/>"
+      + '<path d="M34 56 H86"' + soft + "/>"
+      + '<rect x="52" y="58" width="16" height="10" rx="1.5"' + soft + "/>"
+      + '<rect x="34" y="60" width="14" height="6" rx="1.5"' + soft + "/>"
+      + '<rect x="72" y="60" width="14" height="6" rx="1.5"' + soft + "/>"
+      + '<path d="M28 66 L18 62 M92 66 L102 62"' + s + "/>"
+      + '<ellipse cx="38" cy="86" rx="9" ry="5"' + s + "/>"
+      + '<ellipse cx="82" cy="86" rx="9" ry="5"' + s + "/>"
+      + "</g>";
   }
   var flip = view === "right";
-  var gOpen = flip ? '<g transform="translate(120,0) scale(-1,1)">' : "<g>";
+  var gOpen = flip
+    ? '<g pointer-events="none" transform="translate(120,0) scale(-1,1)">'
+    : '<g pointer-events="none">';
   return gOpen
-    + '<path d="M18 70 H28 L38 42 H78 L92 58 H104 V78 H18 Z" fill="none" stroke="#94a3b8" stroke-width="2.2"/>'
-    + '<path d="M40 42 L46 28 H70 L78 42" fill="none" stroke="#64748b" stroke-width="1.8"/>'
-    + '<circle cx="40" cy="80" r="8" fill="none" stroke="#94a3b8" stroke-width="2"/>'
-    + '<circle cx="88" cy="80" r="8" fill="none" stroke="#94a3b8" stroke-width="2"/>'
+    + '<path d="M14 72 H26 L34 48 H52 L58 30 H86 L98 48 H108 V72 H98 C96 82 88 88 80 88 C72 88 66 82 64 72 H40 C38 82 30 88 22 88 C14 88 10 80 14 72 Z"' + s + "/>"
+    + '<path d="M58 30 L64 48 H86 L80 30 Z"' + soft + "/>"
+    + '<path d="M52 48 L58 30"' + soft + "/>"
+    + '<path d="M70 48 V68 M86 48 V68"' + soft + "/>"
+    + '<circle cx="30" cy="78" r="10"' + s + "/>"
+    + '<circle cx="30" cy="78" r="4"' + soft + "/>"
+    + '<circle cx="88" cy="78" r="10"' + s + "/>"
+    + '<circle cx="88" cy="78" r="4"' + soft + "/>"
+    + '<path d="M50 42 H46"' + soft + "/>"
     + "</g>";
 }
 function tallerBodyMarkGlyph(kind, x, y) {
   var cx = (Number(x) || 0.5) * 120;
   var cy = (Number(y) || 0.5) * 100;
+  var pe = ' pointer-events="none"';
   if (kind === "golpe") {
-    return '<circle cx="' + cx + '" cy="' + cy + '" r="5.5" fill="none" stroke="#ef4444" stroke-width="2.2"/>';
+    return '<circle cx="' + cx + '" cy="' + cy + '" r="5.5" fill="none" stroke="#ef4444" stroke-width="2.2"' + pe + "/>";
   }
   if (kind === "faltante") {
-    return '<polygon points="' + cx + "," + (cy - 7) + " " + (cx + 6.5) + "," + (cy + 5.5) + " " + (cx - 6.5) + "," + (cy + 5.5) + '" fill="none" stroke="#e2e8f0" stroke-width="2"/>';
+    return '<polygon points="' + cx + "," + (cy - 7) + " " + (cx + 6.5) + "," + (cy + 5.5) + " " + (cx - 6.5) + "," + (cy + 5.5) + '" fill="none" stroke="#e2e8f0" stroke-width="2"' + pe + "/>";
   }
-  return '<text x="' + cx + '" y="' + cy + '" text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="800" fill="#f59e0b">×</text>';
+  return '<text x="' + cx + '" y="' + cy + '" text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="800" fill="#f59e0b"' + pe + ">×</text>";
 }
 function renderTallerTiresUi(tires) {
   var showSpare = !!(tires && tires.spare);
@@ -2367,7 +2397,10 @@ function tallerToggleField(id, label, state) {
     + '<button type="button" data-tog-set="' + id + '" data-v=""' + (!state ? ' class="on"' : "") + ">No revisado</button>"
     + "</div></div>";
 }
+var tallerBodyMarkGuard = 0;
 function bindTallerIngresoControls(root) {
+  // Bind once on the stable #tallerIngresoBody node. Replacing innerHTML does NOT
+  // clear listeners on the root — removing data-bound and re-binding caused N marks per tap.
   if (!root || root.getAttribute("data-bound") === "1") return;
   root.setAttribute("data-bound", "1");
   root.addEventListener("click", function (ev) {
@@ -2395,54 +2428,72 @@ function bindTallerIngresoControls(root) {
     }
     var tirePct = t.getAttribute("data-tire-pct");
     if (tirePct) {
+      ev.preventDefault();
       stashStep5Text();
       var entry = tallerEnsureTire(tirePct);
       entry.pct = tallerSnapPct(t.getAttribute("data-v"));
-      renderTallerIngresoForm();
+      renderTallerIngresoForm({ keepScroll: true });
       return;
     }
     var tireFault = t.getAttribute("data-tire-fault");
     if (tireFault) {
+      ev.preventDefault();
       stashStep5Text();
       var tireEnt = tallerEnsureTire(tireFault);
       var fid = t.getAttribute("data-v") || "";
       var idx = (tireEnt.faults || []).indexOf(fid);
       if (idx >= 0) tireEnt.faults.splice(idx, 1);
       else tireEnt.faults.push(fid);
-      renderTallerIngresoForm();
+      renderTallerIngresoForm({ keepScroll: true });
       return;
     }
     var tireSpare = t.getAttribute("data-tire-spare");
     if (tireSpare != null) {
+      ev.preventDefault();
       stashStep5Text();
       if (!tallerDraft.checklist.tires) tallerDraft.checklist.tires = {};
       if (tireSpare === "1") tallerDraft.checklist.tires.spare = { pct: 100, faults: [] };
       else delete tallerDraft.checklist.tires.spare;
-      renderTallerIngresoForm();
+      renderTallerIngresoForm({ keepScroll: true });
       return;
     }
     var bodyKind = t.getAttribute("data-body-kind");
     if (bodyKind) {
+      ev.preventDefault();
+      ev.stopPropagation();
       stashStep5Text();
       tallerBodyMarkKind = bodyKind;
-      renderTallerIngresoForm();
+      renderTallerIngresoForm({ keepScroll: true });
       return;
     }
     var bodyDel = t.getAttribute("data-body-del");
     if (bodyDel) {
+      ev.preventDefault();
+      ev.stopPropagation();
       stashStep5Text();
       tallerDraft.checklist.body_marks = (tallerDraft.checklist.body_marks || []).filter(function (m) { return m.id !== bodyDel; });
-      renderTallerIngresoForm();
+      renderTallerIngresoForm({ keepScroll: true });
       return;
     }
     var bodyView = t.getAttribute("data-body-view");
     if (bodyView) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var now = Date.now();
+      if (now - tallerBodyMarkGuard < 280) return;
+      tallerBodyMarkGuard = now;
       stashStep5Text();
-      var svg = t.tagName === "svg" ? t : (t.closest && t.closest("svg[data-body-view]"));
+      var svg = t.tagName === "svg" || t.tagName === "SVG" ? t : (t.closest && t.closest("svg[data-body-view]"));
       if (!svg) return;
       var rect = svg.getBoundingClientRect();
-      var x = rect.width ? (ev.clientX - rect.left) / rect.width : 0.5;
-      var y = rect.height ? (ev.clientY - rect.top) / rect.height : 0.5;
+      var clientX = ev.clientX;
+      var clientY = ev.clientY;
+      if ((!clientX && clientX !== 0) && ev.changedTouches && ev.changedTouches[0]) {
+        clientX = ev.changedTouches[0].clientX;
+        clientY = ev.changedTouches[0].clientY;
+      }
+      var x = rect.width ? (clientX - rect.left) / rect.width : 0.5;
+      var y = rect.height ? (clientY - rect.top) / rect.height : 0.5;
       if (x < 0) x = 0; if (x > 1) x = 1;
       if (y < 0) y = 0; if (y > 1) y = 1;
       if (!tallerDraft.checklist.body_marks) tallerDraft.checklist.body_marks = [];
@@ -2453,11 +2504,12 @@ function bindTallerIngresoControls(root) {
         y: y,
         kind: tallerBodyMarkKind || "rayon"
       });
-      renderTallerIngresoForm();
+      renderTallerIngresoForm({ keepScroll: true });
       return;
     }
     var invChip = t.getAttribute("data-inv-chip");
     if (invChip != null) {
+      ev.preventDefault();
       stashStep5Text();
       if (!tallerDraft.checklist.inventory) tallerDraft.checklist.inventory = { items: [], notes: "" };
       var items = tallerDraft.checklist.inventory.items || [];
@@ -2465,7 +2517,7 @@ function bindTallerIngresoControls(root) {
       if (i >= 0) items.splice(i, 1);
       else items.push(invChip);
       tallerDraft.checklist.inventory.items = items;
-      renderTallerIngresoForm();
+      renderTallerIngresoForm({ keepScroll: true });
       return;
     }
     var pctSet = t.getAttribute("data-pct-set");
@@ -2846,7 +2898,6 @@ function renderTallerStepBody() {
     html += renderTallerSummary();
   }
   box.innerHTML = html;
-  box.removeAttribute("data-bound");
   bindTallerIngresoControls(box);
   if (tallerWizStep === 1) {
     var plateEl = $('tiPlate');
@@ -3116,13 +3167,21 @@ async function lookupTallerDni() {
     }
   }
 }
-function renderTallerIngresoForm() {
+function renderTallerIngresoForm(opts) {
+  opts = opts || {};
+  var keepScroll = !!opts.keepScroll;
+  var y = window.scrollY || window.pageYOffset || 0;
   if ($("tallerSaveErr")) $("tallerSaveErr").textContent = "";
   renderTallerWizardProgress();
   renderTallerDraftBanner();
   renderTallerStepBody();
   renderTallerWizardActions();
-  window.scrollTo(0, 0);
+  if (keepScroll) {
+    window.scrollTo(0, y);
+    requestAnimationFrame(function () { window.scrollTo(0, y); });
+  } else {
+    window.scrollTo(0, 0);
+  }
 }
 function initTallerIngresoWizard() {
   if (!tallerWizSession) {

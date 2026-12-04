@@ -39,6 +39,22 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.64",
+    date: "2026-12-04",
+    items: [
+      {
+        kind: "arreglo",
+        text: "En el celular, al marcar un rayón o golpe en el croquis del auto queda una sola marca y la pantalla ya no salta arriba.",
+        to: "/ordenes",
+      },
+      {
+        kind: "mejora",
+        text: "El croquis del ingreso del taller se ve más claro, como la hoja de recepción en papel (frente, atrás y laterales).",
+        to: "/ordenes",
+      },
+    ],
+  },
+  {
     version: "1.3.63",
     date: "2026-12-04",
     items: [

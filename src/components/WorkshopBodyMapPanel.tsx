@@ -19,40 +19,73 @@ interface Props {
 }
 
 function CarSilhouette({ view }: { view: BodyMarkView }) {
-  if (view === "front" || view === "rear") {
+  const stroke = {
+    fill: "none" as const,
+    stroke: "currentColor",
+    strokeWidth: 2,
+    strokeLinejoin: "round" as const,
+    strokeLinecap: "round" as const,
+  };
+  const soft = {
+    fill: "none" as const,
+    stroke: "currentColor",
+    strokeWidth: 1.5,
+    strokeLinejoin: "round" as const,
+    opacity: 0.55,
+  };
+
+  if (view === "front") {
     return (
-      <g fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round">
-        <rect x="28" y="38" width="64" height="44" rx="8" />
-        <path d="M36 38 L42 22 H78 L84 38" />
-        <rect x="40" y="26" width="40" height="12" rx="2" opacity="0.55" />
-        <circle cx="40" cy="86" r="7" />
-        <circle cx="80" cy="86" r="7" />
-        {view === "front" ? (
-          <>
-            <rect x="34" y="48" width="14" height="8" rx="2" opacity="0.7" />
-            <rect x="72" y="48" width="14" height="8" rx="2" opacity="0.7" />
-          </>
-        ) : (
-          <>
-            <rect x="48" y="52" width="24" height="10" rx="2" opacity="0.55" />
-          </>
-        )}
+      <g pointerEvents="none">
+        <path d="M28 78 H92 L88 58 L78 42 H42 L32 58 Z" {...stroke} />
+        <path d="M42 42 L46 24 H74 L78 42" {...stroke} />
+        <path d="M48 26 H72 L74 40 H46 Z" {...soft} />
+        <path d="M34 58 H86" {...soft} />
+        <rect x="50" y="62" width="20" height="8" rx="1.5" {...soft} />
+        <rect x="34" y="60" width="12" height="7" rx="2" {...soft} />
+        <rect x="74" y="60" width="12" height="7" rx="2" {...soft} />
+        <path d="M28 66 L18 62 M92 66 L102 62" {...stroke} />
+        <ellipse cx="38" cy="86" rx="9" ry="5" {...stroke} />
+        <ellipse cx="82" cy="86" rx="9" ry="5" {...stroke} />
       </g>
     );
   }
+
+  if (view === "rear") {
+    return (
+      <g pointerEvents="none">
+        <path d="M28 78 H92 L88 56 L76 40 H44 L32 56 Z" {...stroke} />
+        <path d="M44 40 L48 22 H72 L76 40" {...stroke} />
+        <path d="M50 24 H70 L72 38 H48 Z" {...soft} />
+        <path d="M34 56 H86" {...soft} />
+        <rect x="52" y="58" width="16" height="10" rx="1.5" {...soft} />
+        <rect x="34" y="60" width="14" height="6" rx="1.5" {...soft} />
+        <rect x="72" y="60" width="14" height="6" rx="1.5" {...soft} />
+        <path d="M28 66 L18 62 M92 66 L102 62" {...stroke} />
+        <ellipse cx="38" cy="86" rx="9" ry="5" {...stroke} />
+        <ellipse cx="82" cy="86" rx="9" ry="5" {...stroke} />
+      </g>
+    );
+  }
+
   const flip = view === "right";
   return (
     <g
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinejoin="round"
+      pointerEvents="none"
       transform={flip ? "translate(120,0) scale(-1,1)" : undefined}
     >
-      <path d="M18 70 H28 L38 42 H78 L92 58 H104 V78 H18 Z" />
-      <path d="M40 42 L46 28 H70 L78 42" opacity="0.85" />
-      <circle cx="40" cy="80" r="8" />
-      <circle cx="88" cy="80" r="8" />
+      <path
+        d="M14 72 H26 L34 48 H52 L58 30 H86 L98 48 H108 V72 H98 C96 82 88 88 80 88 C72 88 66 82 64 72 H40 C38 82 30 88 22 88 C14 88 10 80 14 72 Z"
+        {...stroke}
+      />
+      <path d="M58 30 L64 48 H86 L80 30 Z" {...soft} />
+      <path d="M52 48 L58 30" {...soft} />
+      <path d="M70 48 V68 M86 48 V68" {...soft} />
+      <circle cx="30" cy="78" r="10" {...stroke} />
+      <circle cx="30" cy="78" r="4" {...soft} />
+      <circle cx="88" cy="78" r="10" {...stroke} />
+      <circle cx="88" cy="78" r="4" {...soft} />
+      <path d="M50 42 H46" {...soft} />
     </g>
   );
 }
@@ -66,13 +99,16 @@ function MarkGlyph({ kind }: { kind: BodyMarkKind }) {
         fontSize="14"
         fontWeight="800"
         fill="currentColor"
+        pointerEvents="none"
       >
         ×
       </text>
     );
   }
   if (kind === "golpe") {
-    return <circle r="5.5" fill="none" stroke="currentColor" strokeWidth="2.2" />;
+    return (
+      <circle r="5.5" fill="none" stroke="currentColor" strokeWidth="2.2" pointerEvents="none" />
+    );
   }
   return (
     <polygon
@@ -80,6 +116,7 @@ function MarkGlyph({ kind }: { kind: BodyMarkKind }) {
       fill="none"
       stroke="currentColor"
       strokeWidth="2"
+      pointerEvents="none"
     />
   );
 }
@@ -176,6 +213,7 @@ export default function WorkshopBodyMapPanel({
                   onClick={
                     editable
                       ? (ev) => {
+                          ev.preventDefault();
                           const svg = ev.currentTarget;
                           const rect = svg.getBoundingClientRect();
                           const x = (ev.clientX - rect.left) / rect.width;
@@ -190,6 +228,7 @@ export default function WorkshopBodyMapPanel({
                     <g
                       key={m.id}
                       transform={`translate(${m.x * 120}, ${m.y * 100})`}
+                      pointerEvents="none"
                       className={
                         m.kind === "rayon"
                           ? "text-[var(--color-warning)]"
@@ -222,7 +261,10 @@ export default function WorkshopBodyMapPanel({
               {editable ? (
                 <button
                   type="button"
-                  onClick={() => removeMark(m.id)}
+                  onClick={(ev) => {
+                    ev.preventDefault();
+                    removeMark(m.id);
+                  }}
                   className="shrink-0 text-[var(--color-danger)] hover:underline"
                   aria-label="Quitar marca"
                 >
