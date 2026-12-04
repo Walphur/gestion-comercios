@@ -128,14 +128,58 @@ export const BODY_MARK_VIEW_LABELS: Record<BodyMarkView, string> = {
   right: "Derecha",
 };
 
-export const BODY_MARK_KINDS = ["rayon", "golpe", "faltante"] as const;
+/** Kinds históricos + extensiones aditivas (sin migración). */
+export const BODY_MARK_KINDS = [
+  "rayon",
+  "golpe",
+  "abolladura",
+  "faltante",
+  "rotura",
+  "otro",
+] as const;
 export type BodyMarkKind = (typeof BODY_MARK_KINDS)[number];
 
 export const BODY_MARK_KIND_LABELS: Record<BodyMarkKind, string> = {
   rayon: "Rayón",
   golpe: "Golpe",
+  abolladura: "Abolladura",
   faltante: "Faltante",
+  rotura: "Rotura",
+  otro: "Otro",
 };
+
+/** Glifo corto para leyenda / chips. */
+export const BODY_MARK_KIND_GLYPHS: Record<BodyMarkKind, string> = {
+  rayon: "×",
+  golpe: "○",
+  abolladura: "◇",
+  faltante: "△",
+  rotura: "＋",
+  otro: "□",
+};
+
+/** Clases semánticas (tokens) por tipo de marca. */
+export function bodyMarkKindTone(
+  kind: BodyMarkKind,
+): "warning" | "danger" | "mute" | "info" {
+  if (kind === "rayon" || kind === "abolladura") return "warning";
+  if (kind === "golpe" || kind === "rotura") return "danger";
+  if (kind === "faltante") return "mute";
+  return "info";
+}
+
+/** Acepta kinds viejos; desconocidos → otro (no descarta la marca). */
+export function coerceBodyMarkKind(raw: unknown): BodyMarkKind {
+  if (typeof raw !== "string") return "otro";
+  const v = raw.trim().toLowerCase();
+  if ((BODY_MARK_KINDS as readonly string[]).includes(v)) return v as BodyMarkKind;
+  // Alias legados / typos frecuentes
+  if (v === "rayones" || v === "scratch") return "rayon";
+  if (v === "dent" || v === "golpeo") return "golpe";
+  if (v === "crack" || v === "roto") return "rotura";
+  if (v === "missing" || v === "falta") return "faltante";
+  return "otro";
+}
 
 export interface WorkshopBodyMark {
   id: string;
@@ -161,8 +205,54 @@ export const INVENTORY_CHIP_OPTIONS = [
 ] as const;
 
 export interface WorkshopInventory {
+  /** Ítems presentes (legado + vigente). */
   items: string[];
+  /** Ítems marcados faltantes (aditivo; históricos sin este campo = ok). */
+  missing?: string[];
   notes?: string;
+}
+
+export type InventoryItemState = "presente" | "faltante" | "no_revisado";
+
+export function inventoryItemState(
+  inventory: WorkshopInventory | undefined,
+  chip: string,
+): InventoryItemState {
+  if (!inventory) return "no_revisado";
+  if (inventory.items.includes(chip)) return "presente";
+  if (inventory.missing?.includes(chip)) return "faltante";
+  return "no_revisado";
+}
+
+/** Ciclo Presente → Faltante → No revisado → Presente. */
+export function cycleInventoryItem(
+  inventory: WorkshopInventory | undefined,
+  chip: string,
+): WorkshopInventory {
+  const items = [...(inventory?.items ?? [])];
+  const missing = [...(inventory?.missing ?? [])];
+  const notes = inventory?.notes;
+  const state = inventoryItemState(inventory, chip);
+  const without = (arr: string[]) => arr.filter((x) => x !== chip);
+  if (state === "no_revisado") {
+    return {
+      items: [...without(items), chip],
+      missing: without(missing),
+      ...(notes ? { notes } : {}),
+    };
+  }
+  if (state === "presente") {
+    return {
+      items: without(items),
+      missing: [...without(missing), chip],
+      ...(notes ? { notes } : {}),
+    };
+  }
+  return {
+    items: without(items),
+    missing: without(missing),
+    ...(notes ? { notes } : {}),
+  };
 }
 
 export interface WorkshopChecklist {
@@ -305,10 +395,6 @@ function isBodyMarkView(v: unknown): v is BodyMarkView {
   return typeof v === "string" && (BODY_MARK_VIEWS as readonly string[]).includes(v);
 }
 
-function isBodyMarkKind(v: unknown): v is BodyMarkKind {
-  return typeof v === "string" && (BODY_MARK_KINDS as readonly string[]).includes(v);
-}
-
 function clamp01(n: number): number {
   if (!Number.isFinite(n)) return 0.5;
   return Math.max(0, Math.min(1, n));
@@ -335,7 +421,10 @@ export function normalizeBodyMarks(raw: unknown): WorkshopBodyMark[] | undefined
   for (const item of raw) {
     if (!item || typeof item !== "object") continue;
     const m = item as Record<string, unknown>;
-    if (!isBodyMarkView(m.view) || !isBodyMarkKind(m.kind)) continue;
+    if (!isBodyMarkView(m.view)) continue;
+    // kind desconocido → otro (conserva la marca; no rompe históricos)
+    if (m.kind == null || m.kind === "") continue;
+    const kind = coerceBodyMarkKind(m.kind);
     const id =
       typeof m.id === "string" && m.id.trim()
         ? m.id.trim()
@@ -346,7 +435,7 @@ export function normalizeBodyMarks(raw: unknown): WorkshopBodyMark[] | undefined
       view: m.view,
       x: clamp01(Number(m.x)),
       y: clamp01(Number(m.y)),
-      kind: m.kind,
+      kind,
       ...(note ? { note } : {}),
     });
   }
@@ -355,13 +444,23 @@ export function normalizeBodyMarks(raw: unknown): WorkshopBodyMark[] | undefined
 
 export function normalizeInventory(raw: unknown): WorkshopInventory | undefined {
   if (!raw || typeof raw !== "object") return undefined;
-  const r = raw as { items?: unknown; notes?: unknown };
+  const r = raw as { items?: unknown; missing?: unknown; notes?: unknown };
   const items = Array.isArray(r.items)
     ? r.items.filter((x): x is string => typeof x === "string" && x.trim().length > 0).map((x) => x.trim())
     : [];
+  const missingRaw = Array.isArray(r.missing)
+    ? r.missing.filter((x): x is string => typeof x === "string" && x.trim().length > 0).map((x) => x.trim())
+    : [];
+  // Un ítem no puede estar en ambos; prioriza presente.
+  const itemSet = new Set(items);
+  const missing = missingRaw.filter((x) => !itemSet.has(x));
   const notes = typeof r.notes === "string" && r.notes.trim() ? r.notes.trim() : undefined;
-  if (!items.length && !notes) return undefined;
-  return { items, ...(notes ? { notes } : {}) };
+  if (!items.length && !missing.length && !notes) return undefined;
+  return {
+    items,
+    ...(missing.length ? { missing } : {}),
+    ...(notes ? { notes } : {}),
+  };
 }
 
 export function emptyWorkshopChecklist(): WorkshopChecklist {
@@ -419,7 +518,13 @@ export function formatBodyMarksLegacySummary(marks: WorkshopBodyMark[] | undefin
 
 export function formatBodyMarksDamagesSummary(marks: WorkshopBodyMark[] | undefined): string {
   if (!marks?.length) return "";
-  const relevant = marks.filter((m) => m.kind === "golpe" || m.kind === "faltante");
+  const relevant = marks.filter(
+    (m) =>
+      m.kind === "golpe" ||
+      m.kind === "abolladura" ||
+      m.kind === "faltante" ||
+      m.kind === "rotura",
+  );
   if (!relevant.length) return "";
   return relevant
     .map((m) => {
@@ -432,11 +537,25 @@ export function formatBodyMarksDamagesSummary(marks: WorkshopBodyMark[] | undefi
 export function formatInventoryLegacyBelongings(inventory: WorkshopInventory | undefined): string {
   if (!inventory) return "";
   const items = inventory.items.filter(Boolean);
+  const missing = (inventory.missing ?? []).filter(Boolean);
   const notes = inventory.notes?.trim() || "";
-  if (!items.length && !notes) return "";
-  if (!items.length) return notes;
-  if (!notes) return items.join(", ");
-  return `${items.join(", ")} · ${notes}`;
+  const parts: string[] = [];
+  if (items.length) parts.push(items.join(", "));
+  if (missing.length) parts.push(`Falta: ${missing.join(", ")}`);
+  if (notes) parts.push(notes);
+  return parts.join(" · ");
+}
+
+/** Conteos por tipo de marca (resumen croquis). */
+export function bodyMarkCountsByKind(
+  marks: WorkshopBodyMark[] | undefined,
+): Partial<Record<BodyMarkKind, number>> {
+  const counts: Partial<Record<BodyMarkKind, number>> = {};
+  if (!marks?.length) return counts;
+  for (const m of marks) {
+    counts[m.kind] = (counts[m.kind] ?? 0) + 1;
+  }
+  return counts;
 }
 
 /** Genera resúmenes legados para PDF / historial / campos planos antiguos. */

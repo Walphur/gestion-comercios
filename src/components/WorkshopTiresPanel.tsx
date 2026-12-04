@@ -130,7 +130,11 @@ export default function WorkshopTiresPanel({
               </div>
               {editable ? (
                 <>
-                  <div className="flex min-w-0 flex-wrap gap-1.5" role="group" aria-label={`Desgaste ${TIRE_POSITION_LABELS[pos]}`}>
+                  <div
+                    className="grid min-w-0 grid-cols-5 gap-1"
+                    role="group"
+                    aria-label={`Desgaste ${TIRE_POSITION_LABELS[pos]}`}
+                  >
                     {CHECKLIST_PCT_STEPS.map((step) => (
                       <button
                         key={step}
@@ -140,10 +144,10 @@ export default function WorkshopTiresPanel({
                           setPct(pos, step);
                         }}
                         aria-pressed={pct === step && Boolean(entry)}
-                        className={`min-h-9 rounded-full border px-2.5 text-xs font-medium ${
+                        className={`min-h-9 rounded-lg border px-1 text-[0.7rem] font-semibold tabular-nums ${
                           entry && pct === step
                             ? "border-brand-500 bg-brand-50 text-brand-800 dark:bg-brand-900/40 dark:text-brand-100"
-                            : "border-[var(--color-panel-border)] text-ink-muted hover:text-ink"
+                            : "border-[var(--color-panel-border)] bg-[var(--color-panel)] text-ink-muted hover:text-ink"
                         }`}
                       >
                         {step}%
@@ -151,7 +155,7 @@ export default function WorkshopTiresPanel({
                     ))}
                   </div>
                   <p className="mb-1.5 mt-3 text-xs font-medium text-ink-muted">Fallas</p>
-                  <div className="flex min-w-0 flex-wrap gap-1.5">
+                  <div className="grid min-w-0 grid-cols-2 gap-1.5 sm:grid-cols-4">
                     {TIRE_FAULT_IDS.map((fault) => {
                       const on = faults.includes(fault);
                       return (
@@ -163,10 +167,10 @@ export default function WorkshopTiresPanel({
                             toggleFault(pos, fault);
                           }}
                           aria-pressed={on}
-                          className={`min-h-9 rounded-full border px-2.5 text-xs font-medium ${
+                          className={`min-h-9 rounded-xl border px-2 text-[0.7rem] font-medium ${
                             on
                               ? "border-[var(--color-danger)]/45 bg-[var(--color-danger-bg)] text-[var(--color-danger)]"
-                              : "border-[var(--color-panel-border)] text-ink-muted hover:text-ink"
+                              : "border-[var(--color-panel-border)] bg-[var(--color-panel)] text-ink-muted hover:text-ink"
                           }`}
                         >
                           {TIRE_FAULT_SHORT_LABELS[fault]}

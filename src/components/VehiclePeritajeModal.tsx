@@ -34,6 +34,7 @@ import {
 import FuelLevelPicker from "./FuelLevelPicker";
 import WorkshopBodyMapPanel from "./WorkshopBodyMapPanel";
 import WorkshopChecklistPanel from "./WorkshopChecklistPanel";
+import WorkshopInventoryPanel from "./WorkshopInventoryPanel";
 import WorkshopTiresPanel from "./WorkshopTiresPanel";
 
 interface Props {
@@ -454,37 +455,63 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
         </div>
       ) : (
         <div className="max-h-[75vh] space-y-3 overflow-y-auto pr-1">
-          <div
-            className="grid min-w-0 grid-cols-6 gap-1"
-            role="tablist"
-            aria-label="Pasos del peritaje"
-          >
-            {WIZARD_STEPS.map((step) => {
-              const on = step.id === wizardStep;
-              const done = step.id < wizardStep;
-              return (
-                <button
-                  key={step.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={on}
-                  aria-label={`Paso ${step.id}: ${step.label}`}
-                  onClick={() => setWizardStep(step.id)}
-                  className={`min-h-11 min-w-0 rounded-xl px-0.5 py-1.5 text-[0.65rem] font-bold leading-tight sm:px-1 sm:text-xs ${
-                    on
-                      ? "bg-ink text-white shadow-sm"
-                      : done
-                        ? "bg-[var(--color-success-bg)] text-[var(--color-success)]"
-                        : "bg-[var(--color-input-bg)] text-ink-muted"
-                  }`}
-                >
-                  <span className="sm:hidden">{step.id}</span>
-                  <span className="hidden sm:inline">
-                    {step.id}. {step.label}
-                  </span>
-                </button>
-              );
-            })}
+          {/* Stepper desktop: barra horizontal; mobile: compacta + nombre */}
+          <div className="min-w-0 rounded-xl border border-[var(--color-panel-border)] bg-[var(--color-input-bg)] px-3 py-2.5">
+            <div className="mb-2 flex items-center justify-between gap-2 sm:mb-3">
+              <p className="font-display text-sm font-semibold text-ink">
+                {WIZARD_STEPS[wizardStep - 1]?.label}
+              </p>
+              <span className="shrink-0 text-xs font-medium tabular-nums text-ink-muted">
+                {wizardStep} / 6
+              </span>
+            </div>
+            <ol
+              className="flex min-w-0 items-center gap-1"
+              aria-label="Pasos del peritaje"
+            >
+              {WIZARD_STEPS.map((step, idx) => {
+                const on = step.id === wizardStep;
+                const done = step.id < wizardStep;
+                return (
+                  <li key={step.id} className="flex min-w-0 flex-1 items-center gap-1">
+                    <button
+                      type="button"
+                      aria-current={on ? "step" : undefined}
+                      aria-label={`Paso ${step.id}: ${step.label}`}
+                      onClick={() => setWizardStep(step.id)}
+                      className={`flex min-h-10 w-full min-w-0 items-center justify-center gap-1.5 rounded-lg px-1 text-xs font-semibold transition-colors ${
+                        on
+                          ? "bg-ink text-white shadow-sm"
+                          : done
+                            ? "bg-[var(--color-success-bg)] text-[var(--color-success)]"
+                            : "bg-[var(--color-panel)] text-ink-muted"
+                      }`}
+                    >
+                      <span
+                        className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[0.65rem] font-bold ${
+                          on
+                            ? "bg-white/20"
+                            : done
+                              ? "bg-[var(--color-success)]/20"
+                              : "bg-black/5 dark:bg-white/10"
+                        }`}
+                      >
+                        {done && !on ? "✓" : step.id}
+                      </span>
+                      <span className="hidden truncate lg:inline">{step.label}</span>
+                    </button>
+                    {idx < WIZARD_STEPS.length - 1 ? (
+                      <span
+                        className={`hidden h-0.5 w-2 shrink-0 rounded-full sm:block ${
+                          done ? "bg-[var(--color-success)]" : "bg-[var(--color-panel-border)]"
+                        }`}
+                        aria-hidden
+                      />
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ol>
           </div>
 
           {draftHint ? (
@@ -502,13 +529,6 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
               </button>
             </div>
           ) : null}
-
-          <p className="font-display text-sm font-semibold text-ink">
-            {WIZARD_STEPS[wizardStep - 1]?.label}
-            <span className="ml-2 font-sans text-xs font-medium text-ink-muted">
-              Paso {wizardStep} de 6
-            </span>
-          </p>
 
           {wizardStep === 1 ? (
             <div className="space-y-3">
@@ -624,11 +644,12 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
                 placeholder="Tapizados, tablero, olor…"
                 rows={2}
               />
+              <WorkshopInventoryPanel value={checklist} onChange={setChecklist} />
               <TextArea
-                label="Accesorios / pertenencias"
+                label="Pertenencias (texto libre)"
                 value={belongings}
                 onChange={(e) => setBelongings(e.target.value)}
-                placeholder="Documentación, herramientas…"
+                placeholder="Detalle extra si el inventario no alcanza…"
                 rows={2}
               />
               <TextArea
@@ -642,22 +663,31 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
 
           {wizardStep === 6 ? (
             <div className="space-y-3">
-              <div className="rounded-xl border border-[var(--color-panel-border)] px-3 py-3 text-sm">
-                <p className="font-medium text-ink">{formatVehicleLabel(vehicle)}</p>
+              <div className="rounded-xl border border-[var(--color-panel-border)] bg-[var(--color-input-bg)] px-3 py-3 text-sm">
+                <p className="text-[0.65rem] font-bold uppercase tracking-wide text-ink-muted">
+                  Informe de inspección
+                </p>
+                <p className="mt-1 font-display text-base font-semibold text-ink">
+                  {formatVehicleLabel(vehicle)}
+                </p>
                 <p className="text-ink-muted">
                   {odometer !== "" ? `${Number(odometer).toLocaleString("es-AR")} km` : "Sin km"}
                   {checklist.motivo.trim() ? ` · ${checklist.motivo.trim()}` : ""}
+                  {editingId != null ? ` · #${editingId}` : ""}
                 </p>
               </div>
               {(
                 [
-                  ["Correcto / bueno", summaryBuckets.ok, "ok"],
+                  ["Estado mecánico · OK", summaryBuckets.ok, "ok"],
                   ["Atención / desgaste", summaryBuckets.warn, "warn"],
-                  ["Urgente / fallas", summaryBuckets.bad, "bad"],
-                  ["No revisado", summaryBuckets.mute, "mute"],
+                  ["Hallazgos / fallas", summaryBuckets.bad, "bad"],
+                  ["Sin revisar", summaryBuckets.mute, "mute"],
                 ] as const
               ).map(([title, itemsList, tone]) => (
-                <div key={title} className="min-w-0 space-y-2">
+                <div
+                  key={title}
+                  className="min-w-0 space-y-2 rounded-xl border border-[var(--color-panel-border)] px-3 py-3"
+                >
                   <p className="text-sm font-semibold text-ink">{title}</p>
                   <div className="flex min-w-0 flex-wrap gap-1.5">
                     {itemsList.length === 0 ? (
@@ -676,6 +706,7 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
                 formatBodyMarksLegacySummary(checklist.body_marks) ||
                 formatInventoryLegacyBelongings(checklist.inventory)) && (
                 <div className="rounded-xl border border-[var(--color-panel-border)] px-3 py-3 text-sm text-ink-muted">
+                  <p className="mb-1.5 text-sm font-semibold text-ink">Exterior · fluidos · inventario</p>
                   {fuelLevel ? <p>Combustible: {fuelLevel}</p> : null}
                   {formatTiresLegacySummary(checklist.tires) ? (
                     <p>Neumáticos: {formatTiresLegacySummary(checklist.tires)}</p>

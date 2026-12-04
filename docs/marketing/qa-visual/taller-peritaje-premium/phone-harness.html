@@ -1,0 +1,2635 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>QA · Peritaje premium (phone.ts)</title>
+<style>
+
+  :root {
+    color-scheme: light;
+    --bar: calc(62px + env(safe-area-inset-top));
+    --bg: #eef2f6;
+    --ink: #0f172a;
+    --muted: #64748b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; min-height: 100dvh; overflow-x: hidden; }
+  html { background: #1d4ed8; }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-width: 0;
+    overscroll-behavior-y: none;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: #1d4ed8;
+    color: #fff;
+    min-height: var(--bar);
+    padding: calc(10px + env(safe-area-inset-top)) 12px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  body.busy header::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 2px;
+    background: #fb923c;
+  }
+  header h1 { margin: 0; flex: 1; font-size: 1.15rem; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mark {
+    width: 36px; height: 36px; flex: 0 0 36px;
+    background: #000; border-radius: 10px; padding: 0; overflow: hidden;
+    display: block;
+  }
+  .mark img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  button.menu {
+    width: 40px; height: 40px; flex: 0 0 40px; padding: 0;
+    background: transparent; color: #fff; border-radius: 10px;
+    display: grid; place-items: center;
+  }
+  button.menu svg { width: 22px; height: 22px; display: block; }
+  .backdrop { position: fixed; left: 0; right: 0; bottom: 0; top: var(--bar); background: rgba(15, 23, 42, 0.4); z-index: 30; }
+  .drawer {
+    position: fixed; top: var(--bar); left: 0; bottom: 0; width: min(280px, 86vw);
+    background: #fff; z-index: 31; overflow: auto;
+    padding: 8px 10px calc(12px + env(safe-area-inset-bottom));
+    box-shadow: 8px 0 24px rgba(15, 23, 42, 0.12);
+    animation: slide .16s ease;
+  }
+  .drawer-shop { margin: 8px 12px 4px; font-weight: 700; font-size: 1rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .drawer .sec { margin: 12px 12px 4px; font-size: 0.7rem; letter-spacing: 0.08em; color: #64748b; font-weight: 700; }
+  .drawer button {
+    width: 100%; text-align: left; background: transparent; color: #0f172a; margin: 2px 0;
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  }
+  .drawer button svg { width: 20px; height: 20px; flex: 0 0 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .drawer button.on { background: #1d4ed8; color: #fff; }
+  .drawer button.quiet { color: #64748b; margin-top: 10px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .tile {
+    width: 100%; min-width: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    background: #fff; color: #1d4ed8; border-radius: 14px; padding: 10px 4px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  }
+  .tile b { display: block; max-width: 100%; font-size: 0.72rem; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tile svg { width: 22px; height: 22px; }
+  .tile.green { color: #16a34a; }
+  .tile.amber { color: #d97706; }
+  .tile svg, .tabbar svg, .cartfab svg {
+    width: 28px; height: 28px; display: block;
+    fill: none; stroke: currentColor; stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+  main { padding: 12px 14px calc(84px + env(safe-area-inset-bottom) / 2); max-width: 640px; margin: 0 auto; min-width: 0; overflow-x: hidden; }
+  main.notabs { padding-bottom: 18px; }
+  /* Ingreso taller: espacio para acciones fijas + tabbar + safe-area */
+  #tallerIngresoView:not(.hidden) { padding-bottom: calc(210px + env(safe-area-inset-bottom)); }
+  .card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    min-width: 0;
+  }
+  label { display: block; font-size: 0.78rem; color: #475569; margin-bottom: 4px; }
+  input, button, a.primary { font: inherit; }
+  input {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid #d5deea;
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 16px;
+    background: #f8fafc;
+  }
+  button, a.primary {
+    border: 0;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 0.95rem;
+    font-weight: 650;
+    cursor: pointer;
+    text-decoration: none;
+    text-align: center;
+  }
+  button.primary, a.primary { background: #1d4ed8; color: #fff; width: 100%; display: block; }
+  button.ghost { background: #e8eef6; color: #0f2744; }
+  button.textbtn {
+    background: transparent;
+    color: #1d4ed8;
+    padding: 8px 0;
+    width: auto;
+    font-size: 0.85rem;
+  }
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #fff;
+    border-radius: 14px;
+    padding: 0 12px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    min-width: 0;
+  }
+  .search span { color: #94a3b8; display: grid; place-items: center; }
+  .search svg { width: 18px; height: 18px; display: block; }
+  .search input { border: 0; background: transparent; padding: 12px 0; box-shadow: none; }
+  button.add {
+    width: 100%;
+    margin-bottom: 12px;
+    box-shadow: none;
+  }
+  .grow { flex: 1; min-width: 0; }
+  .name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meta { color: #64748b; font-size: 0.85rem; margin-top: 2px; }
+  .err { color: #b91c1c; font-size: 0.85rem; margin-top: 8px; }
+  .note { color: #475569; font-size: 0.82rem; line-height: 1.45; }
+  .banner { background: #fff7ed; color: #9a3412; border-radius: 12px; padding: 10px 12px; font-size: 0.82rem; margin-bottom: 12px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; min-width: 0; }
+  .span2 { grid-column: 1 / -1; min-width: 0; }
+  .pcard {
+    position: relative;
+    background: #fff;
+    border-radius: 12px;
+    padding: 10px 10px 12px;
+    min-width: 0;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    display: flex;
+    flex-direction: column;
+  }
+  .pcard.open { grid-column: 1 / -1; }
+  button.pcard { width: 100%; color: inherit; background: #fff; }
+  .pname {
+    font-weight: 650;
+    font-size: 0.86rem;
+    line-height: 1.25;
+    min-height: 2.15em;
+    padding-right: 34px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .pmeta { color: #64748b; font-size: 0.75rem; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ask, .stock.on { color: #15803d; font-size: 0.72rem; font-weight: 650; margin-top: 6px; }
+  .stock.off { color: #b91c1c; font-size: 0.72rem; font-weight: 650; margin-top: 6px; }
+  button.round {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #334155;
+    display: grid;
+    place-items: center;
+  }
+  button.round svg { display: block; }
+  .groupline { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; padding: 6px 2px 0; }
+  .groupline strong {
+    min-width: 0; font-size: 0.92rem;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .groupline .textbtn { flex: 0 0 auto; padding-top: 0; }
+  .editor { padding: 0 0 12px; }
+  .editor > .primary { margin-top: 12px; }
+  .hidden { display: none !important; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 12px; background: #fff; padding: 4px; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); }
+  .tabs button { flex: 1; min-width: 0; background: transparent; color: #334155; }
+  .tabs button.on { background: #1d4ed8; color: #fff; }
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kpi { background: #fff; border-radius: 16px; padding: 12px; min-width: 0; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06); }
+  .kpi b { display: block; font-size: 1.15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hero-stat {
+    background: #1e3a8a;
+    color: #fff; border-radius: 18px; padding: 16px; margin-bottom: 12px; min-width: 0;
+  }
+  .hero-stat .meta { color: rgba(255,255,255,.72); }
+  .hero-stat b {
+    display: block; margin-top: 4px; font-weight: 750; letter-spacing: -0.03em;
+    font-size: clamp(1.45rem, 7vw, 2rem);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .delta { margin-top: 6px; font-size: 0.85rem; font-weight: 650; color: rgba(255,255,255,.82); }
+  .delta.up { color: #bbf7d0; }
+  .delta.down { color: #fecaca; }
+  .chart { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 10px; }
+  .chart button {
+    width: 100%; min-width: 0; height: 108px; padding: 0; border-radius: 8px;
+    background: transparent; color: #64748b; font-size: 0.68rem; font-weight: 700;
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px;
+  }
+  .chart .plot { width: 100%; height: 82px; display: flex; align-items: flex-end; justify-content: center; }
+  .chart i {
+    display: block; width: min(18px, 70%); min-height: 4px;
+    border-radius: 7px 7px 3px 3px; background: #e2e8f0;
+  }
+  .chart button.has i { background: #93c5fd; min-height: 8px; }
+  .chart button.on { color: #1d4ed8; }
+  .chart button.on i { background: #1d4ed8; }
+  .chart button.empty i { height: 4px !important; background: #e2e8f0; }
+  .chart em { font-style: normal; line-height: 1; }
+  .bar { height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-top: 6px; }
+  .bar span { display: block; height: 100%; background: #1d4ed8; }
+  .line { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid #e2e8f0; min-width: 0; }
+  .line span { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .line strong { flex-shrink: 0; }
+  .price { font-size: 1.12rem; font-weight: 750; margin-top: 8px; color: #0f172a; letter-spacing: -0.02em; }
+  .stepper { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .stepper button { width: 44px; height: 44px; padding: 0; font-size: 1.35rem; border-radius: 14px; }
+  .stepper .count { flex: 1; text-align: center; font-weight: 700; font-size: 1.15rem; }
+  .panel { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .install { width: 100%; margin-top: 10px; }
+  .install-card { border: 1px solid #dbe7ff; }
+  #leave { margin-top: 4px; background: transparent; color: #64748b; }
+  .scan {
+    position: fixed; inset: 0; z-index: 40; background: #0f172a;
+    display: flex; flex-direction: column; gap: 10px;
+    padding: calc(12px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));
+  }
+  .scan video { width: 100%; flex: 1; min-height: 0; object-fit: cover; border-radius: 16px; background: #000; }
+  .scan .note { color: #e2e8f0; margin: 0; }
+  .tabbar {
+    position: fixed; z-index: 25;
+    left: 50%; transform: translateX(-50%);
+    bottom: calc(5px + env(safe-area-inset-bottom) / 2);
+    width: min(640px, calc(100% - 28px));
+    min-width: 0;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: #0f172a; color: #94a3b8;
+    padding: 8px 6px;
+    border-radius: 26px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+  }
+  .tabbar button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    background: transparent; color: inherit; border-radius: 10px;
+    padding: 6px 2px 4px; font-size: 0.68rem; font-weight: 650; line-height: 1.1; min-width: 0;
+  }
+  .tabbar button span { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tabbar svg { width: 22px; height: 22px; }
+  .tabbar button.on { color: #fb923c; }
+  .cartfab {
+    position: fixed; z-index: 24;
+    right: max(16px, calc(50vw - 304px));
+    bottom: calc(82px + env(safe-area-inset-bottom) / 2);
+    width: 58px; height: 58px; padding: 0; border-radius: 999px;
+    background: #111827; color: #fff;
+    display: grid; place-items: center;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.35);
+  }
+  .cartfab svg { width: 26px; height: 26px; }
+  .cartfab .badge {
+    position: absolute; top: -4px; right: -4px;
+    min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px;
+    background: #f97316; color: #fff; font-size: 0.72rem; font-weight: 750; line-height: 22px;
+  }
+  .cart-screen {
+    background: #111827; color: #e5e7eb; border-radius: 22px; padding: 14px 14px 18px; min-width: 0;
+    min-height: calc(100dvh - var(--bar) - 92px - env(safe-area-inset-bottom) / 2);
+  }
+  #sellList { padding-bottom: 72px; }
+  #sellList .pname { min-height: 0; padding-right: 0; }
+  #sellList .price { margin-top: 6px; font-size: 1.02rem; }
+  .toast {
+    position: fixed; z-index: 35;
+    left: 50%; transform: translateX(-50%);
+    width: min(612px, calc(100% - 28px));
+    bottom: calc(84px + env(safe-area-inset-bottom) / 2);
+    background: #0f172a; color: #fff;
+    border-radius: 14px; padding: 12px 14px; font-size: 0.86rem;
+  }
+  .toast.bad { background: #7f1d1d; }
+  /* Solo opacity: un transform en el contenedor rompe position:fixed de .taller-wiz-actions */
+  @keyframes rise { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slide { from { transform: translateX(-10px); } to { transform: none; } }
+  #homeView:not(.hidden), #sellView:not(.hidden), #productsView:not(.hidden), #reportsView:not(.hidden), #cartView:not(.hidden), #turnosView:not(.hidden),
+  #tallerHistView:not(.hidden), #tallerBoardView:not(.hidden), #tallerIngresoView:not(.hidden) {
+    animation: rise .16s ease;
+  }
+  .taller-actions { display: grid; gap: 10px; margin-bottom: 14px; }
+  .taller-actions .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .taller-actions button { min-height: 48px; }
+  .taller-actions .primary { min-height: 54px; font-size: 1.02rem; }
+  .taller-home-hero {
+    background: #0f172a; color: #fff; border-radius: 18px; padding: 16px 16px 14px;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+  }
+  .taller-home-hero .meta { color: rgba(255,255,255,.7); font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; }
+  .taller-home-hero .big { font-size: 2.1rem; font-weight: 800; line-height: 1.1; margin-top: 4px; letter-spacing: -0.02em; }
+  .taller-home-hero .hint { color: rgba(255,255,255,.72); font-size: 0.82rem; margin-top: 6px; }
+  .taller-kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .taller-kpi {
+    background: #fff; border-radius: 16px; padding: 12px; min-width: 0;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    border: 1px solid #e2e8f0; text-align: left;
+  }
+  .taller-kpi .lab { color: #64748b; font-size: 0.74rem; font-weight: 700; line-height: 1.25; }
+  .taller-kpi .num { display: block; margin-top: 4px; font-size: 1.45rem; font-weight: 800; color: #0f172a; font-variant-numeric: tabular-nums; }
+  .taller-kpi.warn { border-color: #fde68a; background: #fffbeb; border-left: 4px solid #d97706; }
+  .taller-kpi.warn .num { color: #b45309; }
+  .taller-kpi.work { border-color: #e2e8f0; background: #f8fafc; border-left: 4px solid #64748b; }
+  .taller-kpi.work .num { color: #334155; }
+  .taller-kpi.wait { border-color: #fed7aa; background: #fff7ed; border-left: 4px solid #c2410c; }
+  .taller-kpi.wait .num { color: #c2410c; }
+  .taller-kpi.ok { border-color: #bbf7d0; background: #f0fdf4; border-left: 4px solid #15803d; }
+  .taller-kpi.ok .num { color: #15803d; }
+  .taller-home-note { margin: 8px 0 0; color: #64748b; font-size: 0.78rem; line-height: 1.35; }
+  .taller-board-filters { display: grid; gap: 8px; margin-bottom: 12px; }
+  .taller-board-filters .search { margin: 0; }
+  .taller-filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .taller-filter-chips button {
+    width: auto; min-height: 42px; padding: 10px 14px; border-radius: 999px;
+    font-size: 0.8rem; font-weight: 700; color: #cbd5e1;
+    background: #111827; border: 1px solid #334155;
+  }
+  .taller-filter-chips button.on { background: #0f172a; color: #fff; border-color: #94a3b8; }
+  .taller-sync-banner {
+    background: #fff7ed; border: 1px solid #fdba74; color: #9a3412;
+    border-radius: 14px; padding: 10px 12px; font-size: 0.82rem; margin-bottom: 10px; line-height: 1.35;
+  }
+  .taller-sync-banner strong { display: block; margin-bottom: 2px; }
+  .taller-card {
+    background: #1f2937; border-radius: 16px; padding: 14px 14px 12px; margin-bottom: 10px;
+    border: 1px solid #334155; min-width: 0;
+  }
+  .taller-card.sync-err { border-color: #f87171; background: #7f1d1d; }
+  body.rubro-taller #homeBody .hero-stat,
+  body.rubro-taller #homeBody .kpis,
+  body.rubro-taller #homeBody .card { display: none; }
+  .wiz-card, .oil-block, .taller-section + .taller-chipgrid {
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  }
+  #tallerIngresoBody label { font-weight: 650; color: #334155; margin-top: 2px; }
+  #tallerIngresoBody input, #tallerIngresoBody textarea {
+    border: 1px solid #cbd5e1; background: #fff;
+  }
+  #tallerIngresoBody input:focus, #tallerIngresoBody textarea:focus {
+    outline: 2px solid #93c5fd; outline-offset: 1px; border-color: #60a5fa;
+  }
+  .taller-lookup-grid {
+    display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 12px;
+  }
+  @media (min-width: 560px) {
+    .taller-lookup-grid { grid-template-columns: 1fr 1fr; }
+  }
+  .taller-lookup-field { min-width: 0; }
+  .taller-lookup-field .hint {
+    margin: 4px 0 0; color: #64748b; font-size: 0.78rem; line-height: 1.35;
+  }
+  .taller-lookup-field .hint.ok { color: #15803d; }
+  .taller-lookup-field .hint.warn { color: #b45309; }
+  .taller-titular-card {
+    margin: 0 0 12px; padding: 12px 14px; border-radius: 14px;
+    border: 1px solid #cbd5e1; background: #f8fafc;
+    border-left: 4px solid #0f172a; min-width: 0;
+  }
+  .taller-titular-card.hidden { display: none; }
+  .taller-titular-card .eyebrow {
+    color: #64748b; font-size: 0.72rem; font-weight: 700;
+    letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .taller-titular-card .name {
+    margin-top: 4px; font-size: 1.05rem; font-weight: 800; color: #0f172a;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .taller-titular-card .meta {
+    margin-top: 4px; color: #475569; font-size: 0.86rem;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .taller-vehicle-pick { margin: 0 0 12px; min-width: 0; }
+  .taller-vehicle-pick.hidden { display: none; }
+  .taller-vehicle-pick .lab {
+    margin: 0 0 8px; font-weight: 700; color: #334155; font-size: 0.88rem;
+  }
+  .taller-vehicle-list { display: grid; gap: 8px; }
+  .taller-vehicle-list button {
+    display: grid; gap: 2px; text-align: left; min-width: 0; min-height: 52px;
+    padding: 12px 14px; border-radius: 14px; border: 1px solid #cbd5e1;
+    background: #fff; color: #0f172a;
+  }
+  .taller-vehicle-list button.on {
+    border-color: #0f172a; box-shadow: inset 0 0 0 1px #0f172a; background: #f1f5f9;
+  }
+  .taller-vehicle-list .plate {
+    font-weight: 800; letter-spacing: 0.04em; font-size: 0.98rem;
+  }
+  .taller-vehicle-list .sub {
+    color: #64748b; font-size: 0.8rem;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .taller-vehicle-rest {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-width: 0;
+  }
+  .taller-vehicle-rest .span2 { grid-column: 1 / -1; }
+  .taller-card .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; min-width: 0; }
+  .taller-card .plate { font-weight: 800; font-size: 1.12rem; color: #fff; letter-spacing: 0.02em; line-height: 1.2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .taller-card .vehicle { color: #e2e8f0; font-size: 0.92rem; font-weight: 600; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .taller-card .meta { color: #94a3b8; margin-top: 4px; font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .taller-card .row-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 8px; color: #94a3b8; font-size: 0.78rem; }
+  .taller-card .row-meta .ot { color: #e2e8f0; font-weight: 700; }
+  .taller-card .next {
+    margin-top: 10px; padding-top: 10px; border-top: 1px solid #334155;
+    color: #e2e8f0; font-size: 0.84rem; font-weight: 600; line-height: 1.35;
+  }
+  .taller-card .next span { color: #94a3b8; font-weight: 600; }
+  .hist-fiche { display: grid; gap: 12px; min-width: 0; }
+  .hist-hero {
+    background: #0f172a; color: #fff; border-radius: 18px; padding: 16px 14px 14px;
+    border: 1px solid #1e293b; min-width: 0;
+  }
+  .hist-hero .plate { font-size: 1.35rem; font-weight: 800; letter-spacing: 0.04em; line-height: 1.15; }
+  .hist-hero .veh { margin-top: 4px; color: #e2e8f0; font-weight: 650; font-size: 0.95rem; }
+  .hist-hero .owner { margin-top: 8px; color: #94a3b8; font-size: 0.82rem; line-height: 1.35; }
+  .hist-hero .facts {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px;
+  }
+  .hist-hero .fact {
+    background: #1e293b; color: #cbd5e1; border-radius: 999px; padding: 4px 10px;
+    font-size: 0.72rem; font-weight: 700;
+  }
+  .hist-sec-title {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin: 4px 0 8px; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em;
+    text-transform: uppercase; color: #64748b;
+  }
+  .hist-sec-title .n { color: #94a3b8; font-variant-numeric: tabular-nums; }
+  .hist-item {
+    background: #1f2937; border-radius: 14px; padding: 12px 12px 10px; margin-bottom: 8px;
+    border: 1px solid #334155; min-width: 0;
+  }
+  .hist-item .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; }
+  .hist-item .code { font-weight: 800; color: #fff; font-size: 0.95rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hist-item .body { color: #e2e8f0; font-size: 0.86rem; font-weight: 600; margin-top: 4px; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  .hist-item .meta { color: #94a3b8; margin-top: 6px; font-size: 0.78rem; line-height: 1.35; }
+  .hist-item .obs { margin-top: 8px; padding-top: 8px; border-top: 1px solid #334155; color: #cbd5e1; font-size: 0.78rem; line-height: 1.4; }
+  .hist-kind {
+    display: inline-block; border-radius: 999px; padding: 2px 9px; font-size: 0.68rem; font-weight: 800;
+    letter-spacing: 0.02em; white-space: nowrap;
+  }
+  .hist-kind.peritaje { background: #1e3a5f; color: #bfdbfe; }
+  .hist-kind.orden { background: #334155; color: #e2e8f0; }
+  .hist-kind.reparacion { background: #14532d; color: #bbf7d0; }
+  .hist-empty { color: #64748b; font-size: 0.82rem; margin: 0 0 8px; }
+  .badge-ok { background: #14532d; color: #bbf7d0; }
+  .badge-work { background: #334155; color: #e2e8f0; }
+  .badge-wait { background: #7c2d12; color: #fed7aa; }
+  .taller-chipgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .taller-chip {
+    display: flex; align-items: center; gap: 8px; min-height: 44px;
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+    padding: 10px 12px; color: #475569; font-size: 0.82rem; font-weight: 650;
+    box-shadow: 0 1px 2px rgba(15,23,42,.03);
+  }
+  .taller-chip.on { border-color: #fca5a5; background: #fef2f2; color: #b91c1c; }
+  .taller-chip input { width: 18px; height: 18px; accent-color: #dc2626; }
+  .taller-section { margin: 16px 0 8px; font-weight: 750; color: #0f172a; font-size: 0.92rem; }
+  .taller-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #334155; }
+  .taller-toggle:first-of-type { border-top: 0; }
+  .pct-block { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  .pct-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #0f172a; font-size: 0.9rem; font-weight: 650; }
+  .pct-fill { height: 10px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin: 10px 0 8px; }
+  .pct-fill > i { display: block; height: 100%; border-radius: 999px; background: #22c55e; }
+  .pct-fill.warn > i { background: #f59e0b; }
+  .pct-fill.bad > i { background: #ef4444; }
+  .pct-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
+  .pct-chips button { min-height: 36px; padding: 6px 2px; border-radius: 10px; font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums; background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; }
+  .pct-chips button.on { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .pct-block input[type=range] { width: 100%; accent-color: #22c55e; }
+  .chip-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+  @media (min-width: 420px) { .chip-row.cols-4, .chip-row.cols-5 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .chip-row.flex-wrap { display: flex; flex-wrap: wrap; }
+  .chip-row button {
+    width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 650;
+    background: #f8fafc; color: #475569; border: 1px solid #e2e8f0;
+  }
+  .chip-row.flex-wrap button { width: auto; }
+  .chip-row button.on { background: #0f172a; color: #fff; border-color: #0f172a; box-shadow: none; }
+  .chip-row button.on.ok { background: #dcfce7; color: #166534; border-color: #86efac; }
+  .chip-row button.on.warn { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+  .chip-row button.on.bad { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+  .cond-card {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; margin-bottom: 10px; min-width: 0;
+  }
+  .cond-card > .lab { font-weight: 700; font-size: 0.9rem; color: #0f172a; margin-bottom: 6px; }
+  .oil-block { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  .oil-block .lab { color: #0f172a; font-weight: 650; font-size: 0.9rem; }
+  .oil-block .val { color: #64748b; font-size: 0.78rem; margin-top: 4px; }
+  .oil-track { height: 12px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin: 10px 0; }
+  .oil-track > i { display: block; height: 100%; border-radius: 999px; }
+  .oil-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .oil-grid button {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    min-height: 52px; padding: 8px 4px; border-radius: 12px; font-size: 0.68rem; color: #475569; font-weight: 650;
+    background: #f8fafc; border: 1px solid #e2e8f0;
+  }
+  .oil-grid button.on { border-color: #0f172a; box-shadow: 0 0 0 2px rgba(15,23,42,.12); background: #fff; }
+  .oil-swatch { width: 100%; max-width: 28px; height: 18px; border-radius: 6px; border: 1px solid rgba(0,0,0,.35); }
+  .badge-soft { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 0.75rem; background: #334155; color: #e2e8f0; }
+  .badge-warn { background: #78350f; color: #fde68a; }
+  .taller-wiz-progress {
+    margin-bottom: 12px; padding: 10px 12px; border-radius: 14px;
+    background: #fff; border: 1px solid #e2e8f0; box-shadow: 0 1px 2px rgba(15,23,42,.04);
+  }
+  .taller-wiz-progress .wiz-meta {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; min-width: 0;
+  }
+  .taller-wiz-progress .wiz-meta strong {
+    font-size: 0.95rem; font-weight: 750; color: #0f172a; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .taller-wiz-progress .wiz-meta span { flex-shrink: 0; font-size: 0.75rem; font-weight: 650; color: #64748b; font-variant-numeric: tabular-nums; }
+  .taller-wiz-progress .wiz-track { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  .taller-wiz-progress button {
+    flex: 1; min-width: 0; min-height: 40px; padding: 0; border-radius: 10px; font-size: 0.72rem; font-weight: 750;
+    background: #f1f5f9; color: #64748b; line-height: 1;
+  }
+  .taller-wiz-progress button .n {
+    display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center;
+    border-radius: 999px; font-size: 0.68rem; background: rgba(15,23,42,.06);
+  }
+  .taller-wiz-progress button.on { background: #0f172a; color: #fff; }
+  .taller-wiz-progress button.on .n { background: rgba(255,255,255,.18); }
+  .taller-wiz-progress button.done { background: #dcfce7; color: #166534; }
+  .taller-wiz-progress button.done .n { background: rgba(22,101,52,.12); }
+  .taller-wiz-progress .wiz-seg {
+    display: none; width: 8px; height: 2px; border-radius: 999px; background: #e2e8f0; flex-shrink: 0;
+  }
+  @media (min-width: 480px) {
+    .taller-wiz-progress .wiz-seg { display: block; }
+    .taller-wiz-progress .wiz-seg.done { background: #22c55e; }
+  }
+  .taller-wiz-head { margin: 0 0 10px; }
+  .taller-wiz-head strong { display: block; font-size: 1.08rem; }
+  .taller-wiz-head span { color: #64748b; font-size: 0.82rem; }
+  .taller-wiz-actions {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    position: fixed; z-index: 20;
+    left: 50%; transform: translateX(-50%);
+    width: min(640px, calc(100% - 28px));
+    bottom: calc(78px + env(safe-area-inset-bottom));
+    box-sizing: border-box;
+    background: linear-gradient(180deg, transparent, var(--bg) 22%);
+    padding: 10px 14px calc(6px + env(safe-area-inset-bottom) / 2);
+    margin: 0;
+  }
+  .taller-wiz-actions .span2 { grid-column: 1 / -1; }
+  .taller-wiz-actions button { min-height: 48px; font-size: 0.95rem; }
+  @media (prefers-reduced-motion: reduce) {
+    .taller-wiz-progress button, .inv-card, .cond-card, .body-kind-row button { transition: none !important; }
+  }
+  .wiz-card {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
+    padding: 12px; margin-bottom: 10px; color: #0f172a; box-shadow: 0 1px 2px rgba(15,23,42,.04);
+  }
+  .wiz-card .ttl { font-weight: 700; font-size: 0.92rem; margin-bottom: 8px; }
+  .wiz-card .hint { color: #64748b; font-size: 0.78rem; margin-top: 6px; }
+  .sum-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    border-radius: 999px; padding: 4px 10px; font-size: 0.75rem; font-weight: 700;
+    margin: 0 6px 6px 0;
+  }
+  .sum-pill.ok { background: #dcfce7; color: #166534; }
+  .sum-pill.warn { background: #fef3c7; color: #92400e; }
+  .sum-pill.bad { background: #fee2e2; color: #991b1b; }
+  .sum-pill.mute { background: #e2e8f0; color: #475569; }
+  .sum-block { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .sum-block h4 { margin: 0 0 8px; font-size: 0.9rem; }
+  .draft-banner {
+    background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
+    border-radius: 12px; padding: 10px 12px; font-size: 0.82rem; margin-bottom: 10px;
+  }
+  .pct-block input[type=range] { display: none; }
+  .tire-block { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; margin-bottom: 10px; min-width: 0; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  .tire-block .ttl { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #0f172a; font-weight: 700; font-size: 0.9rem; }
+  .tire-block .sub { color: #64748b; font-size: 0.72rem; font-weight: 500; }
+  .tire-faults { margin-top: 8px; }
+  .tire-faults .lab { color: #64748b; font-size: 0.72rem; margin-bottom: 4px; }
+  .body-kind-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0 10px; }
+  @media (min-width: 480px) { .body-kind-row { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  .body-kind-row button {
+    min-height: 44px; padding: 6px 4px; border-radius: 12px; font-size: 0.68rem; font-weight: 700;
+    background: #f8fafc; color: #475569; border: 1px solid #e2e8f0; line-height: 1.15;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  }
+  .body-kind-row button .g { font-size: 0.95rem; line-height: 1; }
+  .body-kind-row button.on { border-color: #0f172a; background: #0f172a; color: #fff; }
+  .body-map-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
+  .body-map-card {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 8px; min-width: 0; color: #334155;
+    box-shadow: 0 1px 2px rgba(15,23,42,.04);
+  }
+  .body-map-card .lab { text-align: center; font-size: 0.72rem; font-weight: 700; color: #64748b; margin-bottom: 4px; }
+  .body-map-card svg { display: block; width: 100%; height: auto; touch-action: manipulation; cursor: crosshair; -webkit-tap-highlight-color: transparent; pointer-events: auto; }
+  .body-map-card svg * { pointer-events: none; }
+  .body-map-card svg [data-mark-id],
+  .body-map-card svg [data-mark-id] * { pointer-events: auto; cursor: pointer; }
+  .body-mark-counts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+  .body-mark-counts span {
+    display: inline-flex; align-items: center; gap: 4px; border-radius: 8px; padding: 4px 8px;
+    font-size: 0.7rem; font-weight: 700; border: 1px solid #e2e8f0; background: #f8fafc; color: #475569;
+  }
+  .body-mark-edit {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; margin-top: 8px; min-width: 0;
+  }
+  .body-mark-edit .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .body-mark-list { margin: 8px 0 0; padding: 0; list-style: none; }
+  .body-mark-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 8px 10px; margin-bottom: 6px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; color: #0f172a; font-size: 0.78rem; }
+  .body-mark-list button { width: auto; min-height: 36px; padding: 6px 10px; background: transparent; color: #dc2626; border: 0; font-size: 0.75rem; }
+  .inv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 10px; min-width: 0; }
+  @media (min-width: 480px) { .inv-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .inv-card {
+    min-height: 72px; padding: 10px; border-radius: 14px; text-align: left;
+    border: 1px solid #e2e8f0; background: #f8fafc; color: #64748b;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0;
+  }
+  .inv-card svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .inv-card .name { font-size: 0.78rem; font-weight: 700; color: #0f172a; line-height: 1.2; }
+  .inv-card .st { font-size: 0.68rem; font-weight: 650; }
+  .inv-card.presente { background: #f0fdf4; border-color: #86efac; color: #15803d; }
+  .inv-card.faltante { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+  .inv-card.presente .name, .inv-card.faltante .name { color: inherit; }
+  .cart-top { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .cart-top h2 { flex: 1; margin: 0; text-align: center; font-size: 1.15rem; }
+  .cart-top button { width: 40px; height: 40px; padding: 0; background: transparent; color: #fff; display: grid; place-items: center; }
+  #cartClear { width: auto; padding: 0 8px; font-size: 0.85rem; }
+  .cart-card { background: #1f2937; border-radius: 16px; padding: 12px; margin-bottom: 12px; min-width: 0; }
+  .cart-line { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid #334155; min-width: 0; }
+  .cart-line:first-child { border-top: 0; }
+  .cart-line .grow { flex: 1; min-width: 0; }
+  .cart-line .name { color: #fff; }
+  .cart-line .meta { color: #94a3b8; }
+  .qtybox { display: flex; align-items: center; gap: 6px; background: #111827; border-radius: 12px; padding: 2px; }
+  .qtybox button { width: 32px; height: 32px; padding: 0; background: transparent; color: #fb923c; }
+  .qtybox span { min-width: 1.2rem; text-align: center; font-weight: 700; }
+  .sum { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; color: #cbd5e1; }
+  .sum.big { color: #fff; font-size: 1.35rem; font-weight: 750; }
+  .pays { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .pays button { background: #111827; color: #cbd5e1; border-radius: 14px; padding: 10px 4px; font-size: 0.72rem; }
+  .pays button.on { background: transparent; color: #fb923c; box-shadow: inset 0 0 0 2px #f97316; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chips button { width: auto; background: #111827; color: #e5e7eb; border-radius: 999px; padding: 8px 12px; }
+  .payrow { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); gap: 8px; }
+  .payrow .ghost { background: #1f2937; color: #fff; }
+  .cobrar { background: #f97316; color: #fff; box-shadow: 0 8px 18px rgba(249, 115, 22, 0.35); }
+  .daynav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+  .statuses { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .statuses button { width: auto; padding: 8px 10px; font-size: 0.78rem; background: #e8eef6; color: #0f2744; }
+  .statuses button.on { background: #1d4ed8; color: #fff; }
+  .who { color: #475569; font-size: 0.9rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge-web { display: inline-block; background: #dbeafe; color: #1e3a8a; border-radius: 999px; padding: 2px 8px; font-size: 0.72rem; font-weight: 700; margin-left: 6px; vertical-align: 1px; }
+
+  textarea { width: 100%; min-width: 0; border: 1px solid #d5deea; border-radius: 12px; padding: 12px; font-size: 16px; background: #f8fafc; font: inherit; resize: vertical; }
+  #app { display: block !important; }
+  #login { display: none !important; }
+  /* Keep tabbar visible to verify sticky actions clearance */
+  main { padding-bottom: calc(84px + env(safe-area-inset-bottom) / 2); }
+</style>
+</head>
+<body>
+<header>
+  <button type="button" class="menu" aria-label="Menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <h1 id="screenTitle">Nuevo ingreso</h1>
+  <span class="mark" style="background:#1d4ed8;border-radius:10px"></span>
+</header>
+<main>
+  <section id="app">
+    <div id="tallerIngresoView">
+      <div id="tallerWizardProgress" class="taller-wiz-progress" aria-label="Progreso del peritaje"></div>
+      <div id="tallerDraftBanner" class="draft-banner hidden"></div>
+      <div id="tallerIngresoBody"></div>
+      <p id="tallerSaveErr" class="err"></p>
+    </div>
+    <div id="tallerWizardActions" class="taller-wiz-actions"></div>
+  </section>
+</main>
+<nav class="tabbar" id="tabbar" aria-label="Navegación">
+  <button type="button" class="on" data-go="home"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5"/><path d="M6 10v9h12v-9"/></svg><span>Inicio</span></button>
+  <button type="button" data-go="taller-board"><svg viewBox="0 0 24 24"><path d="M4 5h6v14H4zM14 5h6v8h-6zM14 15h6v4h-6z"/></svg><span>Tablero</span></button>
+  <button type="button" data-go="taller-ingreso"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Ingreso</span></button>
+  <button type="button" data-go="taller-hist"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Ficha</span></button>
+</nav>
+<script>
+
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function qty(n) { return String(n == null ? 0 : n); }
+async function api() { return {}; }
+function toast() {}
+function setBusy() {}
+var token = "qa";
+var shopName = "Taller Demo";
+var TALLER_STATUS = {
+  pending: "Esperando revisión",
+  pending_sync: "Esperando PC",
+  sync_error: "Error al sincronizar",
+  in_progress: "En reparación",
+  waiting_parts: "Espera repuestos",
+  ready: "Listo para entrega",
+  delivered: "Entregada",
+  cancelled: "Cancelada"
+};
+var TALLER_BOARD_STATUS_FILTERS = [
+  ["all", "Todos"],
+  ["pending", "Revisión"],
+  ["pending_sync", "Esperando PC"],
+  ["sync_error", "Error sync"],
+  ["in_progress", "En reparación"],
+  ["waiting_parts", "Repuestos"],
+  ["ready", "Listos"]
+];
+var tallerBoardCache = [];
+var tallerBoardStatusFilter = "all";
+var tallerBoardQuery = "";
+var TALLER_COMPONENTS = [
+  ["cazoletas", "Cazoletas"],
+  ["precaps", "Precaps"],
+  ["fuelle_homocinetica", "Fuelle homocinética"],
+  ["bieletas", "Bieletas"],
+  ["rotulas", "Rótulas"],
+  ["homocinetica_rueda", "Homocinética L/rueda"],
+  ["fuelle_transmision", "Fuelle transmisión"],
+  ["bujes_parrilla", "Bujes de parrilla"],
+  ["extremos", "Extremos"],
+  ["homocinetica_caja", "Homocinética L/caja"],
+  ["maza_rueda", "Maza de rueda"],
+  ["buje_barra_estabilizadora", "Buje barra estabilizadora"]
+];
+var TALLER_PCT_STEPS = [100, 75, 50, 25, 0];
+var TALLER_COND = ["OK", "Revisar", "Mal", "Cambiar"];
+var TALLER_ABS = ["OK", "Testigo", "Fallo", "Sin ABS"];
+var TALLER_OIL = [
+  { id: "nuevo", label: "Nuevo", color: "#f5c518" },
+  { id: "claro", label: "Claro", color: "#c9a227" },
+  { id: "medio", label: "Medio", color: "#6b5428" },
+  { id: "oscuro", label: "Oscuro", color: "#3a342c" },
+  { id: "negro", label: "Negro", color: "#111111" }
+];
+var TALLER_WIZ_STEPS = [
+  { id: 1, short: "Vehículo", title: "Datos del vehículo" },
+  { id: 2, short: "Tren", title: "Tren de rodaje y frenos" },
+  { id: 3, short: "Fluidos", title: "Fluidos" },
+  { id: 4, short: "Tablero", title: "Tablero, sensores y luces" },
+  { id: 5, short: "General", title: "Estado general" },
+  { id: 6, short: "Resumen", title: "Resumen del peritaje" }
+];
+var TALLER_DRAFT_KEY = "walqo_taller_ingreso_draft_v1";
+var TALLER_WORK_TYPES = ["Diagnóstico", "Service", "Reparación", "Frenos", "Suspensión", "Otro"];
+var TALLER_FUEL = ["Vacío", "1/4", "1/2", "3/4", "Lleno"];
+var TALLER_COND_UI = [
+  { v: "OK", label: "Bueno" },
+  { v: "Revisar", label: "Regular" },
+  { v: "Mal", label: "Malo" },
+  { v: "Cambiar", label: "Cambiar" }
+];
+var TALLER_TOGGLE_UI = [
+  { id: "presion_aceite", label: "Presión de aceite" },
+  { id: "check_engine", label: "Check engine" },
+  { id: "luces_ext", label: "Luces exteriores" }
+];
+var TALLER_TIRE_POS = [
+  { id: "fl", short: "DI", label: "Delantera izquierda" },
+  { id: "fr", short: "DD", label: "Delantera derecha" },
+  { id: "rl", short: "TI", label: "Trasera izquierda" },
+  { id: "rr", short: "TD", label: "Trasera derecha" },
+  { id: "spare", short: "Auxilio", label: "Rueda de auxilio" }
+];
+var TALLER_TIRE_FAULTS = [
+  { id: "bordes", label: "Bordes" },
+  { id: "centro", label: "Centro" },
+  { id: "borde_ext", label: "Borde ext." },
+  { id: "borde_int", label: "Borde int." },
+  { id: "diagonal", label: "Diagonal" },
+  { id: "puntual", label: "Puntual" },
+  { id: "banda_irregular", label: "Banda irreg." },
+  { id: "abombamiento", label: "Abombamiento" }
+];
+var TALLER_BODY_VIEWS = [
+  { id: "front", label: "Frente" },
+  { id: "rear", label: "Atrás" },
+  { id: "left", label: "Izquierda" },
+  { id: "right", label: "Derecha" }
+];
+var TALLER_BODY_KINDS = [
+  { id: "rayon", label: "Rayón", glyph: "×", color: "#d97706" },
+  { id: "golpe", label: "Golpe", glyph: "○", color: "#dc2626" },
+  { id: "abolladura", label: "Abolladura", glyph: "◇", color: "#ea580c" },
+  { id: "faltante", label: "Faltante", glyph: "△", color: "#64748b" },
+  { id: "rotura", label: "Rotura", glyph: "＋", color: "#b91c1c" },
+  { id: "otro", label: "Otro", glyph: "□", color: "#2563eb" }
+];
+var TALLER_INV_CHIPS = [
+  { id: "Documentación", icon: "doc" },
+  { id: "Herramientas", icon: "wrench" },
+  { id: "Gato", icon: "box" },
+  { id: "Extintor", icon: "flame" },
+  { id: "Botiquín", icon: "med" },
+  { id: "Espejos", icon: "eye" },
+  { id: "Radio / estéreo", icon: "radio" },
+  { id: "Cargador", icon: "plug" },
+  { id: "Alfombras", icon: "mat" },
+  { id: "Antena", icon: "ant" }
+];
+var tallerBodyMarkKind = "rayon";
+var tallerBodyMarkSelected = null;
+var tallerWizStep = 1;
+var tallerWizBound = false;
+var tallerWizSession = false;
+var tallerWizLookupTimer = null;
+var tallerWizDniTimer = null;
+var tallerLookupVehicles = [];
+function emptyTallerDraft() {
+  var now = new Date();
+  var pad = function (n) { return n < 10 ? "0" + n : String(n); };
+  var local = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate())
+    + "T" + pad(now.getHours()) + ":" + pad(now.getMinutes());
+  return {
+    step: 1,
+    customer: { first_name: "", last_name: "", phone: "", document: "" },
+    vehicle: { plate: "", brand: "", model: "", year: "", odometer_km: "" },
+    checklist: {
+      pct: { amortiguadores_del: 100, amortiguadores_tras: 100, discos_freno: 100, pastillas_freno: 100 },
+      bad: {},
+      text: {},
+      components: {},
+      toggles: {},
+      motivo: "",
+      tires: {},
+      body_marks: [],
+      inventory: { items: [], missing: [], notes: "" }
+    },
+    intake: {
+      work_type: "",
+      intake_at: local,
+      fuel_level: "",
+      exterior: "",
+      interior: "",
+      belongings: "",
+      damages: "",
+      obs_tren: "",
+      obs_fluidos: "",
+      obs_tablero: "",
+      obs_general: "",
+      known_vehicle: false,
+      known_customer: false
+    },
+    savedAt: null
+  };
+}
+var tallerDraft = emptyTallerDraft();
+function tallerPctTone(n) {
+  if (n >= 75) return "";
+  if (n >= 40) return " warn";
+  return " bad";
+}
+function readTallerDraftStorage() {
+  try {
+    var raw = localStorage.getItem(TALLER_DRAFT_KEY);
+    if (!raw) return null;
+    var parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+    return parsed;
+  } catch (e) {
+    return null;
+  }
+}
+function writeTallerDraftStorage(draft) {
+  try {
+    draft.savedAt = new Date().toISOString();
+    localStorage.setItem(TALLER_DRAFT_KEY, JSON.stringify(draft));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+function clearTallerDraftStorage() {
+  try { localStorage.removeItem(TALLER_DRAFT_KEY); } catch (e) {}
+}
+function mergeTallerDraft(base, stored) {
+  var d = emptyTallerDraft();
+  if (!stored) return d;
+  d.step = Math.min(6, Math.max(1, Number(stored.step) || 1));
+  if (stored.customer) {
+    d.customer.first_name = stored.customer.first_name || "";
+    d.customer.last_name = stored.customer.last_name || "";
+    d.customer.phone = stored.customer.phone || "";
+    d.customer.document = stored.customer.document || "";
+  }
+  if (stored.vehicle) {
+    d.vehicle.plate = stored.vehicle.plate || "";
+    d.vehicle.brand = stored.vehicle.brand || "";
+    d.vehicle.model = stored.vehicle.model || "";
+    d.vehicle.year = stored.vehicle.year != null ? String(stored.vehicle.year) : "";
+    d.vehicle.odometer_km = stored.vehicle.odometer_km != null ? String(stored.vehicle.odometer_km) : "";
+  }
+  if (stored.checklist) {
+    d.checklist.pct = Object.assign({}, d.checklist.pct, stored.checklist.pct || {});
+    d.checklist.bad = Object.assign({}, stored.checklist.bad || {});
+    d.checklist.text = Object.assign({}, stored.checklist.text || {});
+    d.checklist.components = Object.assign({}, stored.checklist.components || {});
+    d.checklist.toggles = Object.assign({}, stored.checklist.toggles || {});
+    d.checklist.motivo = stored.checklist.motivo || "";
+    d.checklist.tires = Object.assign({}, stored.checklist.tires || {});
+    d.checklist.body_marks = Array.isArray(stored.checklist.body_marks) ? stored.checklist.body_marks.slice() : [];
+    d.checklist.inventory = {
+      items: Array.isArray(stored.checklist.inventory && stored.checklist.inventory.items)
+        ? stored.checklist.inventory.items.slice()
+        : [],
+      missing: Array.isArray(stored.checklist.inventory && stored.checklist.inventory.missing)
+        ? stored.checklist.inventory.missing.slice()
+        : [],
+      notes: (stored.checklist.inventory && stored.checklist.inventory.notes) || ""
+    };
+  }
+  if (stored.intake) d.intake = Object.assign({}, d.intake, stored.intake);
+  d.savedAt = stored.savedAt || null;
+  return d;
+}
+function tallerSnapPct(n) {
+  var steps = TALLER_PCT_STEPS;
+  var best = 100;
+  var bestD = 1e9;
+  var v = Number(n);
+  if (!isFinite(v)) return 100;
+  for (var i = 0; i < steps.length; i++) {
+    var d = Math.abs(steps[i] - v);
+    if (d < bestD) { bestD = d; best = steps[i]; }
+  }
+  return best;
+}
+function tallerEnsureTire(pos) {
+  if (!tallerDraft.checklist.tires) tallerDraft.checklist.tires = {};
+  if (!tallerDraft.checklist.tires[pos]) tallerDraft.checklist.tires[pos] = { pct: 100, faults: [] };
+  return tallerDraft.checklist.tires[pos];
+}
+function tallerTiresLegacySummary(tires) {
+  if (!tires) return "";
+  var parts = [];
+  TALLER_TIRE_POS.forEach(function (p) {
+    var e = tires[p.id];
+    if (!e) return;
+    var faults = (e.faults || []).map(function (fid) {
+      var hit = TALLER_TIRE_FAULTS.find(function (f) { return f.id === fid; });
+      return hit ? hit.label : fid;
+    });
+    var bit = p.short + " " + (e.pct != null ? e.pct : 100) + "%";
+    if (faults.length) bit += " (" + faults.join(", ") + ")";
+    parts.push(bit);
+  });
+  return parts.join(" · ");
+}
+function tallerBodyLegacySummary(marks) {
+  if (!marks || !marks.length) return "";
+  var by = {};
+  marks.forEach(function (m) {
+    var kind = tallerCoerceBodyKind(m.kind);
+    if (!by[m.view]) by[m.view] = {};
+    by[m.view][kind] = (by[m.view][kind] || 0) + 1;
+  });
+  return TALLER_BODY_VIEWS.map(function (v) {
+    var counts = by[v.id];
+    if (!counts) return "";
+    var bits = TALLER_BODY_KINDS.filter(function (k) { return counts[k.id]; }).map(function (k) {
+      var n = counts[k.id];
+      return n + " " + k.label.toLowerCase() + (n > 1 ? "s" : "");
+    });
+    return v.label + ": " + bits.join(", ");
+  }).filter(Boolean).join(" · ");
+}
+function tallerBodySvg(view) {
+  var s = ' fill="none" stroke="#475569" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"';
+  var soft = ' fill="none" stroke="#64748b" stroke-width="1.1" stroke-linejoin="round" opacity="0.55"';
+  var det = ' fill="none" stroke="#94a3b8" stroke-width="0.9" stroke-linejoin="round" opacity="0.45"';
+  if (view === "front") {
+    return '<g pointer-events="none">'
+      + '<path d="M30 80 H90 L86 58 L76 40 H44 L34 58 Z"' + s + "/>"
+      + '<path d="M44 40 L48 20 H72 L76 40"' + s + "/>"
+      + '<path d="M50 22 H70 L72 38 H48 Z"' + soft + "/>"
+      + '<path d="M36 58 H84"' + soft + "/>"
+      + '<path d="M40 64 H80"' + det + "/>"
+      + '<rect x="52" y="62" width="16" height="7" rx="1.2"' + soft + "/>"
+      + '<rect x="34" y="58" width="13" height="6.5" rx="2"' + s + "/>"
+      + '<rect x="73" y="58" width="13" height="6.5" rx="2"' + s + "/>"
+      + '<path d="M30 66 L18 60 M90 66 L102 60"' + s + "/>"
+      + '<ellipse cx="40" cy="88" rx="10" ry="5.5"' + s + "/>"
+      + '<ellipse cx="80" cy="88" rx="10" ry="5.5"' + s + "/>"
+      + '<ellipse cx="40" cy="88" rx="4" ry="2.2"' + det + "/>"
+      + '<ellipse cx="80" cy="88" rx="4" ry="2.2"' + det + "/>"
+      + '<rect x="52" y="72" width="16" height="5" rx="1"' + det + "/>"
+      + "</g>";
+  }
+  if (view === "rear") {
+    return '<g pointer-events="none">'
+      + '<path d="M30 80 H90 L86 56 L74 38 H46 L34 56 Z"' + s + "/>"
+      + '<path d="M46 38 L50 18 H70 L74 38"' + s + "/>"
+      + '<path d="M52 20 H68 L70 36 H50 Z"' + soft + "/>"
+      + '<path d="M36 56 H84"' + soft + "/>"
+      + '<rect x="50" y="56" width="20" height="12" rx="1.5"' + soft + "/>"
+      + '<rect x="34" y="58" width="14" height="5.5" rx="1.5"' + s + "/>"
+      + '<rect x="72" y="58" width="14" height="5.5" rx="1.5"' + s + "/>"
+      + '<path d="M30 66 L18 60 M90 66 L102 60"' + s + "/>"
+      + '<ellipse cx="40" cy="88" rx="10" ry="5.5"' + s + "/>"
+      + '<ellipse cx="80" cy="88" rx="10" ry="5.5"' + s + "/>"
+      + '<ellipse cx="40" cy="88" rx="4" ry="2.2"' + det + "/>"
+      + '<ellipse cx="80" cy="88" rx="4" ry="2.2"' + det + "/>"
+      + '<rect x="52" y="72" width="16" height="5" rx="1"' + det + "/>"
+      + '<path d="M78 78 H86"' + det + "/>"
+      + "</g>";
+  }
+  var flip = view === "right";
+  var gOpen = flip
+    ? '<g pointer-events="none" transform="translate(120,0) scale(-1,1)">'
+    : '<g pointer-events="none">';
+  return gOpen
+    + '<path d="M10 74 H22 L28 52 H42 L48 28 H84 L96 48 H110 V74 H98 C96 84 88 90 80 90 C72 90 66 84 64 74 H40 C38 84 30 90 22 90 C14 90 8 82 10 74 Z"' + s + "/>"
+    + '<path d="M48 28 L54 48 H82 L76 28 Z"' + soft + "/>"
+    + '<path d="M42 52 L48 28"' + soft + "/>"
+    + '<path d="M54 48 V70 M70 48 V70 M82 48 V68"' + det + "/>"
+    + '<path d="M54 48 V72 M70 48 V72"' + soft + "/>"
+    + '<path d="M58 58 H62 M74 58 H78"' + det + "/>"
+    + '<circle cx="30" cy="80" r="11"' + s + "/>"
+    + '<circle cx="30" cy="80" r="4.5"' + soft + "/>"
+    + '<circle cx="90" cy="80" r="11"' + s + "/>"
+    + '<circle cx="90" cy="80" r="4.5"' + soft + "/>"
+    + '<path d="M48 40 H42"' + soft + "/>"
+    + '<path d="M10 70 H16 M104 70 H110"' + det + "/>"
+    + '<path d="M22 56 H28"' + det + "/>"
+    + '<path d="M100 56 H106"' + det + "/>"
+    + "</g>";
+}
+function tallerCoerceBodyKind(raw) {
+  var v = String(raw || "").trim().toLowerCase();
+  for (var i = 0; i < TALLER_BODY_KINDS.length; i++) {
+    if (TALLER_BODY_KINDS[i].id === v) return v;
+  }
+  if (v === "rayones" || v === "scratch") return "rayon";
+  if (v === "dent" || v === "golpeo") return "golpe";
+  if (v === "crack" || v === "roto") return "rotura";
+  if (v === "missing" || v === "falta") return "faltante";
+  return "otro";
+}
+function tallerBodyKindMeta(kind) {
+  var k = tallerCoerceBodyKind(kind);
+  return TALLER_BODY_KINDS.find(function (x) { return x.id === k; }) || TALLER_BODY_KINDS[TALLER_BODY_KINDS.length - 1];
+}
+function tallerBodyMarkGlyph(kind, x, y, id) {
+  var cx = (Number(x) || 0.5) * 120;
+  var cy = (Number(y) || 0.5) * 100;
+  var meta = tallerBodyKindMeta(kind);
+  var color = meta.color || "#64748b";
+  var pe = ' pointer-events="none"';
+  var hit = '<circle cx="' + cx + '" cy="' + cy + '" r="10" fill="transparent" stroke="none" pointer-events="auto"/>';
+  var gOpen = '<g data-mark-id="' + esc(id || "") + '" style="pointer-events:auto;cursor:pointer">';
+  var glyph = "";
+  if (meta.id === "golpe") {
+    glyph = '<circle cx="' + cx + '" cy="' + cy + '" r="5.5" fill="none" stroke="' + color + '" stroke-width="2.2"' + pe + "/>";
+  } else if (meta.id === "abolladura") {
+    glyph = '<polygon points="' + cx + "," + (cy - 7) + " " + (cx + 7) + "," + cy + " " + cx + "," + (cy + 7) + " " + (cx - 7) + "," + cy + '" fill="none" stroke="' + color + '" stroke-width="2"' + pe + "/>";
+  } else if (meta.id === "faltante") {
+    glyph = '<polygon points="' + cx + "," + (cy - 7) + " " + (cx + 6.5) + "," + (cy + 5.5) + " " + (cx - 6.5) + "," + (cy + 5.5) + '" fill="none" stroke="' + color + '" stroke-width="2"' + pe + "/>";
+  } else if (meta.id === "rotura") {
+    glyph = '<path d="M' + (cx - 5.5) + " " + cy + " H" + (cx + 5.5) + " M" + cx + " " + (cy - 5.5) + " V" + (cy + 5.5) + '" fill="none" stroke="' + color + '" stroke-width="2.2" stroke-linecap="round"' + pe + "/>";
+  } else if (meta.id === "otro") {
+    glyph = '<rect x="' + (cx - 5) + '" y="' + (cy - 5) + '" width="10" height="10" fill="none" stroke="' + color + '" stroke-width="2"' + pe + "/>";
+  } else {
+    glyph = '<text x="' + cx + '" y="' + cy + '" text-anchor="middle" dominant-baseline="central" font-size="15" font-weight="800" fill="' + color + '"' + pe + ">×</text>";
+  }
+  return gOpen + glyph + hit + "</g>";
+}
+function renderTallerTiresUi(tires) {
+  var showSpare = !!(tires && tires.spare);
+  var list = TALLER_TIRE_POS.filter(function (p) { return p.id !== "spare" || showSpare; });
+  var html = '<div class="taller-section">Neumáticos por rueda</div>'
+    + '<div class="chip-row flex-wrap" style="margin-bottom:8px">'
+    + '<button type="button" data-tire-spare="' + (showSpare ? "0" : "1") + '">' + (showSpare ? "Quitar auxilio" : "Sumar auxilio") + "</button>"
+    + "</div>";
+  list.forEach(function (p) {
+    var e = (tires && tires[p.id]) || { pct: 100, faults: [] };
+    var pct = tallerSnapPct(e.pct);
+    var faults = e.faults || [];
+    html += '<div class="tire-block" data-tire="' + p.id + '">'
+      + '<div class="ttl"><span>' + esc(p.short) + ' <span class="sub">' + esc(p.label) + "</span></span><span>" + pct + "%</span></div>"
+      + '<div class="pct-fill' + tallerPctTone(pct) + '"><i style="width:' + pct + '%"></i></div>'
+      + '<div class="pct-chips">'
+      + TALLER_PCT_STEPS.map(function (s) {
+        return '<button type="button" data-tire-pct="' + p.id + '" data-v="' + s + '"' + (s === pct ? ' class="on"' : "") + ">" + s + "%</button>";
+      }).join("")
+      + "</div>"
+      + '<div class="tire-faults"><div class="lab">Fallas</div><div class="chip-row">'
+      + TALLER_TIRE_FAULTS.map(function (f) {
+        var on = faults.indexOf(f.id) >= 0;
+        return '<button type="button" data-tire-fault="' + p.id + '" data-v="' + f.id + '"' + (on ? ' class="on bad"' : "") + ">" + esc(f.label) + "</button>";
+      }).join("")
+      + "</div></div></div>";
+  });
+  return html;
+}
+function tallerInvIcon(icon) {
+  var common = ' viewBox="0 0 24 24" aria-hidden="true"';
+  if (icon === "doc") return "<svg" + common + '><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>';
+  if (icon === "wrench") return "<svg" + common + '><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5z"/></svg>';
+  if (icon === "box") return "<svg" + common + '><path d="M12 3 20 7.5 12 12 4 7.5z"/><path d="M4 7.5V16.5L12 21l8-4.5V7.5"/><path d="M12 12v9"/></svg>';
+  if (icon === "flame") return "<svg" + common + '><path d="M12 3c2 3 1 5-1 7 3 0 6 2 6 6a5 5 0 0 1-10 0c0-4 3-7 5-13z"/></svg>';
+  if (icon === "med") return "<svg" + common + '><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M12 9v6M9 12h6"/></svg>';
+  if (icon === "eye") return "<svg" + common + '><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/></svg>';
+  if (icon === "radio") return "<svg" + common + '><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8 17 4"/><circle cx="8" cy="14" r="1.5"/></svg>';
+  if (icon === "plug") return "<svg" + common + '><path d="M9 7v4M15 7v4M7 11h10v2a5 5 0 0 1-10 0zM12 18v3"/></svg>';
+  if (icon === "ant") return "<svg" + common + '><path d="M12 14v7M9 4l3 6 3-6"/><circle cx="12" cy="12" r="2"/></svg>';
+  return "<svg" + common + '><rect x="5" y="8" width="14" height="10" rx="1"/></svg>';
+}
+function tallerInvState(inv, chip) {
+  inv = inv || { items: [], missing: [] };
+  if ((inv.items || []).indexOf(chip) >= 0) return "presente";
+  if ((inv.missing || []).indexOf(chip) >= 0) return "faltante";
+  return "no_revisado";
+}
+function tallerCycleInv(inv, chip) {
+  inv = inv || { items: [], missing: [], notes: "" };
+  var items = (inv.items || []).slice();
+  var missing = (inv.missing || []).slice();
+  var st = tallerInvState(inv, chip);
+  function without(arr) { return arr.filter(function (x) { return x !== chip; }); }
+  if (st === "no_revisado") return { items: without(items).concat([chip]), missing: without(missing), notes: inv.notes || "" };
+  if (st === "presente") return { items: without(items), missing: without(missing).concat([chip]), notes: inv.notes || "" };
+  return { items: without(items), missing: without(missing), notes: inv.notes || "" };
+}
+function renderTallerBodyMapUi(marks) {
+  marks = Array.isArray(marks) ? marks : [];
+  var counts = {};
+  marks.forEach(function (m) {
+    var k = tallerCoerceBodyKind(m.kind);
+    counts[k] = (counts[k] || 0) + 1;
+  });
+  var selected = tallerBodyMarkSelected
+    ? marks.find(function (m) { return m.id === tallerBodyMarkSelected; })
+    : null;
+  if (tallerBodyMarkSelected && !selected) tallerBodyMarkSelected = null;
+  var html = '<div class="taller-section">Croquis de carrocería</div>'
+    + '<p class="note" style="margin-top:0">Elegí el tipo y tocá el dibujo. Tocá una marca para editarla.</p>';
+  if (marks.length) {
+    html += '<div class="body-mark-counts">'
+      + TALLER_BODY_KINDS.filter(function (k) { return counts[k.id]; }).map(function (k) {
+        return "<span style=\"color:" + k.color + "\">" + k.glyph + " " + counts[k.id] + " " + esc(k.label.toLowerCase()) + (counts[k.id] > 1 ? "s" : "") + "</span>";
+      }).join("")
+      + "</div>";
+  }
+  html += '<div class="body-kind-row">'
+    + TALLER_BODY_KINDS.map(function (k) {
+      return '<button type="button" data-body-kind="' + k.id + '"' + (tallerBodyMarkKind === k.id ? ' class="on"' : "") + '><span class="g" style="color:' + (tallerBodyMarkKind === k.id ? "inherit" : k.color) + '">' + k.glyph + "</span>" + esc(k.label) + "</button>";
+    }).join("")
+    + "</div>"
+    + '<div class="body-map-grid">';
+  TALLER_BODY_VIEWS.forEach(function (v) {
+    var viewMarks = marks.filter(function (m) { return m.view === v.id; });
+    html += '<div class="body-map-card"><div class="lab">' + esc(v.label) + "</div>"
+      + '<svg viewBox="0 0 120 100" data-body-view="' + v.id + '" role="img" aria-label="Croquis ' + esc(v.label) + '">'
+      + tallerBodySvg(v.id)
+      + viewMarks.map(function (m) { return tallerBodyMarkGlyph(m.kind, m.x, m.y, m.id); }).join("")
+      + "</svg></div>";
+  });
+  html += "</div>";
+  if (selected) {
+    var viewLab = (TALLER_BODY_VIEWS.find(function (v) { return v.id === selected.view; }) || {}).label || selected.view;
+    var kindLab = tallerBodyKindMeta(selected.kind).label;
+    html += '<div class="body-mark-edit" data-body-edit="' + esc(selected.id) + '">'
+      + '<div class="row"><strong>' + esc(viewLab) + " · " + esc(kindLab) + "</strong>"
+      + '<span><button type="button" data-body-del="' + esc(selected.id) + '">Quitar</button>'
+      + '<button type="button" data-body-close="1" style="color:#64748b">Cerrar</button></span></div>'
+      + '<label for="tiBodyNote">Nota (opcional)</label>'
+      + '<input id="tiBodyNote" data-body-note="' + esc(selected.id) + '" placeholder="Detalle del daño…" value="' + esc(selected.note || "") + '" />'
+      + '<div class="chip-row cols-4" style="margin-top:8px">'
+      + TALLER_BODY_KINDS.map(function (k) {
+        return '<button type="button" data-body-rekind="' + esc(selected.id) + '" data-v="' + k.id + '"' + (tallerCoerceBodyKind(selected.kind) === k.id ? ' class="on"' : "") + ">" + k.glyph + " " + esc(k.label) + "</button>";
+      }).join("")
+      + "</div></div>";
+  } else if (marks.length) {
+    html += '<ul class="body-mark-list">'
+      + marks.map(function (m) {
+        var viewLab = (TALLER_BODY_VIEWS.find(function (v) { return v.id === m.view; }) || {}).label || m.view;
+        var meta = tallerBodyKindMeta(m.kind);
+        return '<li><button type="button" data-body-sel="' + esc(m.id) + '" style="flex:1;text-align:left;background:transparent;color:inherit;border:0;padding:0;min-height:0">'
+          + '<span style="color:' + meta.color + ';font-weight:800;margin-right:4px">' + meta.glyph + "</span>"
+          + esc(viewLab) + " · " + esc(meta.label) + (m.note ? " — " + esc(m.note) : "")
+          + "</button>"
+          + '<button type="button" data-body-del="' + esc(m.id) + '">Quitar</button></li>';
+      }).join("")
+      + "</ul>";
+  }
+  return html;
+}
+function renderTallerInventoryUi(inv) {
+  inv = inv || { items: [], missing: [], notes: "" };
+  return '<div class="taller-section">Inventario</div>'
+    + '<p class="note" style="margin-top:0">Tocá para ciclar: Presente → Faltante → No revisado</p>'
+    + '<div class="inv-grid">'
+    + TALLER_INV_CHIPS.map(function (chip) {
+      var st = tallerInvState(inv, chip.id);
+      var lab = st === "presente" ? "Presente" : (st === "faltante" ? "Faltante" : "No revisado");
+      return '<button type="button" class="inv-card ' + st + '" data-inv-chip="' + esc(chip.id) + '">'
+        + tallerInvIcon(chip.icon)
+        + '<span class="name">' + esc(chip.id) + "</span>"
+        + '<span class="st">' + lab + "</span></button>";
+    }).join("")
+    + "</div>"
+    + '<label>Notas de inventario</label><textarea id="tiInvNotes" rows="2" placeholder="Algo que falte o detalle…">' + esc(inv.notes || "") + "</textarea>";
+}
+function captureTallerStepFields() {
+  function val(id) { return (($(id) && $(id).value) || "").trim(); }
+  if (tallerWizStep === 1) {
+    tallerDraft.customer.first_name = val("tiFirst");
+    tallerDraft.customer.last_name = val("tiLast");
+    tallerDraft.customer.phone = val("tiPhone");
+    tallerDraft.customer.document = val("tiDni");
+    tallerDraft.vehicle.plate = val("tiPlate").toUpperCase();
+    tallerDraft.vehicle.brand = val("tiBrand");
+    tallerDraft.vehicle.model = val("tiModel");
+    tallerDraft.vehicle.year = val("tiYear");
+    tallerDraft.vehicle.odometer_km = val("tiKm");
+    tallerDraft.intake.intake_at = val("tiIntakeAt");
+    tallerDraft.intake.work_type = val("tiWorkType");
+    tallerDraft.checklist.motivo = val("tiMotivo");
+  } else if (tallerWizStep === 2) {
+    ["tiAmortDel", "tiAmortTras", "tiDiscos", "tiPastillas"].forEach(function (id) {
+      var map = { tiAmortDel: "amortiguadores_del", tiAmortTras: "amortiguadores_tras", tiDiscos: "discos_freno", tiPastillas: "pastillas_freno" };
+      var key = map[id];
+      var el = $(id);
+      if (el) tallerDraft.checklist.pct[key] = Number(el.value || 100);
+      tallerDraft.checklist.bad[key] = !!( $(id + "Bad") && $(id + "Bad").checked );
+    });
+    ["tiResortes", "tiRuleDel", "tiRuleTras", "tiFuelleDir"].forEach(function (id) {
+      var map = { tiResortes: "resortes", tiRuleDel: "ruleman_del", tiRuleTras: "ruleman_tras", tiFuelleDir: "fuelle_direccion" };
+      tallerDraft.checklist.text[map[id]] = val(id);
+    });
+    var comps = {};
+    document.querySelectorAll("#tallerIngresoBody input[data-comp]").forEach(function (node) {
+      if (node.checked) comps[node.getAttribute("data-comp")] = true;
+    });
+    tallerDraft.checklist.components = comps;
+    tallerDraft.intake.obs_tren = val("tiObsTren");
+  } else if (tallerWizStep === 3) {
+    tallerDraft.checklist.text.aceite_motor = val("tiAceiteMot");
+    tallerDraft.checklist.text.aceite_transmision = val("tiAceiteTra");
+    tallerDraft.checklist.text.aceite_direccion = val("tiAceiteDir");
+    tallerDraft.intake.obs_fluidos = val("tiObsFluidos");
+  } else if (tallerWizStep === 4) {
+    tallerDraft.checklist.text.abs = val("tiAbs");
+    TALLER_TOGGLE_UI.forEach(function (t) {
+      var hidden = $("tiTog_" + t.id);
+      if (!hidden || hidden.value === "") delete tallerDraft.checklist.toggles[t.id];
+      else tallerDraft.checklist.toggles[t.id] = hidden.value === "fail";
+    });
+    tallerDraft.intake.obs_tablero = val("tiObsTablero");
+  } else if (tallerWizStep === 5) {
+    tallerDraft.checklist.text.llantas = val("tiLlantas");
+    tallerDraft.intake.fuel_level = val("tiFuel");
+    tallerDraft.intake.interior = val("tiInterior");
+    tallerDraft.intake.damages = val("tiDamages");
+    tallerDraft.intake.obs_general = val("tiObsGeneral");
+    if (!tallerDraft.checklist.inventory) tallerDraft.checklist.inventory = { items: [], missing: [], notes: "" };
+    tallerDraft.checklist.inventory.notes = val("tiInvNotes");
+    var bodyNoteEl = $("tiBodyNote");
+    if (bodyNoteEl) {
+      var editId = bodyNoteEl.getAttribute("data-body-note");
+      if (editId && tallerDraft.checklist.body_marks) {
+        tallerDraft.checklist.body_marks.forEach(function (m) {
+          if (m.id === editId) {
+            var note = (bodyNoteEl.value || "").trim();
+            if (note) m.note = note; else delete m.note;
+          }
+        });
+      }
+    }
+    var tireSum = tallerTiresLegacySummary(tallerDraft.checklist.tires);
+    if (tireSum) tallerDraft.checklist.text.neumaticos = tireSum;
+    var bodySum = tallerBodyLegacySummary(tallerDraft.checklist.body_marks);
+    if (bodySum) tallerDraft.intake.exterior = bodySum;
+    var invItems = (tallerDraft.checklist.inventory.items || []).slice();
+    var invMissing = (tallerDraft.checklist.inventory.missing || []).slice();
+    var invNotes = (tallerDraft.checklist.inventory.notes || "").trim();
+    var belongParts = [];
+    if (invItems.length) belongParts.push(invItems.join(", "));
+    if (invMissing.length) belongParts.push("Falta: " + invMissing.join(", "));
+    if (invNotes) belongParts.push(invNotes);
+    tallerDraft.intake.belongings = belongParts.join(" · ");
+  }
+  tallerDraft.step = tallerWizStep;
+}
+function buildTallerChecklistPayload() {
+  var tires = Object.assign({}, tallerDraft.checklist.tires || {});
+  var marks = Array.isArray(tallerDraft.checklist.body_marks) ? tallerDraft.checklist.body_marks.slice() : [];
+  var inv = tallerDraft.checklist.inventory || { items: [], missing: [], notes: "" };
+  var tireSum = tallerTiresLegacySummary(tires);
+  var bodySum = tallerBodyLegacySummary(marks);
+  var invItems = Array.isArray(inv.items) ? inv.items.slice() : [];
+  var invMissing = Array.isArray(inv.missing) ? inv.missing.slice() : [];
+  var invNotes = (inv.notes || "").trim();
+  var belongingsParts = [];
+  if (invItems.length) belongingsParts.push(invItems.join(", "));
+  if (invMissing.length) belongingsParts.push("Falta: " + invMissing.join(", "));
+  if (invNotes) belongingsParts.push(invNotes);
+  var belongings = belongingsParts.join(" · ") || tallerDraft.intake.belongings || "";
+  var text = Object.assign({}, tallerDraft.checklist.text);
+  if (tireSum) text.neumaticos = tireSum;
+  var ck = {
+    pct: Object.assign({}, tallerDraft.checklist.pct),
+    bad: Object.assign({}, tallerDraft.checklist.bad),
+    text: text,
+    components: Object.assign({}, tallerDraft.checklist.components),
+    toggles: Object.assign({}, tallerDraft.checklist.toggles),
+    motivo: (tallerDraft.checklist.motivo || "").trim(),
+    tires: tires,
+    body_marks: marks.map(function (m) {
+      return Object.assign({}, m, { kind: tallerCoerceBodyKind(m.kind) });
+    }),
+    inventory: (function () {
+      var out = { items: invItems, notes: invNotes };
+      if (invMissing.length) out.missing = invMissing;
+      return out;
+    })(),
+    intake: {
+      work_type: tallerDraft.intake.work_type || "",
+      intake_at: tallerDraft.intake.intake_at || "",
+      fuel_level: tallerDraft.intake.fuel_level || "",
+      exterior: bodySum || tallerDraft.intake.exterior || "",
+      interior: tallerDraft.intake.interior || "",
+      belongings: belongings,
+      damages: tallerDraft.intake.damages || "",
+      obs_tren: tallerDraft.intake.obs_tren || "",
+      obs_fluidos: tallerDraft.intake.obs_fluidos || "",
+      obs_tablero: tallerDraft.intake.obs_tablero || "",
+      obs_general: tallerDraft.intake.obs_general || ""
+    }
+  };
+  if (tallerDraft.intake.work_type && ck.motivo.indexOf(tallerDraft.intake.work_type) < 0) {
+    ck.motivo = (tallerDraft.intake.work_type + (ck.motivo ? " · " + ck.motivo : "")).trim();
+  }
+  return ck;
+}
+function tallerPctField(id, label, value, badOn) {
+  var n = value == null ? 100 : Number(value);
+  return '<div class="pct-block" data-pct="' + id + '">'
+    + '<div class="pct-head"><span>' + esc(label) + '</span><span class="pct-val" id="' + id + 'Val">' + n + "%</span></div>"
+    + '<div class="pct-fill' + tallerPctTone(n) + '" id="' + id + 'Fill"><i style="width:' + n + '%"></i></div>'
+    + '<input type="hidden" id="' + id + '" value="' + n + '" />'
+    + '<div class="pct-chips" data-pct-chips="' + id + '">'
+    + TALLER_PCT_STEPS.map(function (s) {
+      return '<button type="button" data-pct-set="' + id + '" data-v="' + s + '"' + (s === n ? ' class="on"' : "") + ">" + s + "%</button>";
+    }).join("")
+    + "</div>"
+    + '<label class="taller-chip" style="margin-top:8px;background:#f8fafc;border-color:#e2e8f0;color:#475569"><input type="checkbox" id="' + id + 'Bad"' + (badOn ? " checked" : "") + ' /> En mal estado</label>'
+    + "</div>";
+}
+function tallerChipTone(lab) {
+  var s = String(lab || "");
+  if (s === "Bueno" || s === "OK" || s === "Correcto" || s === "nuevo" || s === "claro") return "ok";
+  if (s === "Regular" || s === "Revisar" || s === "medio" || s === "Testigo") return "warn";
+  if (s === "Malo" || s === "Mal" || s === "Cambiar" || s === "Con falla" || s === "oscuro") return "bad";
+  return "";
+}
+function tallerChipField(id, label, options, value) {
+  var opts = options.map(function (opt) {
+    var v = typeof opt === "string" ? opt : opt.v;
+    var lab = typeof opt === "string" ? opt : opt.label;
+    var tone = tallerChipTone(lab);
+    var onCls = value === v ? (' class="on' + (tone ? " " + tone : "") + '"') : "";
+    return '<button type="button" data-chip-set="' + id + '" data-v="' + esc(v) + '"' + onCls + ">" + esc(lab) + "</button>";
+  }).join("");
+  return '<div class="cond-card" data-chip-field="' + id + '">'
+    + '<div class="lab">' + esc(label) + "</div>"
+    + '<input type="hidden" id="' + id + '" value="' + esc(value || "") + '" />'
+    + '<div class="chip-row cols-4">' + opts
+    + '<button type="button" data-chip-set="' + id + '" data-v=""' + (!value ? ' class="on"' : "") + ">No revisado</button>"
+    + "</div></div>";
+}
+function tallerOilField(id, label, value) {
+  var chosen = TALLER_OIL.find(function (o) { return o.id === value; });
+  var idx = TALLER_OIL.findIndex(function (o) { return o.id === value; });
+  var fill = idx >= 0 ? ((idx + 1) / TALLER_OIL.length) * 100 : 0;
+  return '<div class="oil-block" data-oil="' + id + '">'
+    + '<div class="lab">' + esc(label) + '</div>'
+    + '<div class="val" id="' + id + 'Val">' + esc(chosen ? chosen.label : "Sin indicar") + "</div>"
+    + '<div class="oil-track" id="' + id + 'Track"><i style="width:' + fill + "%;background:" + (chosen ? chosen.color : "transparent") + '"></i></div>'
+    + '<input type="hidden" id="' + id + '" value="' + esc(value || "") + '" />'
+    + '<div class="oil-grid">'
+    + TALLER_OIL.map(function (o, i) {
+      return '<button type="button" data-oil-set="' + id + '" data-v="' + o.id + '" data-i="' + i + '"' + (value === o.id ? ' class="on"' : "") + ">"
+        + '<span class="oil-swatch" style="background:' + o.color + '"></span>' + esc(o.label) + "</button>";
+    }).join("")
+    + "</div></div>";
+}
+function tallerToggleField(id, label, state) {
+  // state: "" | "ok" | "fail"
+  return '<div class="wiz-card" data-tog="' + id + '">'
+    + '<div class="ttl">' + esc(label) + "</div>"
+    + '<input type="hidden" id="tiTog_' + id + '" value="' + esc(state || "") + '" />'
+    + '<div class="chip-row">'
+    + '<button type="button" data-tog-set="' + id + '" data-v="ok"' + (state === "ok" ? ' class="on ok"' : "") + ">Correcto</button>"
+    + '<button type="button" data-tog-set="' + id + '" data-v="fail"' + (state === "fail" ? ' class="on bad"' : "") + ">Con falla</button>"
+    + '<button type="button" data-tog-set="' + id + '" data-v=""' + (!state ? ' class="on"' : "") + ">No revisado</button>"
+    + "</div></div>";
+}
+var tallerBodyMarkGuard = 0;
+function bindTallerIngresoControls(root) {
+  // Bind once on the stable #tallerIngresoBody node. Replacing innerHTML does NOT
+  // clear listeners on the root — removing data-bound and re-binding caused N marks per tap.
+  if (!root || root.getAttribute("data-bound") === "1") return;
+  root.setAttribute("data-bound", "1");
+  root.addEventListener("click", function (ev) {
+    var t = ev.target.closest
+      ? (ev.target.closest("[data-pct-set],[data-chip-set],[data-oil-set],[data-tog-set],[data-comp-btn],[data-fuel-set],[data-work-set],[data-tire-pct],[data-tire-fault],[data-tire-spare],[data-body-kind],[data-body-view],[data-body-del],[data-body-sel],[data-body-close],[data-body-rekind],[data-mark-id],[data-inv-chip]") || ev.target)
+      : ev.target;
+    if (!t || !t.getAttribute) return;
+    function stashStep5Text() {
+      if (tallerWizStep !== 5) return;
+      var invNotes = $("tiInvNotes");
+      if (invNotes) {
+        if (!tallerDraft.checklist.inventory) tallerDraft.checklist.inventory = { items: [], missing: [], notes: "" };
+        tallerDraft.checklist.inventory.notes = (invNotes.value || "").trim();
+      }
+      var bodyNote = $("tiBodyNote");
+      if (bodyNote) {
+        var nid = bodyNote.getAttribute("data-body-note");
+        if (nid && tallerDraft.checklist.body_marks) {
+          tallerDraft.checklist.body_marks.forEach(function (m) {
+            if (m.id === nid) {
+              var note = (bodyNote.value || "").trim();
+              if (note) m.note = note; else delete m.note;
+            }
+          });
+        }
+      }
+      var damages = $("tiDamages");
+      if (damages) tallerDraft.intake.damages = (damages.value || "").trim();
+      var interior = $("tiInterior");
+      if (interior) tallerDraft.intake.interior = (interior.value || "").trim();
+      var obs = $("tiObsGeneral");
+      if (obs) tallerDraft.intake.obs_general = (obs.value || "").trim();
+      var llantas = $("tiLlantas");
+      if (llantas) tallerDraft.checklist.text.llantas = (llantas.value || "").trim();
+      var fuel = $("tiFuel");
+      if (fuel) tallerDraft.intake.fuel_level = (fuel.value || "").trim();
+    }
+    var tirePct = t.getAttribute("data-tire-pct");
+    if (tirePct) {
+      ev.preventDefault();
+      stashStep5Text();
+      var entry = tallerEnsureTire(tirePct);
+      entry.pct = tallerSnapPct(t.getAttribute("data-v"));
+      renderTallerIngresoForm({ keepScroll: true });
+      return;
+    }
+    var tireFault = t.getAttribute("data-tire-fault");
+    if (tireFault) {
+      ev.preventDefault();
+      stashStep5Text();
+      var tireEnt = tallerEnsureTire(tireFault);
+      var fid = t.getAttribute("data-v") || "";
+      var idx = (tireEnt.faults || []).indexOf(fid);
+      if (idx >= 0) tireEnt.faults.splice(idx, 1);
+      else tireEnt.faults.push(fid);
+      renderTallerIngresoForm({ keepScroll: true });
+      return;
+    }
+    var tireSpare = t.getAttribute("data-tire-spare");
+    if (tireSpare != null) {
+      ev.preventDefault();
+      stashStep5Text();
+      if (!tallerDraft.checklist.tires) tallerDraft.checklist.tires = {};
+      if (tireSpare === "1") tallerDraft.checklist.tires.spare = { pct: 100, faults: [] };
+      else delete tallerDraft.checklist.tires.spare;
+      renderTallerIngresoForm({ keepScroll: true });
+      return;
+    }
+    var bodyKind = t.getAttribute("data-body-kind");
+    if (bodyKind) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      stashStep5Text();
+      tallerBodyMarkKind = bodyKind;
+      renderTallerIngresoForm({ keepScroll: true });
+      return;
+    }
+    var bodyDel = t.getAttribute("data-body-del");
+    if (bodyDel) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      stashStep5Text();
+      tallerDraft.checklist.body_marks = (tallerDraft.checklist.body_marks || []).filter(function (m) { return m.id !== bodyDel; });
+      if (tallerBodyMarkSelected === bodyDel) tallerBodyMarkSelected = null;
+      renderTallerIngresoForm({ keepScroll: true });
+      return;
+    }
+    var bodyClose = t.getAttribute("data-body-close");
+    if (bodyClose != null) {
+      ev.preventDefault();
+      stashStep5Text();
+      tallerBodyMarkSelected = null;
+      renderTallerIngresoForm({ keepScroll: true });
+      return;
+    }
+    var bodySel = t.getAttribute("data-body-sel") || t.getAttribute("data-mark-id");
+    if (bodySel) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      stashStep5Text();
+      tallerBodyMarkSelected = bodySel;
+      renderTallerIngresoForm({ keepScroll: true });
+      return;
+    }
+    var bodyRekind = t.getAttribute("data-body-rekind");
+    if (bodyRekind) {
+      ev.preventDefault();
+      stashStep5Text();
+      var nextKind = tallerCoerceBodyKind(t.getAttribute("data-v"));
+      (tallerDraft.checklist.body_marks || []).forEach(function (m) {
+        if (m.id === bodyRekind) m.kind = nextKind;
+      });
+      renderTallerIngresoForm({ keepScroll: true });
+      return;
+    }
+    var bodyView = t.getAttribute("data-body-view");
+    if (bodyView) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var now = Date.now();
+      if (now - tallerBodyMarkGuard < 280) return;
+      tallerBodyMarkGuard = now;
+      stashStep5Text();
+      // Si el clic fue sobre una marca existente, ya se manejó con data-mark-id.
+      var svg = t.tagName === "svg" || t.tagName === "SVG" ? t : (t.closest && t.closest("svg[data-body-view]"));
+      if (!svg) return;
+      var rect = svg.getBoundingClientRect();
+      var clientX = ev.clientX;
+      var clientY = ev.clientY;
+      if ((!clientX && clientX !== 0) && ev.changedTouches && ev.changedTouches[0]) {
+        clientX = ev.changedTouches[0].clientX;
+        clientY = ev.changedTouches[0].clientY;
+      }
+      var x = rect.width ? (clientX - rect.left) / rect.width : 0.5;
+      var y = rect.height ? (clientY - rect.top) / rect.height : 0.5;
+      if (x < 0) x = 0; if (x > 1) x = 1;
+      if (y < 0) y = 0; if (y > 1) y = 1;
+      if (!tallerDraft.checklist.body_marks) tallerDraft.checklist.body_marks = [];
+      var newId = "bm_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+      tallerDraft.checklist.body_marks.push({
+        id: newId,
+        view: bodyView,
+        x: x,
+        y: y,
+        kind: tallerCoerceBodyKind(tallerBodyMarkKind || "rayon")
+      });
+      tallerBodyMarkSelected = newId;
+      renderTallerIngresoForm({ keepScroll: true });
+      return;
+    }
+    var invChip = t.getAttribute("data-inv-chip");
+    if (invChip != null) {
+      ev.preventDefault();
+      stashStep5Text();
+      tallerDraft.checklist.inventory = tallerCycleInv(tallerDraft.checklist.inventory, invChip);
+      renderTallerIngresoForm({ keepScroll: true });
+      return;
+    }
+    var pctSet = t.getAttribute("data-pct-set");
+    if (pctSet) {
+      var hidden = $(pctSet);
+      var n = Number(t.getAttribute("data-v") || "0");
+      if (hidden) hidden.value = String(n);
+      var fill = $(pctSet + "Fill");
+      var val = $(pctSet + "Val");
+      if (fill) {
+        fill.className = "pct-fill" + tallerPctTone(n);
+        fill.innerHTML = '<i style="width:' + n + '%"></i>';
+      }
+      if (val) val.textContent = n + "%";
+      root.querySelectorAll('[data-pct-set="' + pctSet + '"]').forEach(function (btn) {
+        btn.classList.toggle("on", Number(btn.getAttribute("data-v")) === n);
+      });
+      return;
+    }
+    var chipSet = t.getAttribute("data-chip-set");
+    if (chipSet) {
+      var chipHidden = $(chipSet);
+      var next = t.getAttribute("data-v") || "";
+      if (chipHidden) {
+        chipHidden.value = next;
+        root.querySelectorAll('[data-chip-set="' + chipSet + '"]').forEach(function (btn) {
+          var active = (btn.getAttribute("data-v") || "") === next;
+          var tone = tallerChipTone(btn.textContent || "");
+          btn.classList.toggle("on", active);
+          btn.classList.toggle("ok", active && tone === "ok");
+          btn.classList.toggle("warn", active && tone === "warn");
+          btn.classList.toggle("bad", active && tone === "bad");
+        });
+      }
+      return;
+    }
+    var oilSet = t.getAttribute("data-oil-set");
+    if (oilSet) {
+      var oilHidden = $(oilSet);
+      var oilNext = t.getAttribute("data-v") || "";
+      var oilIdx = Number(t.getAttribute("data-i") || -1);
+      if (oilHidden) {
+        var clearing = oilHidden.value === oilNext;
+        oilHidden.value = clearing ? "" : oilNext;
+        var oilVal = $(oilSet + "Val");
+        var oilTrack = $(oilSet + "Track");
+        var chosen = TALLER_OIL.find(function (o) { return o.id === oilHidden.value; });
+        if (oilVal) oilVal.textContent = chosen ? chosen.label : "Sin indicar";
+        if (oilTrack) {
+          var pct = clearing || oilIdx < 0 ? 0 : ((oilIdx + 1) / TALLER_OIL.length) * 100;
+          oilTrack.innerHTML = '<i style="width:' + pct + "%;background:" + (chosen ? chosen.color : "transparent") + '"></i>';
+        }
+        root.querySelectorAll('[data-oil-set="' + oilSet + '"]').forEach(function (btn) {
+          btn.classList.toggle("on", btn.getAttribute("data-v") === oilHidden.value);
+        });
+      }
+      return;
+    }
+    var togSet = t.getAttribute("data-tog-set");
+    if (togSet) {
+      var togHidden = $("tiTog_" + togSet);
+      var togNext = t.getAttribute("data-v") || "";
+      if (togHidden) {
+        togHidden.value = togNext;
+        root.querySelectorAll('[data-tog-set="' + togSet + '"]').forEach(function (btn) {
+          var v = btn.getAttribute("data-v") || "";
+          var active = v === togNext;
+          btn.classList.toggle("on", active);
+          btn.classList.toggle("ok", active && v === "ok");
+          btn.classList.toggle("bad", active && v === "fail");
+          btn.classList.remove("warn");
+        });
+      }
+      return;
+    }
+    var fuelSet = t.getAttribute("data-fuel-set");
+    if (fuelSet != null) {
+      var fuelHidden = $("tiFuel");
+      var fuelNext = t.getAttribute("data-fuel-set") || "";
+      if (fuelHidden) {
+        fuelHidden.value = fuelHidden.value === fuelNext ? "" : fuelNext;
+        root.querySelectorAll("[data-fuel-set]").forEach(function (btn) {
+          btn.classList.toggle("on", (btn.getAttribute("data-fuel-set") || "") === fuelHidden.value);
+        });
+      }
+      return;
+    }
+    var workSet = t.getAttribute("data-work-set");
+    if (workSet != null) {
+      var workHidden = $("tiWorkType");
+      if (workHidden) {
+        workHidden.value = workHidden.value === workSet ? "" : workSet;
+        root.querySelectorAll("[data-work-set]").forEach(function (btn) {
+          btn.classList.toggle("on", (btn.getAttribute("data-work-set") || "") === workHidden.value);
+        });
+      }
+      return;
+    }
+    var comp = t.closest && t.closest("[data-comp-btn]");
+    if (comp) {
+      comp.classList.toggle("on");
+      var check = comp.querySelector("input");
+      if (check) check.checked = comp.classList.contains("on");
+    }
+  });
+}
+function renderTallerWizardProgress() {
+  var box = $("tallerWizardProgress");
+  if (!box) return;
+  var cur = TALLER_WIZ_STEPS[tallerWizStep - 1] || TALLER_WIZ_STEPS[0];
+  var track = "";
+  TALLER_WIZ_STEPS.forEach(function (s, idx) {
+    var cls = s.id === tallerWizStep ? "on" : (s.id < tallerWizStep ? "done" : "");
+    var mark = (s.id < tallerWizStep && s.id !== tallerWizStep) ? "✓" : String(s.id);
+    track += '<button type="button" data-wiz-goto="' + s.id + '" class="' + cls + '" aria-label="Paso ' + s.id + ": " + esc(s.short) + '" aria-current="' + (s.id === tallerWizStep ? "step" : "false") + '">'
+      + '<span class="n">' + mark + "</span></button>";
+    if (idx < TALLER_WIZ_STEPS.length - 1) {
+      track += '<span class="wiz-seg' + (s.id < tallerWizStep ? " done" : "") + '" aria-hidden="true"></span>';
+    }
+  });
+  box.innerHTML = '<div class="wiz-meta"><strong>' + esc(cur.title) + "</strong><span>" + tallerWizStep + " / 6</span></div>"
+    + '<div class="wiz-track">' + track + "</div>";
+}
+function renderTallerWizardActions() {
+  var box = $("tallerWizardActions");
+  if (!box) return;
+  var back = tallerWizStep > 1
+    ? '<button type="button" class="ghost" id="tallerWizBack">Atrás</button>'
+    : '<button type="button" class="ghost" id="tallerWizCancel">Cancelar</button>';
+  var draft = '<button type="button" class="ghost" id="tallerWizDraft">Guardar borrador</button>';
+  var next = tallerWizStep < 6
+    ? '<button type="button" class="primary span2" id="tallerWizNext">Siguiente</button>'
+    : '<button type="button" class="primary span2" id="tallerWizFinish">Finalizar y generar OT</button>';
+  box.innerHTML = back + draft + next;
+  var backBtn = $("tallerWizBack");
+  if (backBtn) backBtn.onclick = function () { captureTallerStepFields(); tallerWizStep -= 1; renderTallerIngresoForm(); };
+  var cancelBtn = $("tallerWizCancel");
+  if (cancelBtn) cancelBtn.onclick = function () { showScreen("home"); };
+  var draftBtn = $("tallerWizDraft");
+  if (draftBtn) draftBtn.onclick = function () {
+    captureTallerStepFields();
+    if (writeTallerDraftStorage(tallerDraft)) {
+      toast("Borrador guardado en este celular");
+      renderTallerDraftBanner();
+    } else toast("No se pudo guardar el borrador", true);
+  };
+  var nextBtn = $("tallerWizNext");
+  if (nextBtn) nextBtn.onclick = function () {
+    captureTallerStepFields();
+    if (tallerWizStep === 1 && !validateTallerStep1(false)) return;
+    tallerWizStep += 1;
+    renderTallerIngresoForm();
+  };
+  var finishBtn = $("tallerWizFinish");
+  if (finishBtn) finishBtn.onclick = function () { submitTallerIngreso(); };
+}
+function renderTallerDraftBanner() {
+  var box = $("tallerDraftBanner");
+  if (!box) return;
+  if (tallerDraft.savedAt) {
+    box.classList.remove("hidden");
+    box.innerHTML = "Borrador local · " + esc(String(tallerDraft.savedAt).replace("T", " ").slice(0, 16))
+      + ' <button type="button" class="ghost" id="tallerDraftClear" style="width:auto;display:inline-block;margin-left:8px;padding:4px 10px;font-size:0.78rem">Descartar</button>';
+    var clear = $("tallerDraftClear");
+    if (clear) clear.onclick = function () {
+      clearTallerDraftStorage();
+      tallerDraft = emptyTallerDraft();
+      tallerLookupVehicles = [];
+      tallerWizStep = 1;
+      tallerWizSession = true;
+      renderTallerIngresoForm();
+      toast('Borrador descartado');
+    };
+  } else {
+    box.classList.add("hidden");
+    box.innerHTML = "";
+  }
+}
+function validateTallerStep1(strict) {
+  var err = $("tallerSaveErr");
+  var plate = (tallerDraft.vehicle.plate || "").replace(/[^A-Za-z0-9]/g, "");
+  var name = ((tallerDraft.customer.first_name || "") + (tallerDraft.customer.last_name || "")).trim();
+  if (plate.length < 5) {
+    if (err) err.textContent = "Indicá la patente del vehículo.";
+    toast("Indicá la patente", true);
+    return false;
+  }
+  if (!name) {
+    if (err) err.textContent = "Indicá el nombre del cliente.";
+    toast("Indicá el cliente", true);
+    return false;
+  }
+  if (err) err.textContent = "";
+  return true;
+}
+function condTone(v) {
+  if (!v) return "mute";
+  if (v === "OK" || v === "nuevo" || v === "claro") return "ok";
+  if (v === "Revisar" || v === "medio" || v === "Testigo") return "warn";
+  return "bad";
+}
+function renderTallerSummary() {
+  var ck = tallerDraft.checklist;
+  var intake = tallerDraft.intake;
+  var v = tallerDraft.vehicle;
+  var c = tallerDraft.customer;
+  var ok = [];
+  var warn = [];
+  var bad = [];
+  var mute = [];
+  function pushCond(label, value) {
+    if (!value) { mute.push(label); return; }
+    var tone = condTone(value);
+    var item = label + ": " + value;
+    if (tone === "ok") ok.push(item);
+    else if (tone === "warn") warn.push(item);
+    else bad.push(item);
+  }
+  Object.keys(ck.pct || {}).forEach(function (k) {
+    var labels = { amortiguadores_del: "Amort. del.", amortiguadores_tras: "Amort. tras.", discos_freno: "Discos", pastillas_freno: "Pastillas" };
+    var pct = ck.pct[k];
+    var lab = (labels[k] || k) + " " + pct + "%";
+    if (ck.bad && ck.bad[k]) bad.push(lab + " (mal estado)");
+    else if (pct >= 75) ok.push(lab);
+    else if (pct >= 40) warn.push(lab);
+    else bad.push(lab);
+  });
+  ["resortes", "ruleman_del", "ruleman_tras", "fuelle_direccion", "llantas", "neumaticos", "abs", "aceite_motor", "aceite_transmision", "aceite_direccion"].forEach(function (k) {
+    pushCond(k.replace(/_/g, " "), (ck.text && ck.text[k]) || "");
+  });
+  Object.keys(ck.components || {}).forEach(function (k) {
+    if (ck.components[k]) bad.push(k.replace(/_/g, " "));
+  });
+  TALLER_TOGGLE_UI.forEach(function (t) {
+    if (ck.toggles[t.id] === true) bad.push(t.label + ": falla");
+    else if (ck.toggles[t.id] === false) ok.push(t.label + ": correcto");
+    else mute.push(t.label);
+  });
+  function pills(arr, tone) {
+    if (!arr.length) return '<span class="note">Ninguno</span>';
+    return arr.map(function (x) { return '<span class="sum-pill ' + tone + '">' + esc(x) + "</span>"; }).join("");
+  }
+  return '<div class="sum-block"><h4>Informe de inspección</h4>'
+    + '<div><strong>' + esc(v.plate || "—") + "</strong> · " + esc([v.brand, v.model, v.year].filter(Boolean).join(" ") || "—") + "</div>"
+    + '<div class="note">' + esc([c.first_name, c.last_name].filter(Boolean).join(' ') || 'Sin cliente')
+    + (c.document ? ' · DNI ' + esc(c.document) : '')
+    + (c.phone ? ' · ' + esc(c.phone) : '')
+    + (v.odometer_km !== '' && v.odometer_km != null ? ' · ' + esc(String(v.odometer_km)) + ' km' : '')
+    + '</div>'
+    + '<div class="note">' + esc(intake.work_type || "Sin tipo") + (ck.motivo ? " · " + esc(ck.motivo) : "") + "</div>"
+    + (intake.intake_at ? '<div class="note">Ingreso: ' + esc(String(intake.intake_at).replace("T", " ")) + "</div>" : "")
+    + "</div>"
+    + '<div class="sum-block"><h4>Estado mecánico · OK</h4>' + pills(ok, "ok") + "</div>"
+    + '<div class="sum-block"><h4>Atención / desgaste</h4>' + pills(warn, "warn") + "</div>"
+    + '<div class="sum-block"><h4>Hallazgos / fallas</h4>' + pills(bad, "bad") + "</div>"
+    + '<div class="sum-block"><h4>Sin revisar</h4>' + pills(mute, "mute") + "</div>"
+    + (function () {
+      var tireSum = tallerTiresLegacySummary(ck.tires);
+      var bodySum = tallerBodyLegacySummary(ck.body_marks);
+      var inv = ck.inventory || {};
+      var invParts = [];
+      if ((inv.items || []).length) invParts.push((inv.items || []).join(", "));
+      if ((inv.missing || []).length) invParts.push("Falta: " + (inv.missing || []).join(", "));
+      if (inv.notes) invParts.push(inv.notes);
+      var invLine = invParts.join(" · ");
+      if (!(intake.fuel_level || tireSum || bodySum || intake.exterior || intake.interior || invLine || intake.belongings || intake.damages || intake.obs_general)) return "";
+      return '<div class="sum-block"><h4>Exterior · fluidos · inventario</h4>'
+        + (intake.fuel_level ? '<div class="note">Combustible: ' + esc(intake.fuel_level) + "</div>" : "")
+        + (tireSum ? '<div class="note">Neumáticos: ' + esc(tireSum) + "</div>" : "")
+        + (bodySum ? '<div class="note">Carrocería: ' + esc(bodySum) + "</div>" : (intake.exterior ? '<div class="note">Exterior: ' + esc(intake.exterior) + "</div>" : ""))
+        + (intake.interior ? '<div class="note">Interior: ' + esc(intake.interior) + "</div>" : "")
+        + (invLine ? '<div class="note">Inventario: ' + esc(invLine) + "</div>" : (intake.belongings ? '<div class="note">Pertenencias: ' + esc(intake.belongings) + "</div>" : ""))
+        + (intake.damages ? '<div class="note">Daños: ' + esc(intake.damages) + "</div>" : "")
+        + (intake.obs_general ? '<div class="note">' + esc(intake.obs_general) + "</div>" : "")
+        + "</div>";
+    })()
+    + '<p class="note">Al finalizar se envía el peritaje a la PC y se genera la OT de ingreso cuando WalQo esté abierto. Sin fotos en esta etapa.</p>';
+}
+function renderTallerStepBody() {
+  var box = $("tallerIngresoBody");
+  if (!box) return;
+  var step = TALLER_WIZ_STEPS[tallerWizStep - 1];
+  var head = '<div class="taller-wiz-head"><strong>' + esc(step.title) + '</strong><span>Paso ' + tallerWizStep + " de 6</span></div>";
+  var html = head;
+  var d = tallerDraft;
+  if (tallerWizStep === 1) {
+    var titularName = [d.customer.first_name, d.customer.last_name].filter(Boolean).join(' ').trim();
+    var showTitular = !!(d.intake.known_customer || d.intake.known_vehicle) && !!(titularName || d.customer.phone || d.customer.document);
+    var pickHtml = '';
+    if (tallerLookupVehicles.length > 1) {
+      pickHtml = '<div class="taller-vehicle-pick" id="tiVehiclePick">'
+        + '<p class="lab">Elegí el vehículo</p>'
+        + '<div class="taller-vehicle-list" id="tiVehicleList">'
+        + tallerLookupVehicles.map(function (vh) {
+          var plate = String(vh.plate || '');
+          var sub = [vh.brand, vh.model, vh.year].filter(Boolean).join(' ');
+          var on = plate && plate.toUpperCase() === String(d.vehicle.plate || '').toUpperCase();
+          return '<button type="button" data-pick-plate="' + esc(plate) + '"' + (on ? ' class="on"' : '') + '>'
+            + '<span class="plate">' + esc(plate || '—') + '</span>'
+            + '<span class="sub">' + esc(sub || 'Sin marca/modelo') + '</span>'
+            + '</button>';
+        }).join('')
+        + '</div></div>';
+    }
+    html += '<div class="taller-lookup-grid">'
+      + '<div class="taller-lookup-field">'
+      + '<label for="tiDni">DNI del titular</label>'
+      + '<input id="tiDni" inputmode="numeric" placeholder="Ej. 30111222" autocomplete="off" value="' + esc(d.customer.document) + '" />'
+      + '<p class="hint' + (d.intake.known_customer ? ' ok' : '') + '" id="tiDniHint">'
+      + (d.intake.known_customer ? 'Cliente encontrado en WalQo.' : 'Si ya está en WalQo, se completa solo.')
+      + '</p></div>'
+      + '<div class="taller-lookup-field">'
+      + '<label for="tiPlate">Patente</label>'
+      + '<input id="tiPlate" placeholder="ABC123" autocapitalize="characters" autocomplete="off" value="' + esc(d.vehicle.plate) + '" />'
+      + '<p class="hint' + (d.intake.known_vehicle ? ' ok' : '') + '" id="tiPlateHint">'
+      + (d.intake.known_vehicle ? 'Vehículo encontrado. Revisá el titular.' : 'Si ya está en WalQo, aparece el titular.')
+      + '</p></div></div>'
+      + '<div class="taller-titular-card' + (showTitular ? '' : ' hidden') + '" id="tiTitularCard">'
+      + '<div class="eyebrow">Titular</div>'
+      + '<div class="name" id="tiTitularName">' + esc(titularName || 'Sin nombre') + '</div>'
+      + '<div class="meta" id="tiTitularMeta">'
+      + esc([d.customer.document ? ('DNI ' + d.customer.document) : '', d.customer.phone || ''].filter(Boolean).join(' · ') || 'Sin teléfono ni DNI')
+      + '</div></div>'
+      + pickHtml
+      + '<div class="taller-vehicle-rest">'
+      + '<div class="span2"><label>Marca</label><input id="tiBrand" placeholder="Ej. Ford" value="' + esc(d.vehicle.brand) + '" /></div>'
+      + '<div><label>Modelo</label><input id="tiModel" placeholder="Ej. Focus" value="' + esc(d.vehicle.model) + '" /></div>'
+      + '<div><label>Año</label><input id="tiYear" inputmode="numeric" placeholder="2018" value="' + esc(d.vehicle.year) + '" /></div>'
+      + '<div class="span2"><label>Kilometraje</label><input id="tiKm" type="number" min="0" inputmode="numeric" placeholder="0" value="' + esc(d.vehicle.odometer_km) + '" /></div>'
+      + '</div>'
+      + '<label>Cliente · nombre</label><input id="tiFirst" placeholder="Nombre" value="' + esc(d.customer.first_name) + '" />'
+      + '<label>Apellido</label><input id="tiLast" placeholder="Apellido" value="' + esc(d.customer.last_name) + '" />'
+      + '<label>Teléfono</label><input id="tiPhone" placeholder="11…" inputmode="tel" value="' + esc(d.customer.phone) + '" />'
+      + '<label>Fecha y hora de ingreso</label><input id="tiIntakeAt" type="datetime-local" value="' + esc(d.intake.intake_at) + '" />'
+      + '<label>Tipo de trabajo</label><input type="hidden" id="tiWorkType" value="' + esc(d.intake.work_type) + '" />'
+      + '<div class="chip-row cols-4" style="margin-bottom:10px">'
+      + TALLER_WORK_TYPES.map(function (w) {
+        return '<button type="button" data-work-set="' + esc(w) + '"' + (d.intake.work_type === w ? ' class="on"' : '') + '>' + esc(w) + '</button>';
+      }).join('')
+      + '</div>'
+      + '<label>Motivo</label><textarea id="tiMotivo" rows="3" placeholder="Ruidos, trabajo pedido…">' + esc(d.checklist.motivo) + '</textarea>';
+  } else if (tallerWizStep === 2) {
+    html += '<p class="note">Estado por componente. Desgaste % solo en amortiguadores, discos y pastillas. Mapeo: Bueno=OK, Regular=Revisar, Malo=Mal.</p>'
+      + tallerPctField("tiAmortDel", "Amortiguadores delanteros", d.checklist.pct.amortiguadores_del, d.checklist.bad.amortiguadores_del)
+      + tallerPctField("tiAmortTras", "Amortiguadores traseros", d.checklist.pct.amortiguadores_tras, d.checklist.bad.amortiguadores_tras)
+      + tallerPctField("tiDiscos", "Discos de freno", d.checklist.pct.discos_freno, d.checklist.bad.discos_freno)
+      + tallerPctField("tiPastillas", "Pastillas de freno", d.checklist.pct.pastillas_freno, d.checklist.bad.pastillas_freno)
+      + tallerChipField("tiResortes", "Resortes", TALLER_COND_UI, d.checklist.text.resortes || "")
+      + tallerChipField("tiRuleDel", "Rulemán delantero", TALLER_COND_UI, d.checklist.text.ruleman_del || "")
+      + tallerChipField("tiRuleTras", "Rulemán trasero", TALLER_COND_UI, d.checklist.text.ruleman_tras || "")
+      + tallerChipField("tiFuelleDir", "Fuelle de dirección", TALLER_COND_UI, d.checklist.text.fuelle_direccion || "")
+      + '<div class="taller-section">Componentes en mal estado</div>'
+      + '<div class="taller-chipgrid">'
+      + TALLER_COMPONENTS.map(function (c) {
+        var on = !!(d.checklist.components && d.checklist.components[c[0]]);
+        return '<button type="button" class="taller-chip' + (on ? " on" : "") + '" data-comp-btn data-comp="' + c[0] + '"><input type="checkbox" data-comp="' + c[0] + '"' + (on ? " checked" : "") + ' tabindex="-1" /> ' + esc(c[1]) + "</button>";
+      }).join("")
+      + "</div>"
+      + '<label style="margin-top:10px">Observaciones (opcional)</label><textarea id="tiObsTren" rows="2" placeholder="Ruidos, holguras…">' + esc(d.intake.obs_tren || "") + "</textarea>";
+  } else if (tallerWizStep === 3) {
+    html += '<p class="note">Solo marcá los fluidos que revisaste. No asumas que todos aplican.</p>'
+      + tallerOilField("tiAceiteMot", "Aceite de motor", d.checklist.text.aceite_motor || "")
+      + tallerOilField("tiAceiteTra", "Aceite de transmisión", d.checklist.text.aceite_transmision || "")
+      + tallerOilField("tiAceiteDir", "Aceite dirección hidráulica (si aplica)", d.checklist.text.aceite_direccion || "")
+      + '<label style="margin-top:10px">Observaciones / refrigerante · frenos</label><textarea id="tiObsFluidos" rows="3" placeholder="Refrigerante, líquido de frenos, pérdidas…">' + esc(d.intake.obs_fluidos || "") + "</textarea>";
+  } else if (tallerWizStep === 4) {
+    html += tallerChipField("tiAbs", "ABS", TALLER_ABS, d.checklist.text.abs || "");
+    TALLER_TOGGLE_UI.forEach(function (t) {
+      var st = "";
+      if (d.checklist.toggles[t.id] === true) st = "fail";
+      else if (d.checklist.toggles[t.id] === false) st = "ok";
+      html += tallerToggleField(t.id, t.label, st);
+    });
+    html += '<label style="margin-top:10px">Observaciones (temperatura, airbag, etc.)</label><textarea id="tiObsTablero" rows="2" placeholder="Testigos, temperatura, airbag…">' + esc(d.intake.obs_tablero || "") + "</textarea>";
+  } else if (tallerWizStep === 5) {
+    html += tallerChipField("tiLlantas", "Llantas", TALLER_COND_UI, d.checklist.text.llantas || "")
+      + renderTallerTiresUi(d.checklist.tires || {})
+      + '<label>Combustible</label><input type="hidden" id="tiFuel" value="' + esc(d.intake.fuel_level || "") + '" />'
+      + '<div class="chip-row cols-4" style="margin-bottom:10px">'
+      + '<button type="button" data-fuel-set=""' + (!d.intake.fuel_level ? ' class="on"' : "") + ">Sin indicar</button>"
+      + TALLER_FUEL.map(function (f) {
+        return '<button type="button" data-fuel-set="' + esc(f) + '"' + (d.intake.fuel_level === f ? ' class="on"' : "") + ">" + esc(f) + "</button>";
+      }).join("")
+      + "</div>"
+      + renderTallerBodyMapUi(d.checklist.body_marks || [])
+      + '<label style="margin-top:10px">Cristales / daños visibles</label><textarea id="tiDamages" rows="2" placeholder="Parabrisas, ópticas…">' + esc(d.intake.damages || "") + "</textarea>"
+      + '<label>Interior</label><textarea id="tiInterior" rows="2" placeholder="Tapizados, tablero, olor…">' + esc(d.intake.interior || "") + "</textarea>"
+      + renderTallerInventoryUi(d.checklist.inventory || { items: [], missing: [], notes: "" })
+      + '<label>Observaciones</label><textarea id="tiObsGeneral" rows="2">' + esc(d.intake.obs_general || "") + "</textarea>";
+  } else {
+    html += renderTallerSummary();
+  }
+  box.innerHTML = html;
+  bindTallerIngresoControls(box);
+  if (tallerWizStep === 1) {
+    var plateEl = $('tiPlate');
+    if (plateEl) {
+      plateEl.addEventListener('input', function () {
+        if (tallerWizLookupTimer) clearTimeout(tallerWizLookupTimer);
+        tallerWizLookupTimer = setTimeout(function () { lookupTallerPlate().catch(function () {}); }, 450);
+      });
+      plateEl.addEventListener('blur', function () { lookupTallerPlate().catch(function () {}); });
+    }
+    var dniEl = $('tiDni');
+    if (dniEl) {
+      dniEl.addEventListener('input', function () {
+        if (tallerWizDniTimer) clearTimeout(tallerWizDniTimer);
+        tallerWizDniTimer = setTimeout(function () { lookupTallerDni().catch(function () {}); }, 450);
+      });
+      dniEl.addEventListener('blur', function () { lookupTallerDni().catch(function () {}); });
+    }
+    box.querySelectorAll('[data-pick-plate]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var plate = btn.getAttribute('data-pick-plate') || '';
+        var match = null;
+        for (var i = 0; i < tallerLookupVehicles.length; i++) {
+          if (String(tallerLookupVehicles[i].plate || '').toUpperCase() === plate.toUpperCase()) {
+            match = tallerLookupVehicles[i];
+            break;
+          }
+        }
+        if (!match) return;
+        applyTallerVehicleFields(match, true);
+        box.querySelectorAll('[data-pick-plate]').forEach(function (b) {
+          b.classList.toggle('on', (b.getAttribute('data-pick-plate') || '').toUpperCase() === plate.toUpperCase());
+        });
+        var plateHint = $('tiPlateHint');
+        if (plateHint) {
+          plateHint.textContent = 'Vehículo elegido. Podés corregir los datos.';
+          plateHint.className = 'hint ok';
+        }
+      });
+    });
+  }
+}
+function setFieldValue(id, value, force) {
+  var el = $(id);
+  if (!el) return;
+  var next = value == null ? '' : String(value).trim();
+  if (!force && String(el.value || '').trim()) return;
+  el.value = next;
+}
+function splitCustomerName(fullName) {
+  var parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+  return { first: parts[0] || '', last: parts.slice(1).join(' ') };
+}
+function updateTallerTitularCard() {
+  var card = $('tiTitularCard');
+  if (!card) return;
+  var name = [tallerDraft.customer.first_name, tallerDraft.customer.last_name].filter(Boolean).join(' ').trim();
+  var show = !!(tallerDraft.intake.known_customer || tallerDraft.intake.known_vehicle)
+    && !!(name || tallerDraft.customer.phone || tallerDraft.customer.document);
+  card.classList.toggle('hidden', !show);
+  var nameEl = $('tiTitularName');
+  var metaEl = $('tiTitularMeta');
+  if (nameEl) nameEl.textContent = name || 'Sin nombre';
+  if (metaEl) {
+    metaEl.textContent = [
+      tallerDraft.customer.document ? ('DNI ' + tallerDraft.customer.document) : '',
+      tallerDraft.customer.phone || ''
+    ].filter(Boolean).join(' · ') || 'Sin teléfono ni DNI';
+  }
+}
+function applyTallerCustomerFields(cust, force) {
+  var fullName = String((cust && cust.name) || '').trim();
+  var parts = splitCustomerName(fullName);
+  if (parts.first) {
+    setFieldValue('tiFirst', parts.first, force);
+    tallerDraft.customer.first_name = parts.first;
+  }
+  if (parts.last) {
+    setFieldValue('tiLast', parts.last, force);
+    tallerDraft.customer.last_name = parts.last;
+  } else if (force && parts.first) {
+    setFieldValue('tiLast', '', true);
+    tallerDraft.customer.last_name = '';
+  }
+  var phone = cust && cust.phone ? String(cust.phone) : '';
+  if (phone) {
+    setFieldValue('tiPhone', phone, force);
+    tallerDraft.customer.phone = phone;
+  }
+  var doc = cust && cust.document ? String(cust.document) : '';
+  if (doc) {
+    setFieldValue('tiDni', doc, force);
+    tallerDraft.customer.document = doc;
+  }
+  tallerDraft.intake.known_customer = true;
+  updateTallerTitularCard();
+}
+function applyTallerVehicleFields(v, force) {
+  if (!v) return;
+  var plate = String(v.plate || '').toUpperCase();
+  if (plate) {
+    setFieldValue('tiPlate', plate, force);
+    tallerDraft.vehicle.plate = plate;
+  }
+  if (v.brand) {
+    setFieldValue('tiBrand', v.brand, force);
+    tallerDraft.vehicle.brand = String(v.brand);
+  }
+  if (v.model) {
+    setFieldValue('tiModel', v.model, force);
+    tallerDraft.vehicle.model = String(v.model);
+  }
+  if (v.year != null && v.year !== '') {
+    setFieldValue('tiYear', v.year, force);
+    tallerDraft.vehicle.year = String(v.year);
+  }
+  if (v.odometer_km != null && v.odometer_km !== '') {
+    setFieldValue('tiKm', v.odometer_km, force);
+    tallerDraft.vehicle.odometer_km = String(v.odometer_km);
+  }
+  tallerDraft.intake.known_vehicle = true;
+}
+function renderTallerVehiclePicker(vehicles, selectedPlate) {
+  var existing = $('tiVehiclePick');
+  tallerLookupVehicles = Array.isArray(vehicles) ? vehicles.slice() : [];
+  if (tallerLookupVehicles.length <= 1) {
+    if (existing) existing.classList.add('hidden');
+    return;
+  }
+  var html = '<p class="lab">Elegí el vehículo</p><div class="taller-vehicle-list" id="tiVehicleList">'
+    + tallerLookupVehicles.map(function (vh) {
+      var plate = String(vh.plate || '');
+      var sub = [vh.brand, vh.model, vh.year].filter(Boolean).join(' ');
+      var on = selectedPlate && plate.toUpperCase() === String(selectedPlate).toUpperCase();
+      return '<button type="button" data-pick-plate="' + esc(plate) + '"' + (on ? ' class="on"' : '') + '>'
+        + '<span class="plate">' + esc(plate || '—') + '</span>'
+        + '<span class="sub">' + esc(sub || 'Sin marca/modelo') + '</span>'
+        + '</button>';
+    }).join('')
+    + '</div>';
+  var wrap = existing;
+  if (!wrap) {
+    wrap = document.createElement('div');
+    wrap.id = 'tiVehiclePick';
+    wrap.className = 'taller-vehicle-pick';
+    var card = $('tiTitularCard');
+    if (card && card.parentNode) card.parentNode.insertBefore(wrap, card.nextSibling);
+    else {
+      var body = $('tallerIngresoBody');
+      if (body) body.insertBefore(wrap, body.firstChild);
+    }
+  }
+  wrap.classList.remove('hidden');
+  wrap.innerHTML = html;
+  wrap.querySelectorAll('[data-pick-plate]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var plate = btn.getAttribute('data-pick-plate') || '';
+      var match = null;
+      for (var i = 0; i < tallerLookupVehicles.length; i++) {
+        if (String(tallerLookupVehicles[i].plate || '').toUpperCase() === plate.toUpperCase()) {
+          match = tallerLookupVehicles[i];
+          break;
+        }
+      }
+      if (!match) return;
+      applyTallerVehicleFields(match, true);
+      wrap.querySelectorAll('[data-pick-plate]').forEach(function (b) {
+        b.classList.toggle('on', (b.getAttribute('data-pick-plate') || '').toUpperCase() === plate.toUpperCase());
+      });
+      var plateHint = $('tiPlateHint');
+      if (plateHint) {
+        plateHint.textContent = 'Vehículo elegido. Podés corregir los datos.';
+        plateHint.className = 'hint ok';
+      }
+    });
+  });
+}
+async function lookupTallerPlate() {
+  var plateEl = $('tiPlate');
+  if (!plateEl) return;
+  var plate = (plateEl.value || '').trim();
+  if (plate.replace(/[^A-Za-z0-9]/g, '').length < 5) return;
+  var hint = $('tiPlateHint');
+  try {
+    var data = await api('/v1/phone/taller/historial?patente=' + encodeURIComponent(plate));
+    if (!data.found || !data.vehicle) {
+      tallerDraft.intake.known_vehicle = false;
+      if (hint) {
+        hint.textContent = 'Patente nueva: completá marca, modelo y titular.';
+        hint.className = 'hint warn';
+      }
+      updateTallerTitularCard();
+      return;
+    }
+    var v = data.vehicle;
+    var cust = data.customer || {};
+    applyTallerVehicleFields(v, true);
+    applyTallerCustomerFields({
+      name: cust.name || v.customer_name || '',
+      phone: cust.phone || v.customer_phone || '',
+      document: cust.document || v.customer_document || ''
+    }, true);
+    tallerLookupVehicles = [v];
+    renderTallerVehiclePicker([], '');
+    tallerDraft.intake.known_vehicle = true;
+    if (hint) {
+      hint.textContent = 'Vehículo encontrado. Revisá el titular.';
+      hint.className = 'hint ok';
+    }
+    updateTallerTitularCard();
+  } catch (e) {
+    if (hint) {
+      hint.textContent = 'No se pudo consultar. Completá a mano.';
+      hint.className = 'hint warn';
+    }
+  }
+}
+async function lookupTallerDni() {
+  var dniEl = $('tiDni');
+  if (!dniEl) return;
+  var dni = String(dniEl.value || '').replace(/\D/g, '');
+  if (dni.length < 7) return;
+  var hint = $('tiDniHint');
+  try {
+    var data = await api('/v1/phone/taller/cliente?dni=' + encodeURIComponent(dni));
+    if (!data.found || !data.customer) {
+      tallerDraft.intake.known_customer = false;
+      tallerLookupVehicles = [];
+      renderTallerVehiclePicker([], '');
+      if (hint) {
+        hint.textContent = 'Cliente no encontrado. Completá los datos.';
+        hint.className = 'hint warn';
+      }
+      updateTallerTitularCard();
+      return;
+    }
+    applyTallerCustomerFields(data.customer, true);
+    var vehicles = Array.isArray(data.vehicles) ? data.vehicles : [];
+    tallerLookupVehicles = vehicles;
+    if (vehicles.length === 1) {
+      applyTallerVehicleFields(vehicles[0], true);
+      renderTallerVehiclePicker([], '');
+      var plateHint = $('tiPlateHint');
+      if (plateHint) {
+        plateHint.textContent = 'Vehículo del titular cargado.';
+        plateHint.className = 'hint ok';
+      }
+    } else if (vehicles.length > 1) {
+      renderTallerVehiclePicker(vehicles, tallerDraft.vehicle.plate);
+      var plateHintMany = $('tiPlateHint');
+      if (plateHintMany) {
+        plateHintMany.textContent = 'Elegí el vehículo del titular.';
+        plateHintMany.className = 'hint';
+      }
+    } else {
+      renderTallerVehiclePicker([], '');
+    }
+    if (hint) {
+      hint.textContent = 'Cliente encontrado en WalQo.';
+      hint.className = 'hint ok';
+    }
+    updateTallerTitularCard();
+  } catch (e) {
+    if (hint) {
+      hint.textContent = 'No se pudo consultar. Completá a mano.';
+      hint.className = 'hint warn';
+    }
+  }
+}
+function renderTallerIngresoForm(opts) {
+  opts = opts || {};
+  var keepScroll = !!opts.keepScroll;
+  var y = window.scrollY || window.pageYOffset || 0;
+  if ($("tallerSaveErr")) $("tallerSaveErr").textContent = "";
+  renderTallerWizardProgress();
+  renderTallerDraftBanner();
+  renderTallerStepBody();
+  renderTallerWizardActions();
+  if (keepScroll) {
+    window.scrollTo(0, y);
+    requestAnimationFrame(function () { window.scrollTo(0, y); });
+  } else {
+    window.scrollTo(0, 0);
+  }
+}
+function initTallerIngresoWizard() {
+  if (!tallerWizSession) {
+    var stored = readTallerDraftStorage();
+    tallerDraft = mergeTallerDraft(emptyTallerDraft(), stored);
+    tallerWizStep = tallerDraft.step || 1;
+    tallerWizSession = true;
+  }
+  renderTallerIngresoForm();
+  if (!tallerWizBound) {
+    tallerWizBound = true;
+    document.addEventListener("click", function (ev) {
+      var go = ev.target.closest && ev.target.closest("[data-wiz-goto]");
+      if (!go || !$("tallerIngresoView") || $("tallerIngresoView").classList.contains("hidden")) return;
+      var next = Number(go.getAttribute("data-wiz-goto") || "1");
+      if (!next || next === tallerWizStep) return;
+      captureTallerStepFields();
+      if (next > 1) {
+        var plateOk = (tallerDraft.vehicle.plate || "").replace(/[^A-Za-z0-9]/g, "").length >= 5;
+        var nameOk = ((tallerDraft.customer.first_name || "") + (tallerDraft.customer.last_name || "")).trim();
+        if (!plateOk || !nameOk) {
+          if (!validateTallerStep1(false)) return;
+        }
+      }
+      tallerWizStep = next;
+      renderTallerIngresoForm();
+    });
+  }
+}
+async function submitTallerIngreso() {
+  captureTallerStepFields();
+  if (!validateTallerStep1(true)) {
+    tallerWizStep = 1;
+    renderTallerIngresoForm();
+    return;
+  }
+  var err = $("tallerSaveErr");
+  if (err) err.textContent = "";
+  busy(true);
+  try {
+    var checklist = buildTallerChecklistPayload();
+    var yearNum = tallerDraft.vehicle.year === "" ? null : Number(tallerDraft.vehicle.year);
+    await api("/v1/phone/taller/ingreso", {
+      method: "POST",
+      body: {
+        customer: {
+          first_name: tallerDraft.customer.first_name,
+          last_name: tallerDraft.customer.last_name,
+          phone: tallerDraft.customer.phone,
+          document: tallerDraft.customer.document
+        },
+        vehicle: {
+          plate: tallerDraft.vehicle.plate,
+          brand: tallerDraft.vehicle.brand,
+          model: tallerDraft.vehicle.model,
+          year: yearNum != null && Number.isFinite(yearNum) ? Math.floor(yearNum) : null,
+          odometer_km: tallerDraft.vehicle.odometer_km === "" ? null : Number(tallerDraft.vehicle.odometer_km)
+        },
+        checklist: checklist,
+        received_by: "App celular"
+      }
+    });
+    clearTallerDraftStorage();
+    tallerDraft = emptyTallerDraft();
+    tallerLookupVehicles = [];
+    tallerWizStep = 1;
+    tallerWizSession = false;
+    toast('Peritaje enviado. Dejá WalQo abierto en la PC para crear la orden.');
+    showScreen("taller-board");
+    setTimeout(function () { loadTallerBoard().catch(function () {}); }, 2500);
+  } catch (e) {
+    if (err) err.textContent = e.message || "No se pudo guardar";
+    toast(e.message || "No se pudo guardar", true);
+  } finally {
+    busy(false);
+  }
+}
+function tallerStatusLabel(row) {
+  var key = String((row && row.status) || "");
+  if (key === "sync_error") return TALLER_STATUS.sync_error;
+  if (row && row.pending && key !== "pending_sync" && key !== "sync_error") return TALLER_STATUS.pending_sync;
+  if (TALLER_STATUS[key]) return TALLER_STATUS[key];
+  return (row && row.status_label) || key || "";
+}
+function tallerStatusKey(row) {
+  var st = String((row && row.status) || "");
+  if (st === "sync_error") return "sync_error";
+  if (row && row.pending && st !== "pending_sync" && st !== "sync_error") return "pending_sync";
+  return st || "pending";
+}
+function tallerBadgeClass(row) {
+  var st = tallerStatusKey(row);
+  if (st === "sync_error") return "badge-soft badge-wait";
+  if (st === "pending_sync" || st === "pending") return "badge-soft badge-warn";
+  if (st === "waiting_parts") return "badge-soft badge-wait";
+  if (st === "ready") return "badge-soft badge-ok";
+  if (st === "in_progress") return "badge-soft badge-work";
+  return "badge-soft";
+}
+function tallerNextAction(row) {
+  if (row && row.next_action) return String(row.next_action);
+  var st = tallerStatusKey(row);
+  if (st === "sync_error") return "Revisá WalQo en la PC";
+  if (st === "pending_sync") return "Dejá WalQo abierto en la PC";
+  if (st === "pending") return "Revisar e iniciar";
+  if (st === "in_progress") return "Continuar reparación";
+  if (st === "waiting_parts") return "Conseguir / recibir repuestos";
+  if (st === "ready") return "Entregar al cliente";
+  return tallerStatusLabel(row) || "Seguir en taller";
+}
+function tallerTimeInShop(row) {
+  var raw = String((row && (row.service_date || row.created_at)) || "").trim();
+  if (!raw) return "";
+  var parsed;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) parsed = new Date(raw + "T12:00:00");
+  else parsed = new Date(raw.indexOf("T") >= 0 ? raw : raw.replace(" ", "T"));
+  if (isNaN(parsed.getTime())) return "";
+  var ms = Date.now() - parsed.getTime();
+  if (ms < 0) return "Hoy";
+  var mins = Math.floor(ms / 60000);
+  if (mins < 60) return mins <= 1 ? "Hace un momento" : ("Hace " + mins + " min");
+  var hours = Math.floor(mins / 60);
+  if (hours < 24) return hours === 1 ? "Hace 1 h" : ("Hace " + hours + " h");
+  var days = Math.floor(hours / 24);
+  if (days === 1) return "Desde ayer";
+  if (days < 14) return "Hace " + days + " días";
+  var weeks = Math.floor(days / 7);
+  if (days < 45) return weeks === 1 ? "Hace 1 semana" : ("Hace " + weeks + " semanas");
+  var months = Math.floor(days / 30);
+  return months <= 1 ? "Hace 1 mes" : ("Hace " + months + " meses");
+}
+function tallerBoardMatches(row, q, statusFilter) {
+  var st = tallerStatusKey(row);
+  if (statusFilter && statusFilter !== "all") {
+    if (statusFilter === "sync_error") {
+      if (st !== "sync_error") return false;
+    } else if (statusFilter === "pending_sync") {
+      if (st !== "pending_sync") return false;
+    } else if (statusFilter === "pending") {
+      if (st !== "pending") return false;
+    } else if (st !== statusFilter) {
+      return false;
+    }
+  }
+  if (!q) return true;
+  var hay = [
+    row.plate, row.brand, row.model, row.customer_name, row.order_number, row.title, row.assignee
+  ].filter(Boolean).join(" ").toLowerCase();
+  return hay.indexOf(q) >= 0;
+}
+function renderTallerBoardFilters() {
+  var box = $("tallerBoardStatusFilters");
+  if (!box) return;
+  box.innerHTML = TALLER_BOARD_STATUS_FILTERS.map(function (pair) {
+    var key = pair[0];
+    var label = pair[1];
+    var cls = tallerBoardStatusFilter === key ? "on" : "";
+    return '<button type="button" data-status="' + key + '" class="' + cls + '">' + esc(label) + "</button>";
+  }).join("");
+  Array.prototype.forEach.call(box.querySelectorAll("button[data-status]"), function (btn) {
+    btn.onclick = function () {
+      tallerBoardStatusFilter = btn.getAttribute("data-status") || "all";
+      renderTallerBoardFilters();
+      paintTallerBoard();
+    };
+  });
+}
+function paintTallerBoard() {
+  var box = $("tallerBoardBody");
+  if (!box) return;
+  var q = tallerBoardQuery.trim().toLowerCase();
+  var board = (tallerBoardCache || []).filter(function (row) {
+    return tallerBoardMatches(row, q, tallerBoardStatusFilter);
+  });
+  if (!tallerBoardCache.length) {
+    box.innerHTML = '<div class="card note">No hay autos ingresados en el taller actualmente. Los nuevos ingresos aparecerán acá.</div>';
+    return;
+  }
+  if (!board.length) {
+    box.innerHTML = '<div class="card note">Ningún vehículo coincide con el filtro. Probá otro estado o borrá la búsqueda.</div>';
+    return;
+  }
+  var pendingN = (tallerBoardCache || []).filter(function (r) {
+    return tallerStatusKey(r) === "pending_sync";
+  }).length;
+  var errN = (tallerBoardCache || []).filter(function (r) {
+    return tallerStatusKey(r) === "sync_error";
+  }).length;
+  var banner = "";
+  if (pendingN || errN) {
+    banner = '<div class="taller-sync-banner"><strong>'
+      + (errN ? (errN + " ingreso" + (errN === 1 ? "" : "s") + " con error") : (pendingN + " esperando la PC"))
+      + "</strong>"
+      + (errN
+        ? "WalQo en la PC no pudo guardar el ingreso. Dejá la app abierta y revisá Configuración → App del celular."
+        : "Dejá WalQo abierto en la PC (misma red/vínculo). En unos segundos pasa a orden de servicio.")
+      + "</div>";
+  }
+  box.innerHTML = banner + board.map(function (row) {
+    var st = tallerStatusLabel(row);
+    var badge = tallerBadgeClass(row);
+    var stKey = tallerStatusKey(row);
+    var vehicle = [row.brand, row.model].filter(Boolean).join(" ") || "—";
+    var time = tallerTimeInShop(row);
+    var assignee = String(row.assignee || "").trim();
+    var ot = row.order_number && row.order_number !== "—" ? String(row.order_number) : "";
+    var bits = [];
+    if (ot) bits.push('<span class="ot">' + esc(ot) + "</span>");
+    if (time) bits.push("<span>" + esc(time) + "</span>");
+    if (assignee) bits.push("<span>" + esc(assignee) + "</span>");
+    else bits.push("<span>—</span>");
+    return '<div class="taller-card' + (stKey === "sync_error" ? " sync-err" : "") + '">'
+      + '<div class="head"><div class="plate">' + esc(row.plate || "Sin patente") + '</div>'
+      + '<span class="' + badge + '">' + esc(st) + "</span></div>"
+      + '<div class="vehicle">' + esc(vehicle) + "</div>"
+      + '<div class="meta">' + esc(row.customer_name || "Sin cliente") + "</div>"
+      + (bits.length ? '<div class="row-meta">' + bits.join("") + "</div>" : "")
+      + '<div class="next"><span>Próxima: </span>' + esc(tallerNextAction(row)) + "</div>"
+      + (row.title ? '<div class="meta">' + esc(row.title) + "</div>" : "")
+      + "</div>";
+  }).join("");
+}
+function countTallerBoard(board) {
+  var counts = {
+    inShop: 0,
+    waitingReview: 0,
+    inProgress: 0,
+    waitingParts: 0,
+    ready: 0
+  };
+  (board || []).forEach(function (row) {
+    var st = tallerStatusKey(row);
+    counts.inShop += 1;
+    if (st === "pending" || st === "pending_sync" || st === "sync_error") counts.waitingReview += 1;
+    else if (st === "in_progress") counts.inProgress += 1;
+    else if (st === "waiting_parts") counts.waitingParts += 1;
+    else if (st === "ready") counts.ready += 1;
+    else counts.waitingReview += 1;
+  });
+  return counts;
+}
+function renderTallerHomeStats(counts, state) {
+  var box = $("tallerHomeStats");
+  if (!box) return;
+  if (state === "loading") {
+    box.innerHTML = '<div class="card note">Cargando el taller…</div>';
+    return;
+  }
+  if (state === "error") {
+    box.innerHTML = '<div class="card note">No se pudo cargar el tablero. Revisá la conexión y que WalQo esté abierto en la compu.</div>';
+    return;
+  }
+  var c = counts || countTallerBoard([]);
+  box.innerHTML =
+    '<div class="taller-home-hero">'
+    + '<div class="meta">Dentro del taller</div>'
+    + '<div class="big">' + c.inShop + "</div>"
+    + '<div class="hint">' + (c.inShop ? "Órdenes activas" : "Sin vehículos activos") + "</div>"
+    + "</div>"
+    + '<div class="taller-kpi-grid">'
+    + '<div class="taller-kpi warn"><div class="lab">Esperando revisión</div><span class="num">' + c.waitingReview + "</span></div>"
+    + '<div class="taller-kpi work"><div class="lab">En reparación</div><span class="num">' + c.inProgress + "</span></div>"
+    + '<div class="taller-kpi wait"><div class="lab">Espera repuestos</div><span class="num">' + c.waitingParts + "</span></div>"
+    + '<div class="taller-kpi ok"><div class="lab">Listos para entrega</div><span class="num">' + c.ready + "</span></div>"
+    + "</div>"
+    + '<p class="taller-home-note">Según el tablero (PC + ingresos pendientes).</p>';
+}
+async function loadTallerHome() {
+  if (shopRubro !== "taller") return;
+  var box = $("tallerHomeStats");
+  if (!box) return;
+  if (!box.innerHTML) renderTallerHomeStats(null, "loading");
+  try {
+    var data = await api("/v1/phone/taller/tablero");
+    renderTallerHomeStats(countTallerBoard(data.board || []), "ok");
+  } catch (e) {
+    renderTallerHomeStats(null, "error");
+  }
+}
+
+
+function seedDemoDraft() {
+  tallerDraft = emptyTallerDraft();
+  tallerDraft.customer = { first_name: "Juan", last_name: "García", phone: "11 5555 1234", document: "30111222" };
+  tallerDraft.vehicle = { plate: "AB123CD", brand: "Ford", model: "Focus", year: "2018", odometer_km: "84500" };
+  tallerDraft.checklist.pct = {
+    amortiguadores_del: 75,
+    amortiguadores_tras: 50,
+    discos_freno: 40,
+    pastillas_freno: 25
+  };
+  tallerDraft.checklist.bad = { pastillas_freno: true };
+  tallerDraft.checklist.text = {
+    resortes: "Revisar",
+    ruleman_del: "OK",
+    ruleman_tras: "OK",
+    fuelle_direccion: "Revisar",
+    aceite_motor: "oscuro",
+    aceite_transmision: "negro",
+    aceite_direccion: "claro",
+    abs: "Testigo",
+    llantas: "Mal",
+    neumaticos: "Mal"
+  };
+  tallerDraft.checklist.components = { rotulas: true, bieletas: true, precaps: true };
+  tallerDraft.checklist.toggles = { presion_aceite: true, check_engine: true, luces_ext: false };
+  tallerDraft.checklist.motivo = "Ruido en frenos delanteros y testigo ABS.";
+  tallerDraft.checklist.tires = {
+    fl: { pct: 35, faults: ["bordes", "borde_ext"] },
+    fr: { pct: 55, faults: ["centro"] },
+    rl: { pct: 70, faults: [] },
+    rr: { pct: 65, faults: ["diagonal"] },
+    spare: { pct: 90, faults: [], present: true }
+  };
+  tallerDraft.checklist.body_marks = [
+    { id: "qa1", view: "front", kind: "rayon", x: 0.42, y: 0.48 },
+    { id: "qa2", view: "left", kind: "golpe", x: 0.55, y: 0.52, note: "Guardabarros" },
+    { id: "qa3", view: "rear", kind: "abolladura", x: 0.5, y: 0.6 }
+  ];
+  tallerDraft.checklist.inventory = {
+    items: ["Documentación", "Gato", "Espejos"],
+    missing: ["Extintor", "Botiquín"],
+    notes: "Sin antena original."
+  };
+  tallerDraft.intake.work_type = "Frenos";
+  tallerDraft.intake.fuel_level = "1/2";
+  tallerDraft.intake.damages = "Rayón en óptica derecha.";
+  tallerDraft.intake.interior = "Tapizado limpio, olor a cigarrillo leve.";
+  tallerDraft.intake.obs_tren = "Holgura leve en dirección.";
+  tallerDraft.intake.obs_fluidos = "Refrigerante OK.";
+  tallerDraft.intake.obs_tablero = "ABS intermitente.";
+  tallerDraft.intake.obs_general = "Listo para presupuesto.";
+  tallerDraft.intake.known_customer = true;
+  tallerDraft.intake.known_vehicle = true;
+  tallerWizSession = true;
+}
+
+function showStep(step) {
+  seedDemoDraft();
+  tallerWizStep = Math.min(6, Math.max(1, Number(step) || 1));
+  tallerDraft.step = tallerWizStep;
+  renderTallerIngresoForm();
+  document.getElementById("screenTitle").textContent = "Nuevo ingreso";
+}
+
+var params = new URLSearchParams(location.search);
+showStep(params.get("step") || "1");
+window.__qaShowStep = showStep;
+window.__qaSeed = seedDemoDraft;
+</script>
+</body>
+</html>

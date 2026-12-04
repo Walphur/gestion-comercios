@@ -98,6 +98,8 @@ export const PHONE_PAGE = `<!DOCTYPE html>
   }
   main { padding: 12px 14px calc(84px + env(safe-area-inset-bottom) / 2); max-width: 640px; margin: 0 auto; min-width: 0; overflow-x: hidden; }
   main.notabs { padding-bottom: 18px; }
+  /* Ingreso taller: espacio para acciones fijas + tabbar + safe-area */
+  #tallerIngresoView:not(.hidden) { padding-bottom: calc(210px + env(safe-area-inset-bottom)); }
   .card {
     background: #fff;
     border-radius: 16px;
@@ -318,7 +320,8 @@ export const PHONE_PAGE = `<!DOCTYPE html>
     border-radius: 14px; padding: 12px 14px; font-size: 0.86rem;
   }
   .toast.bad { background: #7f1d1d; }
-  @keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  /* Solo opacity: un transform en el contenedor rompe position:fixed de .taller-wiz-actions */
+  @keyframes rise { from { opacity: 0; } to { opacity: 1; } }
   @keyframes slide { from { transform: translateX(-10px); } to { transform: none; } }
   #homeView:not(.hidden), #sellView:not(.hidden), #productsView:not(.hidden), #reportsView:not(.hidden), #cartView:not(.hidden), #turnosView:not(.hidden),
   #tallerHistView:not(.hidden), #tallerBoardView:not(.hidden), #tallerIngresoView:not(.hidden) {
@@ -493,73 +496,113 @@ export const PHONE_PAGE = `<!DOCTYPE html>
   .badge-wait { background: #7c2d12; color: #fed7aa; }
   .taller-chipgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .taller-chip {
-    display: flex; align-items: center; gap: 8px; min-height: 48px;
-    background: #111827; border: 1px solid #334155; border-radius: 12px;
-    padding: 12px; color: #e2e8f0; font-size: 0.86rem;
+    display: flex; align-items: center; gap: 8px; min-height: 44px;
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+    padding: 10px 12px; color: #475569; font-size: 0.82rem; font-weight: 650;
+    box-shadow: 0 1px 2px rgba(15,23,42,.03);
   }
-  .taller-chip.on { border-color: #ef4444; background: #450a0a; color: #fecaca; }
-  .taller-chip input { width: 18px; height: 18px; accent-color: #ef4444; }
-  .taller-section { margin: 16px 0 8px; font-weight: 700; color: #cbd5e1; }
+  .taller-chip.on { border-color: #fca5a5; background: #fef2f2; color: #b91c1c; }
+  .taller-chip input { width: 18px; height: 18px; accent-color: #dc2626; }
+  .taller-section { margin: 16px 0 8px; font-weight: 750; color: #0f172a; font-size: 0.92rem; }
   .taller-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #334155; }
   .taller-toggle:first-of-type { border-top: 0; }
-  .pct-block { background: #111827; border: 1px solid #334155; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
-  .pct-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #e2e8f0; font-size: 0.9rem; font-weight: 600; }
-  .pct-fill { height: 12px; border-radius: 999px; background: #0f172a; overflow: hidden; margin: 10px 0 8px; }
+  .pct-block { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  .pct-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #0f172a; font-size: 0.9rem; font-weight: 650; }
+  .pct-fill { height: 10px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin: 10px 0 8px; }
   .pct-fill > i { display: block; height: 100%; border-radius: 999px; background: #22c55e; }
   .pct-fill.warn > i { background: #f59e0b; }
   .pct-fill.bad > i { background: #ef4444; }
+  .pct-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
+  .pct-chips button { min-height: 36px; padding: 6px 2px; border-radius: 10px; font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums; background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; }
+  .pct-chips button.on { background: #0f172a; color: #fff; border-color: #0f172a; }
   .pct-block input[type=range] { width: 100%; accent-color: #22c55e; }
-  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+  @media (min-width: 420px) { .chip-row.cols-4, .chip-row.cols-5 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .chip-row.flex-wrap { display: flex; flex-wrap: wrap; }
   .chip-row button {
-    width: auto; min-height: 40px; padding: 10px 14px; border-radius: 999px; font-size: 0.8rem;
-    background: #0f172a; color: #cbd5e1; border: 1px solid #334155;
+    width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 650;
+    background: #f8fafc; color: #475569; border: 1px solid #e2e8f0;
   }
-  .chip-row button.on { background: #0f172a; color: #fff; border-color: #94a3b8; box-shadow: inset 0 0 0 1px #94a3b8; }
-  .chip-row button.on.ok { background: #14532d; color: #bbf7d0; border-color: #22c55e; box-shadow: none; }
-  .chip-row button.on.warn { background: #78350f; color: #fde68a; border-color: #f59e0b; box-shadow: none; }
-  .chip-row button.on.bad { background: #7f1d1d; color: #fecaca; border-color: #ef4444; box-shadow: none; }
-  .oil-block { background: #111827; border: 1px solid #334155; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
-  .oil-block .lab { color: #e2e8f0; font-weight: 600; font-size: 0.9rem; }
-  .oil-block .val { color: #94a3b8; font-size: 0.78rem; margin-top: 4px; }
-  .oil-track { height: 14px; border-radius: 999px; background: #0f172a; overflow: hidden; margin: 10px 0; }
+  .chip-row.flex-wrap button { width: auto; }
+  .chip-row button.on { background: #0f172a; color: #fff; border-color: #0f172a; box-shadow: none; }
+  .chip-row button.on.ok { background: #dcfce7; color: #166534; border-color: #86efac; }
+  .chip-row button.on.warn { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+  .chip-row button.on.bad { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+  .cond-card {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; margin-bottom: 10px; min-width: 0;
+  }
+  .cond-card > .lab { font-weight: 700; font-size: 0.9rem; color: #0f172a; margin-bottom: 6px; }
+  .oil-block { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  .oil-block .lab { color: #0f172a; font-weight: 650; font-size: 0.9rem; }
+  .oil-block .val { color: #64748b; font-size: 0.78rem; margin-top: 4px; }
+  .oil-track { height: 12px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin: 10px 0; }
   .oil-track > i { display: block; height: 100%; border-radius: 999px; }
   .oil-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
   .oil-grid button {
     display: flex; flex-direction: column; align-items: center; gap: 6px;
-    min-height: 52px; padding: 8px 4px; border-radius: 12px; font-size: 0.68rem; color: #cbd5e1;
-    background: #0f172a; border: 1px solid #334155;
+    min-height: 52px; padding: 8px 4px; border-radius: 12px; font-size: 0.68rem; color: #475569; font-weight: 650;
+    background: #f8fafc; border: 1px solid #e2e8f0;
   }
-  .oil-grid button.on { border-color: #fff; box-shadow: 0 0 0 2px rgba(148,163,184,.55); }
+  .oil-grid button.on { border-color: #0f172a; box-shadow: 0 0 0 2px rgba(15,23,42,.12); background: #fff; }
   .oil-swatch { width: 100%; max-width: 28px; height: 18px; border-radius: 6px; border: 1px solid rgba(0,0,0,.35); }
   .badge-soft { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 0.75rem; background: #334155; color: #e2e8f0; }
   .badge-warn { background: #78350f; color: #fde68a; }
   .taller-wiz-progress {
-    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px;
-    margin-bottom: 12px;
+    margin-bottom: 12px; padding: 10px 12px; border-radius: 14px;
+    background: #fff; border: 1px solid #e2e8f0; box-shadow: 0 1px 2px rgba(15,23,42,.04);
   }
+  .taller-wiz-progress .wiz-meta {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; min-width: 0;
+  }
+  .taller-wiz-progress .wiz-meta strong {
+    font-size: 0.95rem; font-weight: 750; color: #0f172a; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .taller-wiz-progress .wiz-meta span { flex-shrink: 0; font-size: 0.75rem; font-weight: 650; color: #64748b; font-variant-numeric: tabular-nums; }
+  .taller-wiz-progress .wiz-track { display: flex; align-items: center; gap: 4px; min-width: 0; }
   .taller-wiz-progress button {
-    min-width: 0; min-height: 44px; padding: 8px 2px; border-radius: 12px; font-size: 0.68rem; font-weight: 700;
-    background: #e2e8f0; color: #64748b; line-height: 1.15;
+    flex: 1; min-width: 0; min-height: 40px; padding: 0; border-radius: 10px; font-size: 0.72rem; font-weight: 750;
+    background: #f1f5f9; color: #64748b; line-height: 1;
+  }
+  .taller-wiz-progress button .n {
+    display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center;
+    border-radius: 999px; font-size: 0.68rem; background: rgba(15,23,42,.06);
   }
   .taller-wiz-progress button.on { background: #0f172a; color: #fff; }
+  .taller-wiz-progress button.on .n { background: rgba(255,255,255,.18); }
   .taller-wiz-progress button.done { background: #dcfce7; color: #166534; }
+  .taller-wiz-progress button.done .n { background: rgba(22,101,52,.12); }
+  .taller-wiz-progress .wiz-seg {
+    display: none; width: 8px; height: 2px; border-radius: 999px; background: #e2e8f0; flex-shrink: 0;
+  }
+  @media (min-width: 480px) {
+    .taller-wiz-progress .wiz-seg { display: block; }
+    .taller-wiz-progress .wiz-seg.done { background: #22c55e; }
+  }
   .taller-wiz-head { margin: 0 0 10px; }
   .taller-wiz-head strong { display: block; font-size: 1.08rem; }
   .taller-wiz-head span { color: #64748b; font-size: 0.82rem; }
   .taller-wiz-actions {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px;
-    position: sticky; bottom: calc(8px + env(safe-area-inset-bottom));
-    background: linear-gradient(180deg, transparent, var(--bg) 28%);
-    padding-top: 10px; z-index: 5;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    position: fixed; z-index: 20;
+    left: 50%; transform: translateX(-50%);
+    width: min(640px, calc(100% - 28px));
+    bottom: calc(78px + env(safe-area-inset-bottom));
+    box-sizing: border-box;
+    background: linear-gradient(180deg, transparent, var(--bg) 22%);
+    padding: 10px 14px calc(6px + env(safe-area-inset-bottom) / 2);
+    margin: 0;
   }
   .taller-wiz-actions .span2 { grid-column: 1 / -1; }
-  .taller-wiz-actions button { min-height: 52px; font-size: 0.95rem; }
+  .taller-wiz-actions button { min-height: 48px; font-size: 0.95rem; }
+  @media (prefers-reduced-motion: reduce) {
+    .taller-wiz-progress button, .inv-card, .cond-card, .body-kind-row button { transition: none !important; }
+  }
   .wiz-card {
-    background: #111827; border: 1px solid #334155; border-radius: 14px;
-    padding: 12px; margin-bottom: 10px; color: #e2e8f0;
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
+    padding: 12px; margin-bottom: 10px; color: #0f172a; box-shadow: 0 1px 2px rgba(15,23,42,.04);
   }
   .wiz-card .ttl { font-weight: 700; font-size: 0.92rem; margin-bottom: 8px; }
-  .wiz-card .hint { color: #94a3b8; font-size: 0.78rem; margin-top: 6px; }
+  .wiz-card .hint { color: #64748b; font-size: 0.78rem; margin-top: 6px; }
   .sum-pill {
     display: inline-flex; align-items: center; gap: 6px;
     border-radius: 999px; padding: 4px 10px; font-size: 0.75rem; font-weight: 700;
@@ -576,26 +619,55 @@ export const PHONE_PAGE = `<!DOCTYPE html>
     border-radius: 12px; padding: 10px 12px; font-size: 0.82rem; margin-bottom: 10px;
   }
   .pct-block input[type=range] { display: none; }
-  .tire-block { background: #111827; border: 1px solid #334155; border-radius: 14px; padding: 12px; margin-bottom: 10px; min-width: 0; }
-  .tire-block .ttl { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #e2e8f0; font-weight: 700; font-size: 0.9rem; }
-  .tire-block .sub { color: #94a3b8; font-size: 0.72rem; font-weight: 500; }
+  .tire-block { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; margin-bottom: 10px; min-width: 0; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  .tire-block .ttl { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #0f172a; font-weight: 700; font-size: 0.9rem; }
+  .tire-block .sub { color: #64748b; font-size: 0.72rem; font-weight: 500; }
   .tire-faults { margin-top: 8px; }
-  .tire-faults .lab { color: #94a3b8; font-size: 0.72rem; margin-bottom: 4px; }
-  .body-kind-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
-  .body-kind-row button { width: auto; min-height: 40px; padding: 8px 12px; border-radius: 999px; font-size: 0.78rem; background: #0f172a; color: #cbd5e1; border: 1px solid #334155; }
-  .body-kind-row button.on { border-color: #94a3b8; color: #fff; box-shadow: inset 0 0 0 1px #94a3b8; }
+  .tire-faults .lab { color: #64748b; font-size: 0.72rem; margin-bottom: 4px; }
+  .body-kind-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0 10px; }
+  @media (min-width: 480px) { .body-kind-row { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  .body-kind-row button {
+    min-height: 44px; padding: 6px 4px; border-radius: 12px; font-size: 0.68rem; font-weight: 700;
+    background: #f8fafc; color: #475569; border: 1px solid #e2e8f0; line-height: 1.15;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  }
+  .body-kind-row button .g { font-size: 0.95rem; line-height: 1; }
+  .body-kind-row button.on { border-color: #0f172a; background: #0f172a; color: #fff; }
   .body-map-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
-  .body-map-card { background: #111827; border: 1px solid #334155; border-radius: 14px; padding: 8px; min-width: 0; color: #cbd5e1; }
-  .body-map-card .lab { text-align: center; font-size: 0.72rem; font-weight: 700; color: #94a3b8; margin-bottom: 4px; }
-  .body-map-card svg { display: block; width: 100%; height: auto; touch-action: manipulation; cursor: crosshair; -webkit-tap-highlight-color: transparent; }
+  .body-map-card {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 8px; min-width: 0; color: #334155;
+    box-shadow: 0 1px 2px rgba(15,23,42,.04);
+  }
+  .body-map-card .lab { text-align: center; font-size: 0.72rem; font-weight: 700; color: #64748b; margin-bottom: 4px; }
+  .body-map-card svg { display: block; width: 100%; height: auto; touch-action: manipulation; cursor: crosshair; -webkit-tap-highlight-color: transparent; pointer-events: auto; }
   .body-map-card svg * { pointer-events: none; }
-  .body-map-card svg { pointer-events: auto; }
+  .body-map-card svg [data-mark-id],
+  .body-map-card svg [data-mark-id] * { pointer-events: auto; cursor: pointer; }
+  .body-mark-counts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+  .body-mark-counts span {
+    display: inline-flex; align-items: center; gap: 4px; border-radius: 8px; padding: 4px 8px;
+    font-size: 0.7rem; font-weight: 700; border: 1px solid #e2e8f0; background: #f8fafc; color: #475569;
+  }
+  .body-mark-edit {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; margin-top: 8px; min-width: 0;
+  }
+  .body-mark-edit .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
   .body-mark-list { margin: 8px 0 0; padding: 0; list-style: none; }
-  .body-mark-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 8px 10px; margin-bottom: 6px; border-radius: 10px; background: #0f172a; border: 1px solid #334155; color: #e2e8f0; font-size: 0.78rem; }
-  .body-mark-list button { width: auto; min-height: 36px; padding: 6px 10px; background: transparent; color: #fca5a5; border: 0; font-size: 0.75rem; }
-  .inv-chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
-  .inv-chip-row button { width: auto; min-height: 40px; padding: 8px 12px; border-radius: 999px; font-size: 0.78rem; background: #0f172a; color: #cbd5e1; border: 1px solid #334155; }
-  .inv-chip-row button.on { background: #14532d; color: #bbf7d0; border-color: #22c55e; }
+  .body-mark-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 8px 10px; margin-bottom: 6px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; color: #0f172a; font-size: 0.78rem; }
+  .body-mark-list button { width: auto; min-height: 36px; padding: 6px 10px; background: transparent; color: #dc2626; border: 0; font-size: 0.75rem; }
+  .inv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 10px; min-width: 0; }
+  @media (min-width: 480px) { .inv-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .inv-card {
+    min-height: 72px; padding: 10px; border-radius: 14px; text-align: left;
+    border: 1px solid #e2e8f0; background: #f8fafc; color: #64748b;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0;
+  }
+  .inv-card svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .inv-card .name { font-size: 0.78rem; font-weight: 700; color: #0f172a; line-height: 1.2; }
+  .inv-card .st { font-size: 0.68rem; font-weight: 650; }
+  .inv-card.presente { background: #f0fdf4; border-color: #86efac; color: #15803d; }
+  .inv-card.faltante { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+  .inv-card.presente .name, .inv-card.faltante .name { color: inherit; }
   .cart-top { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
   .cart-top h2 { flex: 1; margin: 0; text-align: center; font-size: 1.15rem; }
   .cart-top button { width: 40px; height: 40px; padding: 0; background: transparent; color: #fff; display: grid; place-items: center; }
@@ -701,12 +773,13 @@ export const PHONE_PAGE = `<!DOCTYPE html>
       <div id="tallerBoardBody"></div>
     </div>
     <div id="tallerIngresoView" class="hidden">
-      <div id="tallerWizardProgress" aria-label="Progreso del peritaje"></div>
+      <div id="tallerWizardProgress" class="taller-wiz-progress" aria-label="Progreso del peritaje"></div>
       <div id="tallerDraftBanner" class="draft-banner hidden"></div>
       <div id="tallerIngresoBody"></div>
-      <div id="tallerWizardActions" class="taller-wiz-actions"></div>
       <p id="tallerSaveErr" class="err"></p>
     </div>
+    <!-- Acciones fuera del view animado: fixed debe anclarse al viewport, no a un ancestro con transform/animation -->
+    <div id="tallerWizardActions" class="taller-wiz-actions hidden"></div>
     <div id="turnosView" class="hidden">
       <div class="daynav">
         <button type="button" id="turnosPrev" class="ghost">Anterior</button>
@@ -1721,6 +1794,7 @@ function showScreen(which) {
   if ($("tallerHistView")) $("tallerHistView").classList.toggle("hidden", !tallerHist);
   if ($("tallerBoardView")) $("tallerBoardView").classList.toggle("hidden", !tallerBoard);
   if ($("tallerIngresoView")) $("tallerIngresoView").classList.toggle("hidden", !tallerIngreso);
+  if ($("tallerWizardActions")) $("tallerWizardActions").classList.toggle("hidden", !tallerIngreso);
   var menu = $("menuBtn");
   if (menu) menu.classList.toggle("hidden", home);
   var leave = $("leave");
@@ -1930,12 +2004,27 @@ var TALLER_BODY_VIEWS = [
   { id: "right", label: "Derecha" }
 ];
 var TALLER_BODY_KINDS = [
-  { id: "rayon", label: "Rayón", glyph: "×" },
-  { id: "golpe", label: "Golpe", glyph: "○" },
-  { id: "faltante", label: "Faltante", glyph: "△" }
+  { id: "rayon", label: "Rayón", glyph: "×", color: "#d97706" },
+  { id: "golpe", label: "Golpe", glyph: "○", color: "#dc2626" },
+  { id: "abolladura", label: "Abolladura", glyph: "◇", color: "#ea580c" },
+  { id: "faltante", label: "Faltante", glyph: "△", color: "#64748b" },
+  { id: "rotura", label: "Rotura", glyph: "＋", color: "#b91c1c" },
+  { id: "otro", label: "Otro", glyph: "□", color: "#2563eb" }
 ];
-var TALLER_INV_CHIPS = ["Documentación", "Herramientas", "Gato", "Extintor", "Botiquín", "Espejos", "Radio / estéreo", "Cargador", "Alfombras", "Antena"];
+var TALLER_INV_CHIPS = [
+  { id: "Documentación", icon: "doc" },
+  { id: "Herramientas", icon: "wrench" },
+  { id: "Gato", icon: "box" },
+  { id: "Extintor", icon: "flame" },
+  { id: "Botiquín", icon: "med" },
+  { id: "Espejos", icon: "eye" },
+  { id: "Radio / estéreo", icon: "radio" },
+  { id: "Cargador", icon: "plug" },
+  { id: "Alfombras", icon: "mat" },
+  { id: "Antena", icon: "ant" }
+];
 var tallerBodyMarkKind = "rayon";
+var tallerBodyMarkSelected = null;
 var tallerWizStep = 1;
 var tallerWizBound = false;
 var tallerWizSession = false;
@@ -1960,7 +2049,7 @@ function emptyTallerDraft() {
       motivo: "",
       tires: {},
       body_marks: [],
-      inventory: { items: [], notes: "" }
+      inventory: { items: [], missing: [], notes: "" }
     },
     intake: {
       work_type: "",
@@ -2039,6 +2128,9 @@ function mergeTallerDraft(base, stored) {
       items: Array.isArray(stored.checklist.inventory && stored.checklist.inventory.items)
         ? stored.checklist.inventory.items.slice()
         : [],
+      missing: Array.isArray(stored.checklist.inventory && stored.checklist.inventory.missing)
+        ? stored.checklist.inventory.missing.slice()
+        : [],
       notes: (stored.checklist.inventory && stored.checklist.inventory.notes) || ""
     };
   }
@@ -2083,8 +2175,9 @@ function tallerBodyLegacySummary(marks) {
   if (!marks || !marks.length) return "";
   var by = {};
   marks.forEach(function (m) {
+    var kind = tallerCoerceBodyKind(m.kind);
     if (!by[m.view]) by[m.view] = {};
-    by[m.view][m.kind] = (by[m.view][m.kind] || 0) + 1;
+    by[m.view][kind] = (by[m.view][kind] || 0) + 1;
   });
   return TALLER_BODY_VIEWS.map(function (v) {
     var counts = by[v.id];
@@ -2097,34 +2190,43 @@ function tallerBodyLegacySummary(marks) {
   }).filter(Boolean).join(" · ");
 }
 function tallerBodySvg(view) {
-  var s = ' fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
-  var soft = ' fill="none" stroke="#64748b" stroke-width="1.5" stroke-linejoin="round"';
+  var s = ' fill="none" stroke="#475569" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"';
+  var soft = ' fill="none" stroke="#64748b" stroke-width="1.1" stroke-linejoin="round" opacity="0.55"';
+  var det = ' fill="none" stroke="#94a3b8" stroke-width="0.9" stroke-linejoin="round" opacity="0.45"';
   if (view === "front") {
     return '<g pointer-events="none">'
-      + '<path d="M28 78 H92 L88 58 L78 42 H42 L32 58 Z"' + s + "/>"
-      + '<path d="M42 42 L46 24 H74 L78 42"' + s + "/>"
-      + '<path d="M48 26 H72 L74 40 H46 Z"' + soft + "/>"
-      + '<path d="M34 58 H86"' + soft + "/>"
-      + '<rect x="50" y="62" width="20" height="8" rx="1.5"' + soft + "/>"
-      + '<rect x="34" y="60" width="12" height="7" rx="2"' + soft + "/>"
-      + '<rect x="74" y="60" width="12" height="7" rx="2"' + soft + "/>"
-      + '<path d="M28 66 L18 62 M92 66 L102 62"' + s + "/>"
-      + '<ellipse cx="38" cy="86" rx="9" ry="5"' + s + "/>"
-      + '<ellipse cx="82" cy="86" rx="9" ry="5"' + s + "/>"
+      + '<path d="M30 80 H90 L86 58 L76 40 H44 L34 58 Z"' + s + "/>"
+      + '<path d="M44 40 L48 20 H72 L76 40"' + s + "/>"
+      + '<path d="M50 22 H70 L72 38 H48 Z"' + soft + "/>"
+      + '<path d="M36 58 H84"' + soft + "/>"
+      + '<path d="M40 64 H80"' + det + "/>"
+      + '<rect x="52" y="62" width="16" height="7" rx="1.2"' + soft + "/>"
+      + '<rect x="34" y="58" width="13" height="6.5" rx="2"' + s + "/>"
+      + '<rect x="73" y="58" width="13" height="6.5" rx="2"' + s + "/>"
+      + '<path d="M30 66 L18 60 M90 66 L102 60"' + s + "/>"
+      + '<ellipse cx="40" cy="88" rx="10" ry="5.5"' + s + "/>"
+      + '<ellipse cx="80" cy="88" rx="10" ry="5.5"' + s + "/>"
+      + '<ellipse cx="40" cy="88" rx="4" ry="2.2"' + det + "/>"
+      + '<ellipse cx="80" cy="88" rx="4" ry="2.2"' + det + "/>"
+      + '<rect x="52" y="72" width="16" height="5" rx="1"' + det + "/>"
       + "</g>";
   }
   if (view === "rear") {
     return '<g pointer-events="none">'
-      + '<path d="M28 78 H92 L88 56 L76 40 H44 L32 56 Z"' + s + "/>"
-      + '<path d="M44 40 L48 22 H72 L76 40"' + s + "/>"
-      + '<path d="M50 24 H70 L72 38 H48 Z"' + soft + "/>"
-      + '<path d="M34 56 H86"' + soft + "/>"
-      + '<rect x="52" y="58" width="16" height="10" rx="1.5"' + soft + "/>"
-      + '<rect x="34" y="60" width="14" height="6" rx="1.5"' + soft + "/>"
-      + '<rect x="72" y="60" width="14" height="6" rx="1.5"' + soft + "/>"
-      + '<path d="M28 66 L18 62 M92 66 L102 62"' + s + "/>"
-      + '<ellipse cx="38" cy="86" rx="9" ry="5"' + s + "/>"
-      + '<ellipse cx="82" cy="86" rx="9" ry="5"' + s + "/>"
+      + '<path d="M30 80 H90 L86 56 L74 38 H46 L34 56 Z"' + s + "/>"
+      + '<path d="M46 38 L50 18 H70 L74 38"' + s + "/>"
+      + '<path d="M52 20 H68 L70 36 H50 Z"' + soft + "/>"
+      + '<path d="M36 56 H84"' + soft + "/>"
+      + '<rect x="50" y="56" width="20" height="12" rx="1.5"' + soft + "/>"
+      + '<rect x="34" y="58" width="14" height="5.5" rx="1.5"' + s + "/>"
+      + '<rect x="72" y="58" width="14" height="5.5" rx="1.5"' + s + "/>"
+      + '<path d="M30 66 L18 60 M90 66 L102 60"' + s + "/>"
+      + '<ellipse cx="40" cy="88" rx="10" ry="5.5"' + s + "/>"
+      + '<ellipse cx="80" cy="88" rx="10" ry="5.5"' + s + "/>"
+      + '<ellipse cx="40" cy="88" rx="4" ry="2.2"' + det + "/>"
+      + '<ellipse cx="80" cy="88" rx="4" ry="2.2"' + det + "/>"
+      + '<rect x="52" y="72" width="16" height="5" rx="1"' + det + "/>"
+      + '<path d="M78 78 H86"' + det + "/>"
       + "</g>";
   }
   var flip = view === "right";
@@ -2132,34 +2234,66 @@ function tallerBodySvg(view) {
     ? '<g pointer-events="none" transform="translate(120,0) scale(-1,1)">'
     : '<g pointer-events="none">';
   return gOpen
-    + '<path d="M14 72 H26 L34 48 H52 L58 30 H86 L98 48 H108 V72 H98 C96 82 88 88 80 88 C72 88 66 82 64 72 H40 C38 82 30 88 22 88 C14 88 10 80 14 72 Z"' + s + "/>"
-    + '<path d="M58 30 L64 48 H86 L80 30 Z"' + soft + "/>"
-    + '<path d="M52 48 L58 30"' + soft + "/>"
-    + '<path d="M70 48 V68 M86 48 V68"' + soft + "/>"
-    + '<circle cx="30" cy="78" r="10"' + s + "/>"
-    + '<circle cx="30" cy="78" r="4"' + soft + "/>"
-    + '<circle cx="88" cy="78" r="10"' + s + "/>"
-    + '<circle cx="88" cy="78" r="4"' + soft + "/>"
-    + '<path d="M50 42 H46"' + soft + "/>"
+    + '<path d="M10 74 H22 L28 52 H42 L48 28 H84 L96 48 H110 V74 H98 C96 84 88 90 80 90 C72 90 66 84 64 74 H40 C38 84 30 90 22 90 C14 90 8 82 10 74 Z"' + s + "/>"
+    + '<path d="M48 28 L54 48 H82 L76 28 Z"' + soft + "/>"
+    + '<path d="M42 52 L48 28"' + soft + "/>"
+    + '<path d="M54 48 V70 M70 48 V70 M82 48 V68"' + det + "/>"
+    + '<path d="M54 48 V72 M70 48 V72"' + soft + "/>"
+    + '<path d="M58 58 H62 M74 58 H78"' + det + "/>"
+    + '<circle cx="30" cy="80" r="11"' + s + "/>"
+    + '<circle cx="30" cy="80" r="4.5"' + soft + "/>"
+    + '<circle cx="90" cy="80" r="11"' + s + "/>"
+    + '<circle cx="90" cy="80" r="4.5"' + soft + "/>"
+    + '<path d="M48 40 H42"' + soft + "/>"
+    + '<path d="M10 70 H16 M104 70 H110"' + det + "/>"
+    + '<path d="M22 56 H28"' + det + "/>"
+    + '<path d="M100 56 H106"' + det + "/>"
     + "</g>";
 }
-function tallerBodyMarkGlyph(kind, x, y) {
+function tallerCoerceBodyKind(raw) {
+  var v = String(raw || "").trim().toLowerCase();
+  for (var i = 0; i < TALLER_BODY_KINDS.length; i++) {
+    if (TALLER_BODY_KINDS[i].id === v) return v;
+  }
+  if (v === "rayones" || v === "scratch") return "rayon";
+  if (v === "dent" || v === "golpeo") return "golpe";
+  if (v === "crack" || v === "roto") return "rotura";
+  if (v === "missing" || v === "falta") return "faltante";
+  return "otro";
+}
+function tallerBodyKindMeta(kind) {
+  var k = tallerCoerceBodyKind(kind);
+  return TALLER_BODY_KINDS.find(function (x) { return x.id === k; }) || TALLER_BODY_KINDS[TALLER_BODY_KINDS.length - 1];
+}
+function tallerBodyMarkGlyph(kind, x, y, id) {
   var cx = (Number(x) || 0.5) * 120;
   var cy = (Number(y) || 0.5) * 100;
+  var meta = tallerBodyKindMeta(kind);
+  var color = meta.color || "#64748b";
   var pe = ' pointer-events="none"';
-  if (kind === "golpe") {
-    return '<circle cx="' + cx + '" cy="' + cy + '" r="5.5" fill="none" stroke="#ef4444" stroke-width="2.2"' + pe + "/>";
+  var hit = '<circle cx="' + cx + '" cy="' + cy + '" r="10" fill="transparent" stroke="none" pointer-events="auto"/>';
+  var gOpen = '<g data-mark-id="' + esc(id || "") + '" style="pointer-events:auto;cursor:pointer">';
+  var glyph = "";
+  if (meta.id === "golpe") {
+    glyph = '<circle cx="' + cx + '" cy="' + cy + '" r="5.5" fill="none" stroke="' + color + '" stroke-width="2.2"' + pe + "/>";
+  } else if (meta.id === "abolladura") {
+    glyph = '<polygon points="' + cx + "," + (cy - 7) + " " + (cx + 7) + "," + cy + " " + cx + "," + (cy + 7) + " " + (cx - 7) + "," + cy + '" fill="none" stroke="' + color + '" stroke-width="2"' + pe + "/>";
+  } else if (meta.id === "faltante") {
+    glyph = '<polygon points="' + cx + "," + (cy - 7) + " " + (cx + 6.5) + "," + (cy + 5.5) + " " + (cx - 6.5) + "," + (cy + 5.5) + '" fill="none" stroke="' + color + '" stroke-width="2"' + pe + "/>";
+  } else if (meta.id === "rotura") {
+    glyph = '<path d="M' + (cx - 5.5) + " " + cy + " H" + (cx + 5.5) + " M" + cx + " " + (cy - 5.5) + " V" + (cy + 5.5) + '" fill="none" stroke="' + color + '" stroke-width="2.2" stroke-linecap="round"' + pe + "/>";
+  } else if (meta.id === "otro") {
+    glyph = '<rect x="' + (cx - 5) + '" y="' + (cy - 5) + '" width="10" height="10" fill="none" stroke="' + color + '" stroke-width="2"' + pe + "/>";
+  } else {
+    glyph = '<text x="' + cx + '" y="' + cy + '" text-anchor="middle" dominant-baseline="central" font-size="15" font-weight="800" fill="' + color + '"' + pe + ">×</text>";
   }
-  if (kind === "faltante") {
-    return '<polygon points="' + cx + "," + (cy - 7) + " " + (cx + 6.5) + "," + (cy + 5.5) + " " + (cx - 6.5) + "," + (cy + 5.5) + '" fill="none" stroke="#e2e8f0" stroke-width="2"' + pe + "/>";
-  }
-  return '<text x="' + cx + '" y="' + cy + '" text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="800" fill="#f59e0b"' + pe + ">×</text>";
+  return gOpen + glyph + hit + "</g>";
 }
 function renderTallerTiresUi(tires) {
   var showSpare = !!(tires && tires.spare);
   var list = TALLER_TIRE_POS.filter(function (p) { return p.id !== "spare" || showSpare; });
   var html = '<div class="taller-section">Neumáticos por rueda</div>'
-    + '<div class="chip-row" style="margin-bottom:8px">'
+    + '<div class="chip-row flex-wrap" style="margin-bottom:8px">'
     + '<button type="button" data-tire-spare="' + (showSpare ? "0" : "1") + '">' + (showSpare ? "Quitar auxilio" : "Sumar auxilio") + "</button>"
     + "</div>";
   list.forEach(function (p) {
@@ -2169,7 +2303,7 @@ function renderTallerTiresUi(tires) {
     html += '<div class="tire-block" data-tire="' + p.id + '">'
       + '<div class="ttl"><span>' + esc(p.short) + ' <span class="sub">' + esc(p.label) + "</span></span><span>" + pct + "%</span></div>"
       + '<div class="pct-fill' + tallerPctTone(pct) + '"><i style="width:' + pct + '%"></i></div>'
-      + '<div class="chip-row">'
+      + '<div class="pct-chips">'
       + TALLER_PCT_STEPS.map(function (s) {
         return '<button type="button" data-tire-pct="' + p.id + '" data-v="' + s + '"' + (s === pct ? ' class="on"' : "") + ">" + s + "%</button>";
       }).join("")
@@ -2183,31 +2317,93 @@ function renderTallerTiresUi(tires) {
   });
   return html;
 }
+function tallerInvIcon(icon) {
+  var common = ' viewBox="0 0 24 24" aria-hidden="true"';
+  if (icon === "doc") return "<svg" + common + '><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>';
+  if (icon === "wrench") return "<svg" + common + '><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5z"/></svg>';
+  if (icon === "box") return "<svg" + common + '><path d="M12 3 20 7.5 12 12 4 7.5z"/><path d="M4 7.5V16.5L12 21l8-4.5V7.5"/><path d="M12 12v9"/></svg>';
+  if (icon === "flame") return "<svg" + common + '><path d="M12 3c2 3 1 5-1 7 3 0 6 2 6 6a5 5 0 0 1-10 0c0-4 3-7 5-13z"/></svg>';
+  if (icon === "med") return "<svg" + common + '><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M12 9v6M9 12h6"/></svg>';
+  if (icon === "eye") return "<svg" + common + '><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/></svg>';
+  if (icon === "radio") return "<svg" + common + '><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8 17 4"/><circle cx="8" cy="14" r="1.5"/></svg>';
+  if (icon === "plug") return "<svg" + common + '><path d="M9 7v4M15 7v4M7 11h10v2a5 5 0 0 1-10 0zM12 18v3"/></svg>';
+  if (icon === "ant") return "<svg" + common + '><path d="M12 14v7M9 4l3 6 3-6"/><circle cx="12" cy="12" r="2"/></svg>';
+  return "<svg" + common + '><rect x="5" y="8" width="14" height="10" rx="1"/></svg>';
+}
+function tallerInvState(inv, chip) {
+  inv = inv || { items: [], missing: [] };
+  if ((inv.items || []).indexOf(chip) >= 0) return "presente";
+  if ((inv.missing || []).indexOf(chip) >= 0) return "faltante";
+  return "no_revisado";
+}
+function tallerCycleInv(inv, chip) {
+  inv = inv || { items: [], missing: [], notes: "" };
+  var items = (inv.items || []).slice();
+  var missing = (inv.missing || []).slice();
+  var st = tallerInvState(inv, chip);
+  function without(arr) { return arr.filter(function (x) { return x !== chip; }); }
+  if (st === "no_revisado") return { items: without(items).concat([chip]), missing: without(missing), notes: inv.notes || "" };
+  if (st === "presente") return { items: without(items), missing: without(missing).concat([chip]), notes: inv.notes || "" };
+  return { items: without(items), missing: without(missing), notes: inv.notes || "" };
+}
 function renderTallerBodyMapUi(marks) {
   marks = Array.isArray(marks) ? marks : [];
+  var counts = {};
+  marks.forEach(function (m) {
+    var k = tallerCoerceBodyKind(m.kind);
+    counts[k] = (counts[k] || 0) + 1;
+  });
+  var selected = tallerBodyMarkSelected
+    ? marks.find(function (m) { return m.id === tallerBodyMarkSelected; })
+    : null;
+  if (tallerBodyMarkSelected && !selected) tallerBodyMarkSelected = null;
   var html = '<div class="taller-section">Croquis de carrocería</div>'
-    + '<p class="note" style="margin-top:0">Elegí el tipo y tocá el dibujo. × rayón · ○ golpe · △ faltante.</p>'
-    + '<div class="body-kind-row">'
+    + '<p class="note" style="margin-top:0">Elegí el tipo y tocá el dibujo. Tocá una marca para editarla.</p>';
+  if (marks.length) {
+    html += '<div class="body-mark-counts">'
+      + TALLER_BODY_KINDS.filter(function (k) { return counts[k.id]; }).map(function (k) {
+        return "<span style=\"color:" + k.color + "\">" + k.glyph + " " + counts[k.id] + " " + esc(k.label.toLowerCase()) + (counts[k.id] > 1 ? "s" : "") + "</span>";
+      }).join("")
+      + "</div>";
+  }
+  html += '<div class="body-kind-row">'
     + TALLER_BODY_KINDS.map(function (k) {
-      return '<button type="button" data-body-kind="' + k.id + '"' + (tallerBodyMarkKind === k.id ? ' class="on"' : "") + ">" + k.glyph + " " + esc(k.label) + "</button>";
+      return '<button type="button" data-body-kind="' + k.id + '"' + (tallerBodyMarkKind === k.id ? ' class="on"' : "") + '><span class="g" style="color:' + (tallerBodyMarkKind === k.id ? "inherit" : k.color) + '">' + k.glyph + "</span>" + esc(k.label) + "</button>";
     }).join("")
     + "</div>"
     + '<div class="body-map-grid">';
   TALLER_BODY_VIEWS.forEach(function (v) {
     var viewMarks = marks.filter(function (m) { return m.view === v.id; });
     html += '<div class="body-map-card"><div class="lab">' + esc(v.label) + "</div>"
-      + '<svg viewBox="0 0 120 100" data-body-view="' + v.id + '" role="button" aria-label="Croquis ' + esc(v.label) + '">'
+      + '<svg viewBox="0 0 120 100" data-body-view="' + v.id + '" role="img" aria-label="Croquis ' + esc(v.label) + '">'
       + tallerBodySvg(v.id)
-      + viewMarks.map(function (m) { return tallerBodyMarkGlyph(m.kind, m.x, m.y); }).join("")
+      + viewMarks.map(function (m) { return tallerBodyMarkGlyph(m.kind, m.x, m.y, m.id); }).join("")
       + "</svg></div>";
   });
   html += "</div>";
-  if (marks.length) {
+  if (selected) {
+    var viewLab = (TALLER_BODY_VIEWS.find(function (v) { return v.id === selected.view; }) || {}).label || selected.view;
+    var kindLab = tallerBodyKindMeta(selected.kind).label;
+    html += '<div class="body-mark-edit" data-body-edit="' + esc(selected.id) + '">'
+      + '<div class="row"><strong>' + esc(viewLab) + " · " + esc(kindLab) + "</strong>"
+      + '<span><button type="button" data-body-del="' + esc(selected.id) + '">Quitar</button>'
+      + '<button type="button" data-body-close="1" style="color:#64748b">Cerrar</button></span></div>'
+      + '<label for="tiBodyNote">Nota (opcional)</label>'
+      + '<input id="tiBodyNote" data-body-note="' + esc(selected.id) + '" placeholder="Detalle del daño…" value="' + esc(selected.note || "") + '" />'
+      + '<div class="chip-row cols-4" style="margin-top:8px">'
+      + TALLER_BODY_KINDS.map(function (k) {
+        return '<button type="button" data-body-rekind="' + esc(selected.id) + '" data-v="' + k.id + '"' + (tallerCoerceBodyKind(selected.kind) === k.id ? ' class="on"' : "") + ">" + k.glyph + " " + esc(k.label) + "</button>";
+      }).join("")
+      + "</div></div>";
+  } else if (marks.length) {
     html += '<ul class="body-mark-list">'
       + marks.map(function (m) {
         var viewLab = (TALLER_BODY_VIEWS.find(function (v) { return v.id === m.view; }) || {}).label || m.view;
-        var kindLab = (TALLER_BODY_KINDS.find(function (k) { return k.id === m.kind; }) || {}).label || m.kind;
-        return "<li><span>" + esc(viewLab) + " · " + esc(kindLab) + (m.note ? " — " + esc(m.note) : "") + '</span>'
+        var meta = tallerBodyKindMeta(m.kind);
+        return '<li><button type="button" data-body-sel="' + esc(m.id) + '" style="flex:1;text-align:left;background:transparent;color:inherit;border:0;padding:0;min-height:0">'
+          + '<span style="color:' + meta.color + ';font-weight:800;margin-right:4px">' + meta.glyph + "</span>"
+          + esc(viewLab) + " · " + esc(meta.label) + (m.note ? " — " + esc(m.note) : "")
+          + "</button>"
           + '<button type="button" data-body-del="' + esc(m.id) + '">Quitar</button></li>';
       }).join("")
       + "</ul>";
@@ -2215,13 +2411,17 @@ function renderTallerBodyMapUi(marks) {
   return html;
 }
 function renderTallerInventoryUi(inv) {
-  inv = inv || { items: [], notes: "" };
-  var items = inv.items || [];
+  inv = inv || { items: [], missing: [], notes: "" };
   return '<div class="taller-section">Inventario</div>'
-    + '<div class="inv-chip-row">'
+    + '<p class="note" style="margin-top:0">Tocá para ciclar: Presente → Faltante → No revisado</p>'
+    + '<div class="inv-grid">'
     + TALLER_INV_CHIPS.map(function (chip) {
-      var on = items.indexOf(chip) >= 0;
-      return '<button type="button" data-inv-chip="' + esc(chip) + '"' + (on ? ' class="on"' : "") + ">" + esc(chip) + "</button>";
+      var st = tallerInvState(inv, chip.id);
+      var lab = st === "presente" ? "Presente" : (st === "faltante" ? "Faltante" : "No revisado");
+      return '<button type="button" class="inv-card ' + st + '" data-inv-chip="' + esc(chip.id) + '">'
+        + tallerInvIcon(chip.icon)
+        + '<span class="name">' + esc(chip.id) + "</span>"
+        + '<span class="st">' + lab + "</span></button>";
     }).join("")
     + "</div>"
     + '<label>Notas de inventario</label><textarea id="tiInvNotes" rows="2" placeholder="Algo que falte o detalle…">' + esc(inv.notes || "") + "</textarea>";
@@ -2278,31 +2478,49 @@ function captureTallerStepFields() {
     tallerDraft.intake.interior = val("tiInterior");
     tallerDraft.intake.damages = val("tiDamages");
     tallerDraft.intake.obs_general = val("tiObsGeneral");
-    if (!tallerDraft.checklist.inventory) tallerDraft.checklist.inventory = { items: [], notes: "" };
+    if (!tallerDraft.checklist.inventory) tallerDraft.checklist.inventory = { items: [], missing: [], notes: "" };
     tallerDraft.checklist.inventory.notes = val("tiInvNotes");
+    var bodyNoteEl = $("tiBodyNote");
+    if (bodyNoteEl) {
+      var editId = bodyNoteEl.getAttribute("data-body-note");
+      if (editId && tallerDraft.checklist.body_marks) {
+        tallerDraft.checklist.body_marks.forEach(function (m) {
+          if (m.id === editId) {
+            var note = (bodyNoteEl.value || "").trim();
+            if (note) m.note = note; else delete m.note;
+          }
+        });
+      }
+    }
     var tireSum = tallerTiresLegacySummary(tallerDraft.checklist.tires);
     if (tireSum) tallerDraft.checklist.text.neumaticos = tireSum;
     var bodySum = tallerBodyLegacySummary(tallerDraft.checklist.body_marks);
     if (bodySum) tallerDraft.intake.exterior = bodySum;
     var invItems = (tallerDraft.checklist.inventory.items || []).slice();
+    var invMissing = (tallerDraft.checklist.inventory.missing || []).slice();
     var invNotes = (tallerDraft.checklist.inventory.notes || "").trim();
-    tallerDraft.intake.belongings = invItems.length
-      ? (invItems.join(", ") + (invNotes ? " · " + invNotes : ""))
-      : invNotes;
+    var belongParts = [];
+    if (invItems.length) belongParts.push(invItems.join(", "));
+    if (invMissing.length) belongParts.push("Falta: " + invMissing.join(", "));
+    if (invNotes) belongParts.push(invNotes);
+    tallerDraft.intake.belongings = belongParts.join(" · ");
   }
   tallerDraft.step = tallerWizStep;
 }
 function buildTallerChecklistPayload() {
   var tires = Object.assign({}, tallerDraft.checklist.tires || {});
   var marks = Array.isArray(tallerDraft.checklist.body_marks) ? tallerDraft.checklist.body_marks.slice() : [];
-  var inv = tallerDraft.checklist.inventory || { items: [], notes: "" };
+  var inv = tallerDraft.checklist.inventory || { items: [], missing: [], notes: "" };
   var tireSum = tallerTiresLegacySummary(tires);
   var bodySum = tallerBodyLegacySummary(marks);
   var invItems = Array.isArray(inv.items) ? inv.items.slice() : [];
+  var invMissing = Array.isArray(inv.missing) ? inv.missing.slice() : [];
   var invNotes = (inv.notes || "").trim();
-  var belongings = invItems.length
-    ? (invItems.join(", ") + (invNotes ? " · " + invNotes : ""))
-    : (invNotes || tallerDraft.intake.belongings || "");
+  var belongingsParts = [];
+  if (invItems.length) belongingsParts.push(invItems.join(", "));
+  if (invMissing.length) belongingsParts.push("Falta: " + invMissing.join(", "));
+  if (invNotes) belongingsParts.push(invNotes);
+  var belongings = belongingsParts.join(" · ") || tallerDraft.intake.belongings || "";
   var text = Object.assign({}, tallerDraft.checklist.text);
   if (tireSum) text.neumaticos = tireSum;
   var ck = {
@@ -2313,8 +2531,14 @@ function buildTallerChecklistPayload() {
     toggles: Object.assign({}, tallerDraft.checklist.toggles),
     motivo: (tallerDraft.checklist.motivo || "").trim(),
     tires: tires,
-    body_marks: marks,
-    inventory: { items: invItems, notes: invNotes },
+    body_marks: marks.map(function (m) {
+      return Object.assign({}, m, { kind: tallerCoerceBodyKind(m.kind) });
+    }),
+    inventory: (function () {
+      var out = { items: invItems, notes: invNotes };
+      if (invMissing.length) out.missing = invMissing;
+      return out;
+    })(),
     intake: {
       work_type: tallerDraft.intake.work_type || "",
       intake_at: tallerDraft.intake.intake_at || "",
@@ -2340,12 +2564,12 @@ function tallerPctField(id, label, value, badOn) {
     + '<div class="pct-head"><span>' + esc(label) + '</span><span class="pct-val" id="' + id + 'Val">' + n + "%</span></div>"
     + '<div class="pct-fill' + tallerPctTone(n) + '" id="' + id + 'Fill"><i style="width:' + n + '%"></i></div>'
     + '<input type="hidden" id="' + id + '" value="' + n + '" />'
-    + '<div class="chip-row" data-pct-chips="' + id + '">'
+    + '<div class="pct-chips" data-pct-chips="' + id + '">'
     + TALLER_PCT_STEPS.map(function (s) {
       return '<button type="button" data-pct-set="' + id + '" data-v="' + s + '"' + (s === n ? ' class="on"' : "") + ">" + s + "%</button>";
     }).join("")
     + "</div>"
-    + '<label class="taller-chip" style="margin-top:8px"><input type="checkbox" id="' + id + 'Bad"' + (badOn ? " checked" : "") + ' /> En mal estado</label>'
+    + '<label class="taller-chip" style="margin-top:8px;background:#f8fafc;border-color:#e2e8f0;color:#475569"><input type="checkbox" id="' + id + 'Bad"' + (badOn ? " checked" : "") + ' /> En mal estado</label>'
     + "</div>";
 }
 function tallerChipTone(lab) {
@@ -2363,10 +2587,10 @@ function tallerChipField(id, label, options, value) {
     var onCls = value === v ? (' class="on' + (tone ? " " + tone : "") + '"') : "";
     return '<button type="button" data-chip-set="' + id + '" data-v="' + esc(v) + '"' + onCls + ">" + esc(lab) + "</button>";
   }).join("");
-  return '<div style="margin-bottom:12px" data-chip-field="' + id + '">'
-    + "<label>" + esc(label) + "</label>"
+  return '<div class="cond-card" data-chip-field="' + id + '">'
+    + '<div class="lab">' + esc(label) + "</div>"
     + '<input type="hidden" id="' + id + '" value="' + esc(value || "") + '" />'
-    + '<div class="chip-row">' + opts
+    + '<div class="chip-row cols-4">' + opts
     + '<button type="button" data-chip-set="' + id + '" data-v=""' + (!value ? ' class="on"' : "") + ">No revisado</button>"
     + "</div></div>";
 }
@@ -2405,15 +2629,27 @@ function bindTallerIngresoControls(root) {
   root.setAttribute("data-bound", "1");
   root.addEventListener("click", function (ev) {
     var t = ev.target.closest
-      ? (ev.target.closest("[data-pct-set],[data-chip-set],[data-oil-set],[data-tog-set],[data-comp-btn],[data-fuel-set],[data-work-set],[data-tire-pct],[data-tire-fault],[data-tire-spare],[data-body-kind],[data-body-view],[data-body-del],[data-inv-chip]") || ev.target)
+      ? (ev.target.closest("[data-pct-set],[data-chip-set],[data-oil-set],[data-tog-set],[data-comp-btn],[data-fuel-set],[data-work-set],[data-tire-pct],[data-tire-fault],[data-tire-spare],[data-body-kind],[data-body-view],[data-body-del],[data-body-sel],[data-body-close],[data-body-rekind],[data-mark-id],[data-inv-chip]") || ev.target)
       : ev.target;
     if (!t || !t.getAttribute) return;
     function stashStep5Text() {
       if (tallerWizStep !== 5) return;
       var invNotes = $("tiInvNotes");
       if (invNotes) {
-        if (!tallerDraft.checklist.inventory) tallerDraft.checklist.inventory = { items: [], notes: "" };
+        if (!tallerDraft.checklist.inventory) tallerDraft.checklist.inventory = { items: [], missing: [], notes: "" };
         tallerDraft.checklist.inventory.notes = (invNotes.value || "").trim();
+      }
+      var bodyNote = $("tiBodyNote");
+      if (bodyNote) {
+        var nid = bodyNote.getAttribute("data-body-note");
+        if (nid && tallerDraft.checklist.body_marks) {
+          tallerDraft.checklist.body_marks.forEach(function (m) {
+            if (m.id === nid) {
+              var note = (bodyNote.value || "").trim();
+              if (note) m.note = note; else delete m.note;
+            }
+          });
+        }
       }
       var damages = $("tiDamages");
       if (damages) tallerDraft.intake.damages = (damages.value || "").trim();
@@ -2472,6 +2708,35 @@ function bindTallerIngresoControls(root) {
       ev.stopPropagation();
       stashStep5Text();
       tallerDraft.checklist.body_marks = (tallerDraft.checklist.body_marks || []).filter(function (m) { return m.id !== bodyDel; });
+      if (tallerBodyMarkSelected === bodyDel) tallerBodyMarkSelected = null;
+      renderTallerIngresoForm({ keepScroll: true });
+      return;
+    }
+    var bodyClose = t.getAttribute("data-body-close");
+    if (bodyClose != null) {
+      ev.preventDefault();
+      stashStep5Text();
+      tallerBodyMarkSelected = null;
+      renderTallerIngresoForm({ keepScroll: true });
+      return;
+    }
+    var bodySel = t.getAttribute("data-body-sel") || t.getAttribute("data-mark-id");
+    if (bodySel) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      stashStep5Text();
+      tallerBodyMarkSelected = bodySel;
+      renderTallerIngresoForm({ keepScroll: true });
+      return;
+    }
+    var bodyRekind = t.getAttribute("data-body-rekind");
+    if (bodyRekind) {
+      ev.preventDefault();
+      stashStep5Text();
+      var nextKind = tallerCoerceBodyKind(t.getAttribute("data-v"));
+      (tallerDraft.checklist.body_marks || []).forEach(function (m) {
+        if (m.id === bodyRekind) m.kind = nextKind;
+      });
       renderTallerIngresoForm({ keepScroll: true });
       return;
     }
@@ -2483,6 +2748,7 @@ function bindTallerIngresoControls(root) {
       if (now - tallerBodyMarkGuard < 280) return;
       tallerBodyMarkGuard = now;
       stashStep5Text();
+      // Si el clic fue sobre una marca existente, ya se manejó con data-mark-id.
       var svg = t.tagName === "svg" || t.tagName === "SVG" ? t : (t.closest && t.closest("svg[data-body-view]"));
       if (!svg) return;
       var rect = svg.getBoundingClientRect();
@@ -2497,13 +2763,15 @@ function bindTallerIngresoControls(root) {
       if (x < 0) x = 0; if (x > 1) x = 1;
       if (y < 0) y = 0; if (y > 1) y = 1;
       if (!tallerDraft.checklist.body_marks) tallerDraft.checklist.body_marks = [];
+      var newId = "bm_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
       tallerDraft.checklist.body_marks.push({
-        id: "bm_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+        id: newId,
         view: bodyView,
         x: x,
         y: y,
-        kind: tallerBodyMarkKind || "rayon"
+        kind: tallerCoerceBodyKind(tallerBodyMarkKind || "rayon")
       });
+      tallerBodyMarkSelected = newId;
       renderTallerIngresoForm({ keepScroll: true });
       return;
     }
@@ -2511,12 +2779,7 @@ function bindTallerIngresoControls(root) {
     if (invChip != null) {
       ev.preventDefault();
       stashStep5Text();
-      if (!tallerDraft.checklist.inventory) tallerDraft.checklist.inventory = { items: [], notes: "" };
-      var items = tallerDraft.checklist.inventory.items || [];
-      var i = items.indexOf(invChip);
-      if (i >= 0) items.splice(i, 1);
-      else items.push(invChip);
-      tallerDraft.checklist.inventory.items = items;
+      tallerDraft.checklist.inventory = tallerCycleInv(tallerDraft.checklist.inventory, invChip);
       renderTallerIngresoForm({ keepScroll: true });
       return;
     }
@@ -2627,10 +2890,19 @@ function bindTallerIngresoControls(root) {
 function renderTallerWizardProgress() {
   var box = $("tallerWizardProgress");
   if (!box) return;
-  box.innerHTML = TALLER_WIZ_STEPS.map(function (s) {
+  var cur = TALLER_WIZ_STEPS[tallerWizStep - 1] || TALLER_WIZ_STEPS[0];
+  var track = "";
+  TALLER_WIZ_STEPS.forEach(function (s, idx) {
     var cls = s.id === tallerWizStep ? "on" : (s.id < tallerWizStep ? "done" : "");
-    return '<button type="button" data-wiz-goto="' + s.id + '" class="' + cls + '">' + s.id + ". " + esc(s.short) + "</button>";
-  }).join("");
+    var mark = (s.id < tallerWizStep && s.id !== tallerWizStep) ? "✓" : String(s.id);
+    track += '<button type="button" data-wiz-goto="' + s.id + '" class="' + cls + '" aria-label="Paso ' + s.id + ": " + esc(s.short) + '" aria-current="' + (s.id === tallerWizStep ? "step" : "false") + '">'
+      + '<span class="n">' + mark + "</span></button>";
+    if (idx < TALLER_WIZ_STEPS.length - 1) {
+      track += '<span class="wiz-seg' + (s.id < tallerWizStep ? " done" : "") + '" aria-hidden="true"></span>';
+    }
+  });
+  box.innerHTML = '<div class="wiz-meta"><strong>' + esc(cur.title) + "</strong><span>" + tallerWizStep + " / 6</span></div>"
+    + '<div class="wiz-track">' + track + "</div>";
 }
 function renderTallerWizardActions() {
   var box = $("tallerWizardActions");
@@ -2751,7 +3023,7 @@ function renderTallerSummary() {
     if (!arr.length) return '<span class="note">Ninguno</span>';
     return arr.map(function (x) { return '<span class="sum-pill ' + tone + '">' + esc(x) + "</span>"; }).join("");
   }
-  return '<div class="sum-block"><h4>Vehículo</h4>'
+  return '<div class="sum-block"><h4>Informe de inspección</h4>'
     + '<div><strong>' + esc(v.plate || "—") + "</strong> · " + esc([v.brand, v.model, v.year].filter(Boolean).join(" ") || "—") + "</div>"
     + '<div class="note">' + esc([c.first_name, c.last_name].filter(Boolean).join(' ') || 'Sin cliente')
     + (c.document ? ' · DNI ' + esc(c.document) : '')
@@ -2761,17 +3033,21 @@ function renderTallerSummary() {
     + '<div class="note">' + esc(intake.work_type || "Sin tipo") + (ck.motivo ? " · " + esc(ck.motivo) : "") + "</div>"
     + (intake.intake_at ? '<div class="note">Ingreso: ' + esc(String(intake.intake_at).replace("T", " ")) + "</div>" : "")
     + "</div>"
-    + '<div class="sum-block"><h4>Correcto / bueno</h4>' + pills(ok, "ok") + "</div>"
+    + '<div class="sum-block"><h4>Estado mecánico · OK</h4>' + pills(ok, "ok") + "</div>"
     + '<div class="sum-block"><h4>Atención / desgaste</h4>' + pills(warn, "warn") + "</div>"
-    + '<div class="sum-block"><h4>Urgente / fallas</h4>' + pills(bad, "bad") + "</div>"
-    + '<div class="sum-block"><h4>No revisado</h4>' + pills(mute, "mute") + "</div>"
+    + '<div class="sum-block"><h4>Hallazgos / fallas</h4>' + pills(bad, "bad") + "</div>"
+    + '<div class="sum-block"><h4>Sin revisar</h4>' + pills(mute, "mute") + "</div>"
     + (function () {
       var tireSum = tallerTiresLegacySummary(ck.tires);
       var bodySum = tallerBodyLegacySummary(ck.body_marks);
       var inv = ck.inventory || {};
-      var invLine = ((inv.items || []).join(", ") + (inv.notes ? (inv.items && inv.items.length ? " · " : "") + inv.notes : "")).trim();
+      var invParts = [];
+      if ((inv.items || []).length) invParts.push((inv.items || []).join(", "));
+      if ((inv.missing || []).length) invParts.push("Falta: " + (inv.missing || []).join(", "));
+      if (inv.notes) invParts.push(inv.notes);
+      var invLine = invParts.join(" · ");
       if (!(intake.fuel_level || tireSum || bodySum || intake.exterior || intake.interior || invLine || intake.belongings || intake.damages || intake.obs_general)) return "";
-      return '<div class="sum-block"><h4>Estado general</h4>'
+      return '<div class="sum-block"><h4>Exterior · fluidos · inventario</h4>'
         + (intake.fuel_level ? '<div class="note">Combustible: ' + esc(intake.fuel_level) + "</div>" : "")
         + (tireSum ? '<div class="note">Neumáticos: ' + esc(tireSum) + "</div>" : "")
         + (bodySum ? '<div class="note">Carrocería: ' + esc(bodySum) + "</div>" : (intake.exterior ? '<div class="note">Exterior: ' + esc(intake.exterior) + "</div>" : ""))
@@ -2840,7 +3116,7 @@ function renderTallerStepBody() {
       + '<label>Teléfono</label><input id="tiPhone" placeholder="11…" inputmode="tel" value="' + esc(d.customer.phone) + '" />'
       + '<label>Fecha y hora de ingreso</label><input id="tiIntakeAt" type="datetime-local" value="' + esc(d.intake.intake_at) + '" />'
       + '<label>Tipo de trabajo</label><input type="hidden" id="tiWorkType" value="' + esc(d.intake.work_type) + '" />'
-      + '<div class="chip-row" style="margin-bottom:10px">'
+      + '<div class="chip-row cols-4" style="margin-bottom:10px">'
       + TALLER_WORK_TYPES.map(function (w) {
         return '<button type="button" data-work-set="' + esc(w) + '"' + (d.intake.work_type === w ? ' class="on"' : '') + '>' + esc(w) + '</button>';
       }).join('')
@@ -2883,7 +3159,7 @@ function renderTallerStepBody() {
     html += tallerChipField("tiLlantas", "Llantas", TALLER_COND_UI, d.checklist.text.llantas || "")
       + renderTallerTiresUi(d.checklist.tires || {})
       + '<label>Combustible</label><input type="hidden" id="tiFuel" value="' + esc(d.intake.fuel_level || "") + '" />'
-      + '<div class="chip-row" style="margin-bottom:10px">'
+      + '<div class="chip-row cols-4" style="margin-bottom:10px">'
       + '<button type="button" data-fuel-set=""' + (!d.intake.fuel_level ? ' class="on"' : "") + ">Sin indicar</button>"
       + TALLER_FUEL.map(function (f) {
         return '<button type="button" data-fuel-set="' + esc(f) + '"' + (d.intake.fuel_level === f ? ' class="on"' : "") + ">" + esc(f) + "</button>";
@@ -2892,7 +3168,7 @@ function renderTallerStepBody() {
       + renderTallerBodyMapUi(d.checklist.body_marks || [])
       + '<label style="margin-top:10px">Cristales / daños visibles</label><textarea id="tiDamages" rows="2" placeholder="Parabrisas, ópticas…">' + esc(d.intake.damages || "") + "</textarea>"
       + '<label>Interior</label><textarea id="tiInterior" rows="2" placeholder="Tapizados, tablero, olor…">' + esc(d.intake.interior || "") + "</textarea>"
-      + renderTallerInventoryUi(d.checklist.inventory || { items: [], notes: "" })
+      + renderTallerInventoryUi(d.checklist.inventory || { items: [], missing: [], notes: "" })
       + '<label>Observaciones</label><textarea id="tiObsGeneral" rows="2">' + esc(d.intake.obs_general || "") + "</textarea>";
   } else {
     html += renderTallerSummary();

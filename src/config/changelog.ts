@@ -39,6 +39,22 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.65",
+    date: "2026-12-04",
+    items: [
+      {
+        kind: "mejora",
+        text: "El peritaje del taller se ve más claro y profesional: pasos ordenados, croquis más legible y resumen fácil de revisar antes de guardar.",
+        to: "/ordenes",
+      },
+      {
+        kind: "mejora",
+        text: "En el celular del taller, el ingreso por pasos (vehículo, tren, fluidos, tablero y general) queda más cómodo de completar en pantalla chica.",
+        to: "/ordenes",
+      },
+    ],
+  },
+  {
     version: "1.3.64",
     date: "2026-12-04",
     items: [

@@ -108,7 +108,7 @@ function ChipRow({
   semantic?: boolean;
 }) {
   return (
-    <div className="flex min-w-0 flex-wrap gap-1.5">
+    <div className="grid min-w-0 grid-cols-2 gap-1.5 sm:grid-cols-4">
       {options.map((opt) => {
         const on = value === opt;
         const tone = semantic ? conditionChipTone(opt) : "brand";
@@ -119,10 +119,10 @@ function ChipRow({
             disabled={disabled}
             onClick={() => onPick(on ? "" : opt)}
             aria-pressed={on}
-            className={`min-h-10 rounded-full border px-3 py-2 text-xs font-medium ${
+            className={`min-h-10 min-w-0 rounded-xl border px-2 py-2 text-xs font-semibold ${
               on
                 ? selectedChipClass(tone)
-                : "border-[var(--color-panel-border)] text-ink-muted hover:text-ink"
+                : "border-[var(--color-panel-border)] bg-[var(--color-panel)] text-ink-muted hover:text-ink"
             }`}
           >
             {opt}
@@ -155,24 +155,24 @@ function PctBar({
         <p className="min-w-0 text-sm font-medium text-ink">{label}</p>
         <span className="shrink-0 tabular-nums text-sm font-semibold text-ink">{pct}%</span>
       </div>
-      <div className="relative h-3 overflow-hidden rounded-full bg-black/15 dark:bg-white/10">
+      <div className="relative h-2.5 overflow-hidden rounded-full bg-black/15 dark:bg-white/10">
         <div
-          className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-200"
+          className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-200 motion-reduce:transition-none"
           style={{ width: `${pct}%`, background: pctFillColor(pct) }}
         />
       </div>
       {!readOnly ? (
         <>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="grid grid-cols-5 gap-1">
             {CHECKLIST_PCT_STEPS.map((step) => (
               <button
                 key={step}
                 type="button"
                 onClick={() => onPct(step)}
-                className={`min-h-10 rounded-full border px-3 py-2 text-xs font-medium tabular-nums ${
+                className={`min-h-9 rounded-lg border px-1 py-1.5 text-[0.7rem] font-semibold tabular-nums ${
                   pct === step
                     ? "border-brand-500 bg-brand-50 text-brand-800 dark:bg-brand-900/40 dark:text-brand-100"
-                    : "border-[var(--color-panel-border)] text-ink-muted hover:text-ink"
+                    : "border-[var(--color-panel-border)] bg-[var(--color-panel)] text-ink-muted hover:text-ink"
                 }`}
                 aria-pressed={pct === step}
               >
@@ -363,11 +363,14 @@ export default function WorkshopChecklistPanel({
                 />
               ))}
             </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {CHECKLIST_CONDITION_KEYS.filter(
                 (key) => key !== "llantas" && key !== "neumaticos",
               ).map((key) => (
-                <div key={key} className="min-w-0 space-y-1.5">
+                <div
+                  key={key}
+                  className="min-w-0 space-y-2 rounded-xl border border-[var(--color-panel-border)] bg-[var(--color-input-bg)] px-3 py-2.5"
+                >
                   <p className="text-sm font-medium text-ink">{CHECKLIST_TEXT_LABELS[key]}</p>
                   {editable ? (
                     <ChipRow
