@@ -36,6 +36,11 @@ import WorkshopBodyMapPanel from "./WorkshopBodyMapPanel";
 import WorkshopChecklistPanel from "./WorkshopChecklistPanel";
 import WorkshopInventoryPanel from "./WorkshopInventoryPanel";
 import WorkshopTiresPanel from "./WorkshopTiresPanel";
+import {
+  fuelSummaryLabel,
+  resolveFuelState,
+  type FuelGaugeStyle,
+} from "../lib/workshopFuel";
 
 interface Props {
   open: boolean;
@@ -103,6 +108,8 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
   const [linkedOrderId, setLinkedOrderId] = useState<number | null>(null);
   const [odometer, setOdometer] = useState<number | "">("");
   const [fuelLevel, setFuelLevel] = useState("");
+  const [fuelPct, setFuelPct] = useState<number | null>(null);
+  const [fuelGauge, setFuelGauge] = useState<FuelGaugeStyle>("analog");
   const [exterior, setExterior] = useState("");
   const [interior, setInterior] = useState("");
   const [belongings, setBelongings] = useState("");
@@ -136,6 +143,8 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
     setLinkedOrderId(null);
     setOdometer(vehicle.odometer_km ?? "");
     setFuelLevel("");
+    setFuelPct(null);
+    setFuelGauge("analog");
     setExterior("");
     setInterior("");
     setBelongings("");
@@ -152,6 +161,8 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
           const parsed = JSON.parse(raw) as {
             odometer?: number | "";
             fuelLevel?: string;
+            fuelPct?: number | null;
+            fuelGauge?: FuelGaugeStyle;
             exterior?: string;
             interior?: string;
             belongings?: string;
@@ -164,7 +175,14 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
           };
           if (parsed.checklist) setChecklist({ ...emptyWorkshopChecklist(), ...parsed.checklist });
           if (parsed.odometer !== undefined) setOdometer(parsed.odometer);
-          if (parsed.fuelLevel != null) setFuelLevel(parsed.fuelLevel);
+          const fuelResolved = resolveFuelState({
+            fuel_pct: parsed.fuelPct,
+            fuel_level: parsed.fuelLevel ?? parsed.checklist?.intake?.fuel_level,
+            fuel_gauge: parsed.fuelGauge ?? parsed.checklist?.intake?.fuel_gauge,
+          });
+          setFuelPct(fuelResolved.pct);
+          setFuelGauge(fuelResolved.gauge);
+          setFuelLevel(fuelResolved.level || parsed.fuelLevel || "");
           if (parsed.exterior != null) setExterior(parsed.exterior);
           if (parsed.interior != null) setInterior(parsed.interior);
           if (parsed.belongings != null) setBelongings(parsed.belongings);
@@ -187,14 +205,22 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
     setEditingId(id);
     setLinkedOrderId(row.service_order_id ?? null);
     setOdometer(row.odometer_km ?? "");
-    setFuelLevel(row.fuel_level ?? "");
+    const parsedCk = parseWorkshopChecklist(row.checklist_json) ?? emptyWorkshopChecklist();
+    const fuelResolved = resolveFuelState({
+      fuel_pct: parsedCk.intake?.fuel_pct,
+      fuel_level: parsedCk.intake?.fuel_level ?? row.fuel_level,
+      fuel_gauge: parsedCk.intake?.fuel_gauge,
+    });
+    setFuelPct(fuelResolved.pct);
+    setFuelGauge(fuelResolved.gauge);
+    setFuelLevel(fuelResolved.level || row.fuel_level || "");
     setExterior(row.exterior_condition ?? "");
     setInterior(row.interior_condition ?? "");
     setBelongings(row.belongings ?? "");
     setReported(row.customer_reported ?? "");
     setNotes(row.notes ?? "");
     setReceivedBy(row.received_by ?? "");
-    setChecklist(parseWorkshopChecklist(row.checklist_json) ?? emptyWorkshopChecklist());
+    setChecklist(parsedCk);
     setWizardStep(1);
     setDraftHint("");
     setMode("form");
@@ -223,6 +249,8 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
         JSON.stringify({
           odometer,
           fuelLevel,
+          fuelPct,
+          fuelGauge,
           exterior,
           interior,
           belongings,
@@ -265,6 +293,15 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
         : null;
       const bodyExterior = formatBodyMarksLegacySummary(checklist.body_marks);
       const invBelongings = formatInventoryLegacyBelongings(checklist.inventory);
+      const checklistToSave: WorkshopChecklist = {
+        ...checklist,
+        intake: {
+          ...checklist.intake,
+          fuel_level: fuelLevel || undefined,
+          fuel_pct: fuelPct,
+          fuel_gauge: fuelGauge,
+        },
+      };
       const payload = {
         customer_id: vehicle.customer_id,
         odometer_km: odometer === "" ? null : odometer,
@@ -275,7 +312,7 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
         customer_reported: motivo,
         notes: notes.trim() || summary,
         received_by: receivedBy || null,
-        checklist_json: serializeWorkshopChecklist(checklist),
+        checklist_json: serializeWorkshopChecklist(checklistToSave),
       };
       let id: number;
       if (editingId != null) {
@@ -628,7 +665,15 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
                 );
               })}
               <WorkshopTiresPanel value={checklist} onChange={setChecklist} />
-              <FuelLevelPicker value={fuelLevel} onChange={setFuelLevel} />
+              <FuelLevelPicker
+                pct={fuelPct}
+                gauge={fuelGauge}
+                onChange={(next) => {
+                  setFuelPct(next.pct);
+                  setFuelGauge(next.gauge);
+                  setFuelLevel(next.level);
+                }}
+              />
               <WorkshopBodyMapPanel value={checklist} onChange={setChecklist} />
               <TextArea
                 label="Carrocería / exterior (texto)"
@@ -707,7 +752,9 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
                 formatInventoryLegacyBelongings(checklist.inventory)) && (
                 <div className="rounded-xl border border-[var(--color-panel-border)] px-3 py-3 text-sm text-ink-muted">
                   <p className="mb-1.5 text-sm font-semibold text-ink">Exterior · fluidos · inventario</p>
-                  {fuelLevel ? <p>Combustible: {fuelLevel}</p> : null}
+                  {fuelPct != null || fuelLevel ? (
+                    <p>Combustible: {fuelSummaryLabel(fuelPct, fuelLevel) || fuelLevel}</p>
+                  ) : null}
                   {formatTiresLegacySummary(checklist.tires) ? (
                     <p>Neumáticos: {formatTiresLegacySummary(checklist.tires)}</p>
                   ) : null}

@@ -114,3 +114,18 @@ Patrón shots: `{light|dark}-{360x780|390x844|430x932|768x1024}-step{1–6}-{slu
 
 - **No commit / no push / no publish / no wrangler / no release.**
 - Solo UI + view id aditivo `"top"`; sin migraciones; damage kinds / % / inventory / draft semantics intactos.
+
+---
+
+## Croquis blueprint + fuel gauges (v1) — 2026-12-04
+
+Reemplazo total de los SVG del croquis (planos técnicos sedan según referencia) + medidor de combustible analog/digital.
+
+| Cambio | Detalle |
+| --- | --- |
+| SVGs | Nuevos módulos `tallerBodySvgs.ts` / `bodySvgData.ts` + `CarBodySilhouette`; viejos path sets eliminados. Glass `#D9E4F2`, stroke navy/`currentColor`, viewBox **120×100**, coords **0–1**. |
+| Fuel | `fuel_pct` (null=sin indicar, 0=vacío) + `fuel_gauge` (`analog`\|`digital`) en `WorkshopIntakeExtras` / draft; `fuel_level` legible para prints/PC. |
+| UI | Phone step 5 + `FuelLevelPicker` PC (reloj / barra, drag, reserva). |
+| QA | `docs/marketing/qa-visual/taller-peritaje-premium/croquis-fuel-v1/` + `scripts/marketing/qa-croquis-fuel-v1.mjs` |
+
+**Sin ship.** Sin migraciones DB. Kinds / OT / draft semantics intactos salvo campos aditivos de fuel.

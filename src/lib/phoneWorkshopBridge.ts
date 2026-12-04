@@ -11,6 +11,7 @@ import {
   updateVehicle,
 } from "../db/vehicles";
 import { composeWorkMetaNotes } from "./workshopWorkMeta";
+import { resolveFuelState } from "./workshopFuel";
 
 type WorkshopIngresoOp = {
   id: string;
@@ -35,6 +36,8 @@ type WorkshopIngresoOp = {
 
 type IntakeExtras = {
   fuel_level?: string;
+  fuel_pct?: number | null;
+  fuel_gauge?: "analog" | "digital";
   exterior?: string;
   interior?: string;
   belongings?: string;
@@ -227,7 +230,14 @@ async function applyWorkshopIngreso(op: WorkshopIngresoOp) {
     vehicle_id: vehicle.id,
     customer_id: customerId,
     odometer_km: odometer,
-    fuel_level: intake.fuel_level?.trim() || null,
+    fuel_level: (() => {
+      const resolved = resolveFuelState({
+        fuel_pct: intake.fuel_pct,
+        fuel_level: intake.fuel_level,
+        fuel_gauge: intake.fuel_gauge,
+      });
+      return resolved.level || null;
+    })(),
     exterior_condition: exterior,
     interior_condition: intake.interior?.trim() || null,
     belongings: intake.belongings?.trim() || null,

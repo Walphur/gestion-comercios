@@ -43,6 +43,16 @@ export const CHANGELOG: ReleaseNote[] = [
     date: "2026-12-04",
     items: [
       {
+        kind: "mejora",
+        text: "El croquis del auto ahora usa dibujos técnicos más claros en las cinco vistas para marcar rayones y golpes.",
+        to: "/ordenes",
+      },
+      {
+        kind: "mejora",
+        text: "El nivel de combustible se marca con un reloj o una barra, a elección, en PC y en el celular.",
+        to: "/ordenes",
+      },
+      {
         kind: "arreglo",
         text: "En la app del celular, Entrar con el código vuelve a funcionar.",
         to: "/configuracion",

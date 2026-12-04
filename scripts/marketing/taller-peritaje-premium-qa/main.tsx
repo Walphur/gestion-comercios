@@ -83,6 +83,8 @@ function App() {
   const [checklist, setChecklist] = useState<WorkshopChecklist>(demo);
   const [odometer] = useState<number | "">(84500);
   const [fuelLevel, setFuelLevel] = useState("1/2");
+  const [fuelPct, setFuelPct] = useState<number | null>(50);
+  const [fuelGauge, setFuelGauge] = useState<"analog" | "digital">("analog");
   const [exterior, setExterior] = useState("Rayón en óptica derecha.");
   const [interior, setInterior] = useState("Tapizado limpio, olor a cigarrillo leve.");
   const [belongings, setBelongings] = useState("");
@@ -209,7 +211,15 @@ function App() {
               </div>
             </div>
             <WorkshopTiresPanel value={checklist} onChange={setChecklist} />
-            <FuelLevelPicker value={fuelLevel} onChange={setFuelLevel} />
+            <FuelLevelPicker
+              pct={fuelPct}
+              gauge={fuelGauge}
+              onChange={(next) => {
+                setFuelPct(next.pct);
+                setFuelGauge(next.gauge);
+                setFuelLevel(next.level);
+              }}
+            />
             <WorkshopBodyMapPanel value={checklist} onChange={setChecklist} />
             <TextArea label="Carrocería / exterior (texto)" value={exterior} onChange={(e) => setExterior(e.target.value)} rows={2} />
             <TextArea label="Interior" value={interior} onChange={(e) => setInterior(e.target.value)} rows={2} />

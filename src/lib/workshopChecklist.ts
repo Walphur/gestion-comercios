@@ -41,7 +41,12 @@ export type ChecklistComponentFlag = (typeof CHECKLIST_COMPONENT_FLAGS)[number];
 export interface WorkshopIntakeExtras {
   work_type?: string;
   intake_at?: string;
+  /** Etiqueta legible legacy / prints (Vacío…Lleno). */
   fuel_level?: string;
+  /** 0–100; null = sin indicar (distinto de Vacío=0). */
+  fuel_pct?: number | null;
+  /** Estilo de medidor persistido con el peritaje. */
+  fuel_gauge?: "analog" | "digital";
   exterior?: string;
   interior?: string;
   belongings?: string;

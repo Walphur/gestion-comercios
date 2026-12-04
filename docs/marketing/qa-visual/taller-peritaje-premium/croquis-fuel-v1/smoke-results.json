@@ -1,0 +1,52 @@
+[
+  {
+    "name": "five_views",
+    "pass": true,
+    "detail": "front,top,rear,left,right"
+  },
+  {
+    "name": "blueprint_glass",
+    "pass": true,
+    "detail": "glass fill class"
+  },
+  {
+    "name": "fuel_analog",
+    "pass": true,
+    "detail": "analog gauge"
+  },
+  {
+    "name": "fuel_digital",
+    "pass": true,
+    "detail": "digital gauge"
+  },
+  {
+    "name": "fuel_pct_intermediate",
+    "pass": true,
+    "detail": "37"
+  },
+  {
+    "name": "fuel_sin_indicar",
+    "pass": true,
+    "detail": "null != 0"
+  },
+  {
+    "name": "fuel_vacio",
+    "pass": true,
+    "detail": "0 is Vacío"
+  },
+  {
+    "name": "mark_add_right",
+    "pass": true,
+    "detail": "mark on right"
+  },
+  {
+    "name": "draft_fuel",
+    "pass": true,
+    "detail": "{\"work_type\":\"\",\"intake_at\":\"2026-12-04T15:34\",\"fuel_level\":\"Vacío\",\"fuel_pct\":0,\"fuel_gauge\":\"analog\",\"exterior\":\"\",\"interior\":\"\",\"belongings\":\"\",\"damages\":\"\",\"obs_tren\":\"\",\"obs_fluidos\":\"\",\"obs_tablero\":\"\",\"obs_general\":\"\",\"known_vehicle\":false,\"known_customer\":false}"
+  },
+  {
+    "name": "no_actions_tabbar_overlap",
+    "pass": true,
+    "detail": "clear"
+  }
+]
