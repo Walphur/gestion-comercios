@@ -25,6 +25,9 @@ const OUT = path.join(ROOT, "marketing", "mercadolibre");
 const args = process.argv.slice(2);
 const onlyText = args.includes("--solo-textos");
 const onlySlug = args.find((a) => !a.startsWith("--"));
+const BRAND_OUT = path.join(ROOT, "docs", "growth", "ml-portadas");
+const MARK = path.join(ROOT, "docs", "branding", "walqo-mark.png");
+const WORDMARK = path.join(ROOT, "docs", "branding", "walqo-wordmark-light.png");
 
 const SRC = {
   docs: path.join(ROOT, "docs", "assets", "shots"),
@@ -115,10 +118,9 @@ function phoneHtml(shot, { width, left, follow, maxScreenH }) {
 }
 
 /**
- * Todas las fotos son solo la captura sobre blanco, sin textos ni logos: ML rechaza la portada con textos,
- * logos o fondo de color, y bajó como «no relacionadas» las fotos secundarias con títulos y el logo.
- * La portada tampoco acepta pantallas que mencionen Mercado Pago (Inicio, caja): «La portada tiene etiquetas o atributos».
- * `headline` y `sub` de cada foto quedan solo como nombre del archivo y referencia en publicaciones.md.
+ * Fotos para subir a ML: captura sobre blanco, sin textos ni logos.
+ * ML rechazó portadas con textos/logos y pantallas con Mercado Pago (Inicio/caja).
+ * `headline` / `sub` / `modules` alimentan portadas de marca (docs/growth/ml-portadas) y publicaciones.md.
  */
 function shotHtml(c) {
   let body;
@@ -149,6 +151,85 @@ ${extraCss}
 </body></html>`;
 }
 
+/** Portada comercial 1200×1200 (marca + módulos + captura). No subir a ML como foto 1. */
+function brandCoverHtml(l) {
+  const c = l.cover;
+  const shot = resolveShot(c.laptop);
+  const modules = (c.modules ?? []).slice(0, 6);
+  const chips = modules
+    .map((m) => `<li>${m.replace(/</g, "")}</li>`)
+    .join("");
+  const markUrl = fileUrl(MARK);
+  const wordUrl = fileUrl(WORDMARK);
+  return `<!DOCTYPE html><html lang="es-AR"><head><meta charset="utf-8" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1200px; height: 1200px; overflow: hidden; }
+body {
+  font-family: "DM Sans", system-ui, sans-serif;
+  color: #f8fafc;
+  background:
+    radial-gradient(900px 520px at 88% -8%, rgba(37,99,235,0.35), transparent 60%),
+    radial-gradient(700px 480px at -10% 110%, rgba(20,184,166,0.18), transparent 55%),
+    linear-gradient(155deg, #0b1422 0%, #101b2b 48%, #0f172a 100%);
+}
+.frame { position: relative; width: 1200px; height: 1200px; padding: 56px 64px 52px; display: flex; flex-direction: column; }
+.brand { display: flex; align-items: center; gap: 16px; }
+.brand img.mark { width: 56px; height: 56px; }
+.brand img.word { height: 36px; width: auto; }
+.tag { margin-top: 10px; font-size: 18px; letter-spacing: 0.04em; color: #93c5fd; font-weight: 600; text-transform: uppercase; }
+h1 {
+  margin-top: 28px; font-family: "Sora", sans-serif; font-weight: 800;
+  font-size: 54px; line-height: 1.08; max-width: 980px; letter-spacing: -0.02em;
+}
+.sub { margin-top: 18px; font-size: 26px; line-height: 1.35; color: #cbd5e1; max-width: 920px; font-weight: 500; }
+.mods { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px; list-style: none; max-width: 980px; }
+.mods li {
+  padding: 10px 16px; border-radius: 999px; font-size: 20px; font-weight: 600;
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(148,163,184,0.28); color: #e2e8f0;
+}
+.stage { margin-top: auto; display: flex; justify-content: center; }
+.laptop { width: 980px; }
+.laptop .lid {
+  background: #0f1729; border-radius: 22px 22px 8px 8px; padding: 16px 16px 18px;
+  box-shadow: 0 36px 70px -28px rgba(0,0,0,0.55), 0 0 0 1px rgba(148,163,184,0.25) inset;
+}
+.laptop .screen { border-radius: 6px; overflow: hidden; background: #fff; aspect-ratio: 16 / 10; }
+.laptop .screen img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+.laptop .base {
+  height: 20px; margin: 0 -54px;
+  background: linear-gradient(#dfe4ee, #b9c1d0); border-radius: 2px 2px 16px 16px;
+}
+.foot { margin-top: 22px; display: flex; justify-content: space-between; align-items: end; color: #94a3b8; font-size: 20px; }
+.foot strong { color: #f1f5f9; font-size: 22px; }
+</style></head><body>
+<article class="frame">
+  <header>
+    <div class="brand">
+      <img class="mark" src="${markUrl}" alt="" />
+      <img class="word" src="${wordUrl}" alt="WalQo" />
+    </div>
+    <p class="tag">Tu negocio, bajo control</p>
+    <h1>${(c.headline || l.rubro).replace(/</g, "")}</h1>
+    <p class="sub">${(c.sub || "").replace(/</g, "")}</p>
+    <ul class="mods">${chips}</ul>
+  </header>
+  <div class="stage">
+    <div class="laptop">
+      <div class="lid"><div class="screen"><img src="${shot.url}" alt="" /></div></div>
+      <div class="base"></div>
+    </div>
+  </div>
+  <footer class="foot">
+    <span><strong>Captura real</strong> · módulos del rubro</span>
+    <span>Sin WhatsApp ni precios inventados</span>
+  </footer>
+</article>
+</body></html>`;
+}
+
 function slugify(s) {
   return s
     .normalize("NFD")
@@ -167,8 +248,12 @@ function picturesFor(l) {
 }
 
 async function renderImages() {
+  if (!fs.existsSync(MARK) || !fs.existsSync(WORDMARK)) {
+    throw new Error("Faltan docs/branding/walqo-mark.png o walqo-wordmark-light.png para portadas de marca");
+  }
   const tmp = path.join(OUT, ".tmp");
   fs.mkdirSync(tmp, { recursive: true });
+  fs.mkdirSync(BRAND_OUT, { recursive: true });
   const browser = await chromium.launch({ channel: "msedge" }).catch(() => chromium.launch());
   try {
     const page = await browser.newPage({ viewport: { width: 1200, height: 1200 }, deviceScaleFactor: 1 });
@@ -193,6 +278,18 @@ async function renderImages() {
         await page.screenshot({ path: path.join(OUT, pics[i]), type: "jpeg", quality: 90 });
         console.log("OK", pics[i]);
       }
+      const brandHtml = brandCoverHtml(l);
+      const brandHtmlPath = path.join(tmp, `${l.slug}-brand.html`);
+      fs.writeFileSync(brandHtmlPath, brandHtml, "utf8");
+      await page.goto(fileUrl(brandHtmlPath), { waitUntil: "networkidle" });
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+      });
+      const brandName = `${l.slug}-portada-marca.jpg`;
+      await page.screenshot({ path: path.join(BRAND_OUT, brandName), type: "jpeg", quality: 92 });
+      // Copia de referencia junto a la galería ML (no es 01-portada.jpg).
+      fs.copyFileSync(path.join(BRAND_OUT, brandName), path.join(dir, "00-portada-marca.jpg"));
+      console.log("OK brand", brandName);
     }
   } finally {
     await browser.close();
@@ -251,7 +348,7 @@ function toMarkdown() {
     lines.push(`- **Promo vigente: ${ML_FIRST_MONTH_FREE.name}.** En Completo y Pro el precio publicado es el mínimo con colchón en «Recibís» (neto objetivo ~${formatPrice(ML_FIRST_MONTH_FREE.netTarget)}; hoy ~${formatPrice(priceWithFee(ML_FIRST_MONTH_FREE.netTarget))}). El comprador recibe igual 30 días de licencia. La Permanente sigue a precio normal.`);
     lines.push("- **Aplicar en las publicaciones vivas:** `node scripts/mercadolibre/promo-primer-mes.mjs` (dry-run) o con `--apply`. Credenciales en `%LOCALAPPDATA%\\WalQo\\mercadolibre\\credentials.json`.");
   } else {
-    lines.push("- **Lo que se vende en Mercado Libre es el primer mes**, con la instalación y la activación incluidas. Después el comercio renueva desde WalQo, sin pasar por Mercado Libre: por mes, por 3 meses con 10% menos o por año (12 meses al precio de 10). Quien quiere probar antes tiene los 7 días gratis.");
+    lines.push("- **Lo que se vende en Mercado Libre es el primer mes**, con la instalación y la activación incluidas. Después el comercio renueva desde WalQo, sin pasar por Mercado Libre: por mes, por 3 meses con 10% menos o por año (12 meses al precio de 10). Quien quiere probar antes tiene 30 días de prueba.");
     lines.push("- **El precio ya trae la comisión adentro**, para que te quede lo mismo que el precio de lista. La Permanente sube más porque debajo de $33.000 Mercado Libre suma un costo fijo por unidad.");
   }
   lines.push("- **Tipo de publicación: Clásica** (`gold_special`). La Premium cobra más comisión a cambio de cuotas sin interés; para un software que se puede probar gratis, la Clásica alcanza.");
@@ -288,6 +385,15 @@ function toMarkdown() {
     lines.push(`## ${l.rubro}`);
     lines.push("");
     lines.push(`**Título** (${l.title.length}/60): \`${l.title}\``);
+    if (l.title_alts?.length) {
+      lines.push("");
+      lines.push("**Alternativas de título:**");
+      for (const t of l.title_alts) lines.push(`- \`${t}\` (${t.length}/60)`);
+    }
+    if (l.cover?.modules?.length) {
+      lines.push("");
+      lines.push(`**Módulos en portada de marca:** ${l.cover.modules.join(" · ")}`);
+    }
     lines.push("");
     lines.push(`**Categoría sugerida:** ${l.category_hint}`);
     lines.push("");

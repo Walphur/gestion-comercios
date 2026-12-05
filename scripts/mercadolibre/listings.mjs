@@ -116,11 +116,20 @@ const REQUISITOS = `Requisitos:
 - En la computadora funciona sin internet: podés vender y cobrar igual si se corta.
 - Internet hace falta para activar la licencia, sincronizar las computadoras, el celular, la tienda web, los turnos online, Mercado Pago y la factura electrónica.`;
 
+/** Gastronomía es solo WalQo Web (navegador); no se vende como instalador de escritorio. */
+const REQUISITOS_GASTRO_WEB = `Requisitos:
+- WalQo Web en el navegador (Chrome o Firefox actualizados). No es la versión de escritorio para Windows.
+- Internet estable en el local: mesas, comandas, cocina, QR y mozos trabajan en la nube.
+- Celular o tablet para mozos (navegador; no hace falta descargar una app de tienda).`;
+
 const entrega = (periodo) => `Cómo es la entrega:
 Es un producto digital, no se envía nada físico. Después de la compra te mandamos por la mensajería de Mercado Libre cómo descargar el instalador oficial y tu clave de licencia ${periodo}. Si te trabás con la instalación, te ayudamos por mensaje hasta que quede andando.`;
 
+const entregaWeb = (periodo) => `Cómo es la entrega:
+Es un producto digital, no se envía nada físico. Después de la compra te mandamos por la mensajería de Mercado Libre cómo entrar a WalQo Web, activar tu clave de licencia ${periodo} y dejar el local andando. Si te trabás, te ayudamos por mensaje.`;
+
 const pruebaGratis = (topes) =>
-  `Antes de comprar podés probarlo: al instalarlo tenés 7 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis${topes ? ` (${topes})` : ""}, sin perder lo que cargaste.`;
+  `Antes de comprar podés probarlo: al empezar tenés 30 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis${topes ? ` (${topes})` : ""}, sin perder lo que cargaste.`;
 
 const PERIODO_PRIMER_MES = "por el primer mes";
 
@@ -198,14 +207,20 @@ export const LISTINGS = [
   {
     slug: "kiosco-almacen",
     rubro: "Kiosco / Almacén (con carnicería y fiambrería por kilo)",
-    title: "Sistema punto de venta kiosco almacén stock facturación",
+    title: "Sistema POS kiosco almacén balanza stock factura ARCA",
+    title_alts: [
+      "Sistema punto de venta kiosco almacén stock y fiado",
+      "Software kiosco almacén POS balanza por kilo y caja",
+    ],
     category_hint: "Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)",
     // Modelo propio por rubro: con el mismo Modelo, ML junta las publicaciones en un producto de catálogo y compiten entre sí.
     ml_model: "WalQo Completo Kiosco",
     ...firstMonthPricing("completo"),
     cover: {
-      headline: "Sistema para kioscos y almacenes",
-      sub: "Caja rápida, stock y fiado. También carnicería por kilo.",
+      headline: "POS para kioscos y almacenes",
+      sub: "Caja, balanza por kilo, stock, fiado, factura ARCA y Tienda Nube.",
+      modules: ["Caja rápida", "Balanza / por kilo", "Stock y vencimientos", "Fiado", "Factura ARCA", "Tienda web"],
+      // Portada ML-safe: evitar pantallas de cobro/Inicio (Mercado Pago = moderación).
       laptop: "cap:kiosco/app-stock.jpg",
     },
     extras: [
@@ -239,7 +254,7 @@ ${entrega(PERIODO_PRIMER_MES)}`,
     faq: [
       faqRenovacionPrimerMes(),
       ["¿Sirve si tengo balanza en la carnicería?", "Sí. Si la balanza imprime etiqueta con código, la escaneás y entra con el peso. Si no, vendés por kilo o por importe a mano."],
-      ["¿Puedo probarlo antes de comprar?", "Sí. Al instalarlo tenés 7 días con todo. Después queda en el plan gratis con 25 productos y 50 ventas por mes."],
+      ["¿Puedo probarlo antes de comprar?", "Sí. Al empezar tenés 30 días con todo. Después queda en el plan gratis con 25 productos y 50 ventas por mes."],
       ["¿Necesito internet para vender?", "No. En la PC vende sin internet. Lo necesitás para activar, sincronizar y facturar."],
       ["¿Hace factura electrónica?", "Sí, WalQo Completo trae la factura electrónica de ARCA. Necesitás tu CUIT y un punto de venta habilitado."],
       ["¿En cuántas computadoras lo uso?", "WalQo Completo es para 2 computadoras del mismo local, sincronizadas."],
@@ -248,13 +263,18 @@ ${entrega(PERIODO_PRIMER_MES)}`,
   {
     slug: "supermercado",
     rubro: "Supermercado / Autoservicio",
-    title: "Software punto de venta supermercado stock facturación",
+    title: "Software POS supermercado multi caja balanza stock ARCA",
+    title_alts: [
+      "Sistema supermercado varias cajas stock facturación",
+      "Software punto de venta supermercado balanza y stock",
+    ],
     category_hint: "Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)",
     ml_model: "WalQo Pro Supermercado",
     ...firstMonthPricing("pro"),
     cover: {
-      headline: "Sistema para supermercados",
-      sub: "Varias cajas, carnicería y verdulería por kilo, y stock al día.",
+      headline: "POS para supermercados",
+      sub: "Hasta 3 cajas, balanza por kilo, stock, reportes y factura ARCA.",
+      modules: ["Multi caja", "Balanza / PLU", "Stock", "Reportes", "Factura ARCA", "Proveedores"],
       laptop: "cap:supermercado/app-stock.jpg",
     },
     extras: [
@@ -283,7 +303,7 @@ El rubro supermercado necesita el plan Pro.
 
 ${compraYRenovacion("pro")}
 
-Antes de comprar podés probarlo: al instalarlo tenés 7 días de prueba con todas las funciones de Pro.
+Antes de comprar podés probarlo: al empezar tenés 30 días de prueba con todas las funciones de Pro.
 
 ${REQUISITOS}
 
@@ -300,13 +320,18 @@ ${entrega(PERIODO_PRIMER_MES)}`,
   {
     slug: "gastronomia",
     rubro: "Gastronomía / Restaurante / Bar / Cafetería",
-    title: "Sistema para restaurante y bar mesas QR comandas stock",
+    title: "Sistema restaurante mesas QR comandas cocina en la web",
+    title_alts: [
+      "Software bar restaurante mesas comandas QR y cocina",
+      "Sistema gastronomía mesas mozos QR comandas stock",
+    ],
     category_hint: "Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)",
     ml_model: "WalQo Completo Gastronomía",
     ...firstMonthPricing("completo"),
     cover: {
-      headline: "Sistema para restaurantes, bares y cafeterías",
-      sub: "Mesas, comandas a cocina, QR en la mesa y mozos con el celular.",
+      headline: "Restaurante, bar y cafetería en la web",
+      sub: "Mesas, comandas, cocina (KDS), QR de mesa y mozos desde el celular.",
+      modules: ["Mesas y sectores", "Comandas", "Cocina / KDS", "QR de mesa", "Mozos móvil", "Caja y propina"],
       laptop: "cap:gastronomia/app-mesas.jpg",
     },
     extras: [
@@ -316,17 +341,18 @@ ${entrega(PERIODO_PRIMER_MES)}`,
       { headline: "La carta ordenada", sub: "Productos, insumos, elaborados y combos.", laptop: "cap:gastronomia/app-productos.jpg" },
       { headline: "El día del local en una pantalla", sub: "Ventas, ganancia estimada y caja.", laptop: "cap:gastronomia/app-inicio.jpg" },
     ],
-    description: `WalQo es un sistema para restaurantes, bares, cafeterías y casas de comida. Se instala en la PC del local y junta el salón, la cocina y la caja en un mismo lugar.
+    description: `WalQo es el sistema para restaurantes, bares, cafeterías y casas de comida en WalQo Web: el salón, la cocina y la caja en el navegador, sin instalar programa de escritorio.
 
-Pensado para gastronomía:
-- Mesas por sector (salón, vereda): abrís la mesa, cargás lo que piden y lo mandás a cocina por rondas, con ticket de cocina solo de lo nuevo.
+Pensado para gastronomía (solo en la web):
+- Mesas por sector (salón, vereda): abrís la mesa, cargás lo que piden y lo mandás a cocina por rondas.
+- Pantalla de cocina (KDS) con tickets por estación y avisos de demora.
 - Pre-cuenta, cambio de mesa y cobro por la caja con propina y cualquier medio de pago.
 - Un QR por mesa: el cliente ve la carta, hace el pedido, llama al mozo o pide la cuenta desde su celular. El pedido queda pendiente hasta que el personal lo confirma.
 - Mozos desde el celular: cada mozo tiene su enlace, ve las mesas, toma la comanda y la manda directo a cocina con su nombre.
 - Carta en la pantalla de la caja, para mostrador, para llevar y delivery.
 - Productos para vender, insumos, elaborados, combos y menú del día.
 - Carta web del local para recibir pedidos con retiro o envío.
-- Caja con apertura y cierre, gastos, tesorería y resumen del día por WhatsApp.
+- Caja con apertura y cierre, gastos, tesorería y resumen del día.
 
 Las mesas, el QR y los mozos sin límite vienen con WalQo Completo. En el plan gratis los probás con 2 mesas y 1 mozo.
 
@@ -338,14 +364,17 @@ ${pruebaGratis("hasta 25 productos y 50 ventas por mes, 2 mesas y 1 mozo")}
 
 El QR de la mesa no cobra online: la cuenta se paga en el local.
 
-${REQUISITOS}
+Importante: el rubro gastronomía corre en WalQo Web. No uses la versión de escritorio para este rubro.
 
-${entrega(PERIODO_PRIMER_MES)}`,
+${REQUISITOS_GASTRO_WEB}
+
+${entregaWeb(PERIODO_PRIMER_MES)}`,
     faq: [
       faqRenovacionPrimerMes(),
+      ["¿Es para la PC de escritorio?", "No. Gastronomía va en WalQo Web (navegador). Mesas, cocina, QR y mozos trabajan en la nube."],
       ["¿Los mozos necesitan descargar una app?", "No. Cada mozo abre su enlace en el navegador del celular y toma la comanda desde ahí."],
       ["¿El cliente puede pagar con el QR de la mesa?", "No, el QR sirve para ver la carta, pedir, llamar al mozo y pedir la cuenta. Se cobra en el local."],
-      ["¿Imprime en la cocina?", "Sí, al mandar a cocina imprime el ticket con lo nuevo de esa ronda."],
+      ["¿Hay pantalla de cocina?", "Sí. La cocina (KDS) muestra los tickets por estación y avisa si se demora."],
       ["¿Cuántas mesas puedo tener?", "Con WalQo Completo, todas las que quieras. En el plan gratis, 2."],
       ["¿Sirve para take away o delivery?", "Sí, la caja tiene mostrador, para llevar y delivery."],
     ],
@@ -353,13 +382,18 @@ ${entrega(PERIODO_PRIMER_MES)}`,
   {
     slug: "celulares",
     rubro: "Venta de celulares / Electrónica",
-    title: "Sistema venta de celulares IMEI garantía stock dólar",
+    title: "Sistema celulares IMEI garantía dólar stock y tienda",
+    title_alts: [
+      "Software venta celulares IMEI garantía precios dólar",
+      "Sistema IMEI celulares stock garantía Tienda Nube",
+    ],
     category_hint: "Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)",
     ml_model: "WalQo Completo Celulares",
     ...firstMonthPricing("completo"),
     cover: {
-      headline: "Sistema para venta de celulares",
-      sub: "Cada equipo con su IMEI, garantía al vender y precios en dólares.",
+      headline: "Venta de celulares con IMEI",
+      sub: "IMEI, garantía, dólar, toma de usados, stock y tienda web.",
+      modules: ["IMEI / serie", "Garantía", "Precios en USD", "Toma de usados", "Tienda web", "Factura ARCA"],
       laptop: "cap:celulares/app-celulares.jpg",
     },
     extras: [
@@ -399,19 +433,24 @@ ${entrega(PERIODO_PRIMER_MES)}`,
       ["¿Los precios se actualizan con el dólar?", "Sí. Elegís dólar blue, oficial o tarjeta automático, o un valor fijo, y le sumás un margen."],
       ["¿Puedo recibir un usado como parte de pago?", "Sí, el usado baja lo que paga el cliente y entra a tu stock con ese costo."],
       ["¿Tiene servicio técnico?", "Las órdenes de reparación vienen con el plan Pro. Esta publicación es WalQo Completo."],
-      ["¿Lo puedo probar?", "Sí, 7 días con todo. Después sigue gratis con 5 equipos de prueba."],
+      ["¿Lo puedo probar?", "Sí, 30 días con todo. Después sigue gratis con 5 equipos de prueba."],
     ],
   },
   {
     slug: "taller-mecanico",
     rubro: "Taller mecánico / Tren delantero",
-    title: "Software taller mecánico órdenes presupuestos stock",
+    title: "Software taller mecánico peritaje órdenes y turnos",
+    title_alts: [
+      "Sistema taller órdenes presupuestos peritaje stock",
+      "Software taller mecánico turnero órdenes y stock",
+    ],
     category_hint: "Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)",
     ml_model: "WalQo Pro Taller",
     ...firstMonthPricing("pro"),
     cover: {
-      headline: "Sistema para talleres mecánicos",
-      sub: "Órdenes de trabajo por patente, presupuestos, repuestos y turnos.",
+      headline: "Taller mecánico con peritaje y turnos",
+      sub: "Peritaje de ingreso, órdenes por patente, presupuestos, turnero y stock.",
+      modules: ["Peritaje", "Órdenes / OT", "Presupuestos", "Turnero", "Repuestos", "Consulta cliente"],
       // ML marcó «fotos no relacionadas» todas las del taller (también sin marcas de autos) y la pausó:
       // portada sin el celular (la patente y el portal oscuro) para que sea distinta de la rechazada.
       laptop: "cap:taller/app-ordenes.jpg",
@@ -423,9 +462,10 @@ ${entrega(PERIODO_PRIMER_MES)}`,
       { headline: "Repuestos y mano de obra", sub: "Los repuestos llevan stock y la mano de obra va como servicio.", laptop: "cap:taller/app-productos.jpg" },
       { headline: "El día del taller en una pantalla", sub: "Ventas, caja y trabajos.", laptop: "cap:taller/app-inicio.jpg" },
     ],
-    description: `WalQo es un sistema para talleres mecánicos, de tren delantero y de service. Se instala en la PC del taller y ordena los trabajos, los repuestos y la caja.
+    description: `WalQo es un sistema para talleres mecánicos, de tren delantero y de service. Se instala en la PC del taller y ordena el ingreso, los trabajos, los repuestos y la caja.
 
 Pensado para taller:
+- Peritaje de ingreso (checklist del vehículo) desde la PC o el celular; podés armar la orden de servicio con lo detectado.
 - Órdenes de trabajo con cliente, vehículo, patente y kilometraje.
 - Estados de cada trabajo: pendiente, en curso, esperando repuestos, listo y entregado.
 - Repuestos con stock y código, y mano de obra cargada como servicio (sin stock).
@@ -434,7 +474,7 @@ Pensado para taller:
 - Historial por patente: la misma patente no se duplica y se actualiza el kilometraje.
 - El cliente consulta desde el celular, con la patente o el DNI, sus reparaciones y presupuestos.
 - Remitos para entregar repuestos sin factura en el momento.
-- Caja, cuenta corriente de clientes y proveedores, gastos y reportes.
+- Caja, cuenta corriente de clientes y proveedores, gastos, reportes y factura electrónica de ARCA.
 
 ${PRO_INCLUYE}
 
@@ -442,31 +482,37 @@ El rubro taller necesita el plan Pro.
 
 ${compraYRenovacion("pro")}
 
-Antes de comprar podés probarlo: al instalarlo tenés 7 días de prueba con todas las funciones de Pro.
+Antes de comprar podés probarlo: al empezar tenés 30 días de prueba con todas las funciones de Pro.
 
 ${REQUISITOS}
 
 ${entrega(PERIODO_PRIMER_MES)}`,
     faq: [
       faqRenovacionPrimerMes(),
+      ["¿Tiene peritaje de ingreso?", "Sí. Cargás el checklist del vehículo y, si querés, armás la orden de servicio desde el peritaje."],
       ["¿Guarda el historial de cada auto?", "Sí, por patente, con las órdenes, el kilometraje y los presupuestos."],
       ["¿El cliente puede ver cómo va su auto?", "Sí. Con la patente o el DNI consulta desde el celular sus reparaciones y presupuestos."],
       ["¿Separa repuestos de mano de obra?", "Sí. Los repuestos llevan stock y la mano de obra se carga como servicio."],
       ["¿Qué plan necesito?", "El rubro taller va con WalQo Pro, que incluye 3 computadoras."],
-      ["¿Lo puedo probar?", "Sí, 7 días con todas las funciones antes de comprar."],
+      ["¿Lo puedo probar?", "Sí, 30 días con todas las funciones antes de comprar."],
     ],
   },
   {
     slug: "peluqueria-barberia-estetica",
     rubro: "Peluquería / Barbería / Estética",
     title: "Sistema peluquería barbería turnos online comisiones",
+    title_alts: [
+      "Software peluquería turnos online agenda y comisiones",
+      "Sistema estética barbería turnos online y caja",
+    ],
     category_hint: "Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)",
     ml_model: "WalQo Completo Peluquería",
     ...firstMonthPricing("completo"),
     plan_note: "Hasta 2 profesionales: WalQo Completo. Con más de 2 profesionales corresponde WalQo Pro.",
     cover: {
-      headline: "Sistema para peluquerías, barberías y estética",
-      sub: "Turnos online, agenda por profesional y comisiones.",
+      headline: "Peluquería, barbería y estética",
+      sub: "Turnos online, agenda por profesional, cobro desde el turno y comisiones.",
+      modules: ["Turnos online", "Agenda", "Comisiones", "Cobro desde turno", "Servicios", "Clientes"],
       laptop: "cap:peluqueria/app-agenda.jpg",
     },
     extras: [
@@ -508,19 +554,24 @@ ${entrega(PERIODO_PRIMER_MES)}`,
       ["Somos 4 peluqueros, ¿me sirve esta publicación?", "Esta es para hasta 2 profesionales. Con más de 2 corresponde WalQo Pro. Consultanos antes de comprar."],
       ["¿Calcula las comisiones?", "Sí, con un porcentaje por servicios y otro por productos para cada profesional."],
       ["¿Los turnos online necesitan la PC prendida?", "No. El turno se guarda en el servidor y baja a la agenda cuando abrís WalQo."],
-      ["¿Lo puedo probar?", "Sí, 7 días con todo. Después sigue gratis con 5 servicios y 10 ventas por mes."],
+      ["¿Lo puedo probar?", "Sí, 30 días con todo. Después sigue gratis con 5 servicios y 10 ventas por mes."],
     ],
   },
   {
     slug: "consultorio-clinica",
     rubro: "Consultorio / Clínica",
     title: "Software consultorio agenda turnos pacientes odontograma",
+    title_alts: [
+      "Sistema clínica agenda turnos pacientes y odontograma",
+      "Software consultorio turnos online pacientes odontograma",
+    ],
     category_hint: "Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)",
     ...firstMonthPricing("pro"),
     ml_model: "WalQo Pro Consultorio",
     cover: {
-      headline: "Sistema para consultorios y clínicas",
-      sub: "Agenda por profesional, turnos online y ficha de pacientes.",
+      headline: "Consultorio y clínica chica",
+      sub: "Agenda por profesional, turnos online, pacientes y odontograma interno.",
+      modules: ["Agenda", "Turnos online", "Pacientes", "Obras sociales", "Odontograma", "Notas internas"],
       laptop: "cap:clinica/app-inicio.jpg",
     },
     extras: [
@@ -549,7 +600,7 @@ El rubro clínica necesita el plan Pro.
 
 ${compraYRenovacion("pro")}
 
-Antes de comprar podés probarlo: al instalarlo tenés 7 días de prueba con todas las funciones de Pro.
+Antes de comprar podés probarlo: al empezar tenés 30 días de prueba con todas las funciones de Pro.
 
 ${REQUISITOS}
 
@@ -566,13 +617,18 @@ ${entrega(PERIODO_PRIMER_MES)}`,
   {
     slug: "verduleria",
     rubro: "Verdulería / Frutería",
-    title: "Sistema punto de venta verdulería balanza por kilo stock",
+    title: "Sistema POS verdulería balanza por kilo stock y fiado",
+    title_alts: [
+      "Software verdulería frutería venta por kilo y caja",
+      "Sistema punto de venta verdulería balanza y stock",
+    ],
     category_hint: "Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)",
     ml_model: "WalQo Completo Verdulería",
     ...firstMonthPricing("completo"),
     cover: {
-      headline: "Sistema para verdulerías y fruterías",
-      sub: "Venta por kilo o por importe, con balanza y stock en kilos.",
+      headline: "POS para verdulerías y fruterías",
+      sub: "Por kilo o por importe, balanza, stock en kilos, fiado y tienda web.",
+      modules: ["Por kilo / importe", "Balanza", "Stock en kg", "Fiado", "Tienda web", "Factura ARCA"],
       laptop: "cap:verduleria/app-stock.jpg",
     },
     extras: [
@@ -609,19 +665,24 @@ ${entrega(PERIODO_PRIMER_MES)}`,
       ["¿Puedo vender por importe?", "Sí. Ponés cuánto quiere gastar el cliente y WalQo calcula los kilos."],
       ["¿Funciona con mi balanza?", "Si tu balanza imprime etiqueta con código, la escaneás y entra el peso. Si no, cargás el peso a mano."],
       ["¿Necesito internet?", "No para vender. Sí para activar, sincronizar y la tienda web."],
-      ["¿Lo puedo probar?", "Sí, 7 días con todo. Después queda en el plan gratis con 25 productos y 50 ventas por mes."],
+      ["¿Lo puedo probar?", "Sí, 30 días con todo. Después queda en el plan gratis con 25 productos y 50 ventas por mes."],
     ],
   },
   {
     slug: "pet-shop",
     rubro: "Pet shop / Forrajería",
-    title: "Sistema punto de venta pet shop forrajería stock y caja",
+    title: "Sistema POS pet shop forrajería stock por kilo y caja",
+    title_alts: [
+      "Software pet shop forrajería alimento suelto y caja",
+      "Sistema punto de venta pet shop stock y caja",
+    ],
     category_hint: "Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)",
     ml_model: "WalQo Completo Pet Shop",
     ...firstMonthPricing("completo"),
     cover: {
-      headline: "Sistema para pet shops y forrajerías",
-      sub: "Alimento suelto por kilo, bolsas cerradas, accesorios y stock.",
+      headline: "POS para pet shops y forrajerías",
+      sub: "Alimento suelto por kilo, bolsas, accesorios, vencimientos y caja.",
+      modules: ["Suelto por kilo", "Bolsas / SKU", "Vencimientos", "Fiado", "Tienda web", "Factura ARCA"],
       laptop: "cap:petshop/app-stock.jpg",
     },
     extras: [
@@ -659,20 +720,25 @@ ${entrega(PERIODO_PRIMER_MES)}`,
       ["¿Puedo vender alimento suelto?", "Sí, por kilo o por importe, y descuenta del stock en kilos."],
       ["¿Tiene turnos para peluquería canina?", "Los turnos vienen con el plan Pro. Esta publicación es WalQo Completo."],
       ["¿Controla vencimientos?", "Sí, podés cargar la fecha de vencimiento en los productos que la llevan."],
-      ["¿Lo puedo probar?", "Sí, 7 días con todo. Después queda en el plan gratis con 25 productos y 50 ventas por mes."],
+      ["¿Lo puedo probar?", "Sí, 30 días con todo. Después queda en el plan gratis con 25 productos y 50 ventas por mes."],
     ],
   },
   {
     slug: "ferreteria",
     rubro: "Ferretería / Repuestos",
-    title: "Sistema punto de venta ferretería stock facturación caja",
+    title: "Sistema POS ferretería stock factura ARCA y caja",
+    title_alts: [
+      "Software ferretería stock por metro kilo y facturación",
+      "Sistema punto de venta ferretería stock y proveedores",
+    ],
     category_hint: "Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)",
     ml_model: "WalQo Completo Ferretería",
     ...firstMonthPricing("completo"),
     cover: {
-      headline: "Sistema para ferreterías",
-      sub: "Venta por unidad, kilo o metro, stock y proveedores.",
-      laptop: "cap:ferreteria/app-stock.jpg",
+      headline: "POS para ferreterías y repuestos",
+      sub: "Unidad, kilo o metro, stock, proveedores, factura ARCA y caja.",
+      modules: ["Unidad / kg / m", "SKU y barras", "Proveedores", "Cuenta corriente", "Factura ARCA", "Reportes"],
+      laptop: "cap:ferreteria/app-productos.jpg",
     },
     extras: [
       { headline: "Venta en la caja", sub: "Por unidad, kilo o metro en el carrito.", laptop: "cap:ferreteria/app-caja.jpg" },
@@ -714,14 +780,19 @@ ${entrega(PERIODO_PRIMER_MES)}`,
   {
     slug: "ropa-indumentaria",
     rubro: "Ropa / Indumentaria / Calzado",
-    title: "Software punto de venta para indumentaria talles y colores",
+    title: "Software POS ropa talles colores stock Tienda Nube",
+    title_alts: [
+      "Sistema indumentaria talles colores stock y facturación",
+      "Software punto de venta ropa talles colores ARCA",
+    ],
     category_hint: "Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)",
     ml_model: "WalQo Completo Indumentaria",
     ...firstMonthPricing("completo"),
     cover: {
-      headline: "Sistema para tiendas de ropa",
-      sub: "Talles y colores, cada uno con su stock.",
-      laptop: "cap:ropa/app-stock.jpg",
+      headline: "POS para ropa e indumentaria",
+      sub: "Talles y colores con stock, factura ARCA, Tienda Nube y tienda web.",
+      modules: ["Talle × color", "Stock por variante", "Factura ARCA", "Tienda Nube", "Tienda web", "Caja"],
+      laptop: "cap:ropa/app-variantes.jpg",
     },
     extras: [
       { headline: "La caja te pide talle y color", sub: "Ves el stock de cada combinación antes de vender.", laptop: "cap:ropa/app-variantes.jpg" },
@@ -755,13 +826,17 @@ ${entrega(PERIODO_PRIMER_MES)}`,
       ["¿Maneja talles y colores?", "Sí, cada prenda tiene sus variantes y cada una su propio stock."],
       ["¿Se conecta con Tienda Nube?", "Sí, WalQo Completo incluye la conexión con Tienda Nube."],
       ["¿Puedo tener fotos de las prendas en la web?", "Sí, la tienda web muestra hasta 4 fotos por producto."],
-      ["¿Lo puedo probar?", "Sí, 7 días con todo. Después queda en el plan gratis con 25 productos y 50 ventas por mes."],
+      ["¿Lo puedo probar?", "Sí, 30 días con todo. Después queda en el plan gratis con 25 productos y 50 ventas por mes."],
     ],
   },
   {
     slug: "general-permanente",
     rubro: "Comercio en general (licencia permanente, pago único)",
-    title: "Sistema punto de venta licencia permanente stock y caja",
+    title: "Sistema POS licencia permanente stock caja una PC",
+    title_alts: [
+      "Software punto de venta pago único stock y caja",
+      "Sistema punto de venta licencia permanente sin cuota",
+    ],
     category_hint: "Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)",
     plan: PLANS.permanente.name,
     period: "Pago único (sin vencimiento)",
@@ -770,8 +845,9 @@ ${entrega(PERIODO_PRIMER_MES)}`,
     alternatives: [],
     pcs: 1,
     cover: {
-      headline: "Sistema de punto de venta para tu comercio",
-      sub: "Pago único para una PC: ventas, stock, clientes y caja.",
+      headline: "POS con licencia permanente",
+      sub: "Pago único, una PC: ventas, stock, clientes con fiado y caja.",
+      modules: ["Pago único", "1 PC", "Hasta 1.000 productos", "Stock", "Fiado", "Caja del día"],
       laptop: "cap:general/app-stock.jpg",
     },
     extras: [

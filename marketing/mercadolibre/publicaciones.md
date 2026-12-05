@@ -6,18 +6,18 @@ Una publicación por rubro, lista para copiar y pegar. Las imágenes están en l
 
 | Rubro | Título | Plan | Precio a publicar | Te queda |
 |---|---|---|---|---|
-| Kiosco / Almacén (con carnicería y fiambrería por kilo) | Sistema punto de venta kiosco almacén stock facturación | WalQo Completo | $1.800 | $137 |
-| Supermercado / Autoservicio | Software punto de venta supermercado stock facturación | WalQo Pro | $1.800 | $137 |
-| Gastronomía / Restaurante / Bar / Cafetería | Sistema para restaurante y bar mesas QR comandas stock | WalQo Completo | $1.800 | $137 |
-| Venta de celulares / Electrónica | Sistema venta de celulares IMEI garantía stock dólar | WalQo Completo | $1.800 | $137 |
-| Taller mecánico / Tren delantero | Software taller mecánico órdenes presupuestos stock | WalQo Pro | $1.800 | $137 |
+| Kiosco / Almacén (con carnicería y fiambrería por kilo) | Sistema POS kiosco almacén balanza stock factura ARCA | WalQo Completo | $1.800 | $137 |
+| Supermercado / Autoservicio | Software POS supermercado multi caja balanza stock ARCA | WalQo Pro | $1.800 | $137 |
+| Gastronomía / Restaurante / Bar / Cafetería | Sistema restaurante mesas QR comandas cocina en la web | WalQo Completo | $1.800 | $137 |
+| Venta de celulares / Electrónica | Sistema celulares IMEI garantía dólar stock y tienda | WalQo Completo | $1.800 | $137 |
+| Taller mecánico / Tren delantero | Software taller mecánico peritaje órdenes y turnos | WalQo Pro | $1.800 | $137 |
 | Peluquería / Barbería / Estética | Sistema peluquería barbería turnos online comisiones | WalQo Completo | $1.800 | $137 |
 | Consultorio / Clínica | Software consultorio agenda turnos pacientes odontograma | WalQo Pro | $1.800 | $137 |
-| Verdulería / Frutería | Sistema punto de venta verdulería balanza por kilo stock | WalQo Completo | $1.800 | $137 |
-| Pet shop / Forrajería | Sistema punto de venta pet shop forrajería stock y caja | WalQo Completo | $1.800 | $137 |
-| Ferretería / Repuestos | Sistema punto de venta ferretería stock facturación caja | WalQo Completo | $1.800 | $137 |
-| Ropa / Indumentaria / Calzado | Software punto de venta para indumentaria talles y colores | WalQo Completo | $1.800 | $137 |
-| Comercio en general (licencia permanente, pago único) | Sistema punto de venta licencia permanente stock y caja | WalQo Permanente | $18.100 | $12.011 |
+| Verdulería / Frutería | Sistema POS verdulería balanza por kilo stock y fiado | WalQo Completo | $1.800 | $137 |
+| Pet shop / Forrajería | Sistema POS pet shop forrajería stock por kilo y caja | WalQo Completo | $1.800 | $137 |
+| Ferretería / Repuestos | Sistema POS ferretería stock factura ARCA y caja | WalQo Completo | $1.800 | $137 |
+| Ropa / Indumentaria / Calzado | Software POS ropa talles colores stock Tienda Nube | WalQo Completo | $1.800 | $137 |
+| Comercio en general (licencia permanente, pago único) | Sistema POS licencia permanente stock caja una PC | WalQo Permanente | $18.100 | $12.011 |
 
 ## Cómo conviene publicar
 
@@ -42,7 +42,13 @@ Renovaciones desde WalQo (fuera de Mercado Libre, sin comisión): Completo $35.0
 
 ## Kiosco / Almacén (con carnicería y fiambrería por kilo)
 
-**Título** (55/60): `Sistema punto de venta kiosco almacén stock facturación`
+**Título** (53/60): `Sistema POS kiosco almacén balanza stock factura ARCA`
+
+**Alternativas de título:**
+- `Sistema punto de venta kiosco almacén stock y fiado` (51/60)
+- `Software kiosco almacén POS balanza por kilo y caja` (51/60)
+
+**Módulos en portada de marca:** Caja rápida · Balanza / por kilo · Stock y vencimientos · Fiado · Factura ARCA · Tienda web
 
 **Categoría sugerida:** Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)
 
@@ -86,7 +92,7 @@ La instalación, la activación y el primer mes de WalQo Completo (promo: vos so
 Cómo seguís después del primer mes:
 Unos días antes de que se venza, WalQo te avisa en la pantalla. La renovación se hace desde el mismo programa cuando se vence: por mes, por 3 meses o por año, al precio normal. Seguís con la misma clave y todo lo que cargaste. Si no renovás, WalQo pasa solo al plan gratis, con tope de productos y de ventas por mes: no se borra nada de lo que cargaste, y cuando renovás vuelve todo.
 
-Antes de comprar podés probarlo: al instalarlo tenés 7 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis (hasta 25 productos y 50 ventas por mes), sin perder lo que cargaste.
+Antes de comprar podés probarlo: al empezar tenés 30 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis (hasta 25 productos y 50 ventas por mes), sin perder lo que cargaste.
 
 Requisitos:
 - PC con Windows 10 u 11 (no funciona en Windows 7 ni en Mac).
@@ -114,7 +120,7 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 
 - **¿El primer mes es gratis?** Sí. En esta publicación el primer mes te queda gratis: el precio que ves es solo el cargo de Mercado Libre. Después, la renovación se hace desde WalQo al precio normal (por mes, por 3 meses o por año).
 - **¿Sirve si tengo balanza en la carnicería?** Sí. Si la balanza imprime etiqueta con código, la escaneás y entra con el peso. Si no, vendés por kilo o por importe a mano.
-- **¿Puedo probarlo antes de comprar?** Sí. Al instalarlo tenés 7 días con todo. Después queda en el plan gratis con 25 productos y 50 ventas por mes.
+- **¿Puedo probarlo antes de comprar?** Sí. Al empezar tenés 30 días con todo. Después queda en el plan gratis con 25 productos y 50 ventas por mes.
 - **¿Necesito internet para vender?** No. En la PC vende sin internet. Lo necesitás para activar, sincronizar y facturar.
 - **¿Hace factura electrónica?** Sí, WalQo Completo trae la factura electrónica de ARCA. Necesitás tu CUIT y un punto de venta habilitado.
 - **¿En cuántas computadoras lo uso?** WalQo Completo es para 2 computadoras del mismo local, sincronizadas.
@@ -132,7 +138,13 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 
 ## Supermercado / Autoservicio
 
-**Título** (54/60): `Software punto de venta supermercado stock facturación`
+**Título** (55/60): `Software POS supermercado multi caja balanza stock ARCA`
+
+**Alternativas de título:**
+- `Sistema supermercado varias cajas stock facturación` (51/60)
+- `Software punto de venta supermercado balanza y stock` (52/60)
+
+**Módulos en portada de marca:** Multi caja · Balanza / PLU · Stock · Reportes · Factura ARCA · Proveedores
 
 **Categoría sugerida:** Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)
 
@@ -175,7 +187,7 @@ La instalación, la activación y el primer mes de WalQo Pro (promo: vos solo pa
 Cómo seguís después del primer mes:
 Unos días antes de que se venza, WalQo te avisa en la pantalla. La renovación se hace desde el mismo programa cuando se vence: por mes, por 3 meses o por año, al precio normal. Seguís con la misma clave y todo lo que cargaste. Si no renovás, WalQo pasa solo al plan gratis, con tope de productos y de ventas por mes: no se borra nada de lo que cargaste, y cuando renovás vuelve todo.
 
-Antes de comprar podés probarlo: al instalarlo tenés 7 días de prueba con todas las funciones de Pro.
+Antes de comprar podés probarlo: al empezar tenés 30 días de prueba con todas las funciones de Pro.
 
 Requisitos:
 - PC con Windows 10 u 11 (no funciona en Windows 7 ni en Mac).
@@ -221,7 +233,13 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 
 ## Gastronomía / Restaurante / Bar / Cafetería
 
-**Título** (54/60): `Sistema para restaurante y bar mesas QR comandas stock`
+**Título** (54/60): `Sistema restaurante mesas QR comandas cocina en la web`
+
+**Alternativas de título:**
+- `Software bar restaurante mesas comandas QR y cocina` (51/60)
+- `Sistema gastronomía mesas mozos QR comandas stock` (49/60)
+
+**Módulos en portada de marca:** Mesas y sectores · Comandas · Cocina / KDS · QR de mesa · Mozos móvil · Caja y propina
 
 **Categoría sugerida:** Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)
 
@@ -233,17 +251,18 @@ Renovaciones desde WalQo: Renovación por mes $35.000 · Renovación por 3 meses
 **Descripción** (copiar tal cual):
 
 ```text
-WalQo es un sistema para restaurantes, bares, cafeterías y casas de comida. Se instala en la PC del local y junta el salón, la cocina y la caja en un mismo lugar.
+WalQo es el sistema para restaurantes, bares, cafeterías y casas de comida en WalQo Web: el salón, la cocina y la caja en el navegador, sin instalar programa de escritorio.
 
-Pensado para gastronomía:
-- Mesas por sector (salón, vereda): abrís la mesa, cargás lo que piden y lo mandás a cocina por rondas, con ticket de cocina solo de lo nuevo.
+Pensado para gastronomía (solo en la web):
+- Mesas por sector (salón, vereda): abrís la mesa, cargás lo que piden y lo mandás a cocina por rondas.
+- Pantalla de cocina (KDS) con tickets por estación y avisos de demora.
 - Pre-cuenta, cambio de mesa y cobro por la caja con propina y cualquier medio de pago.
 - Un QR por mesa: el cliente ve la carta, hace el pedido, llama al mozo o pide la cuenta desde su celular. El pedido queda pendiente hasta que el personal lo confirma.
 - Mozos desde el celular: cada mozo tiene su enlace, ve las mesas, toma la comanda y la manda directo a cocina con su nombre.
 - Carta en la pantalla de la caja, para mostrador, para llevar y delivery.
 - Productos para vender, insumos, elaborados, combos y menú del día.
 - Carta web del local para recibir pedidos con retiro o envío.
-- Caja con apertura y cierre, gastos, tesorería y resumen del día por WhatsApp.
+- Caja con apertura y cierre, gastos, tesorería y resumen del día.
 
 Las mesas, el QR y los mozos sin límite vienen con WalQo Completo. En el plan gratis los probás con 2 mesas y 1 mozo.
 
@@ -267,17 +286,19 @@ La instalación, la activación y el primer mes de WalQo Completo (promo: vos so
 Cómo seguís después del primer mes:
 Unos días antes de que se venza, WalQo te avisa en la pantalla. La renovación se hace desde el mismo programa cuando se vence: por mes, por 3 meses o por año, al precio normal. Seguís con la misma clave y todo lo que cargaste. Si no renovás, WalQo pasa solo al plan gratis, con tope de productos y de ventas por mes: no se borra nada de lo que cargaste, y cuando renovás vuelve todo.
 
-Antes de comprar podés probarlo: al instalarlo tenés 7 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis (hasta 25 productos y 50 ventas por mes, 2 mesas y 1 mozo), sin perder lo que cargaste.
+Antes de comprar podés probarlo: al empezar tenés 30 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis (hasta 25 productos y 50 ventas por mes, 2 mesas y 1 mozo), sin perder lo que cargaste.
 
 El QR de la mesa no cobra online: la cuenta se paga en el local.
 
+Importante: el rubro gastronomía corre en WalQo Web. No uses la versión de escritorio para este rubro.
+
 Requisitos:
-- PC con Windows 10 u 11 (no funciona en Windows 7 ni en Mac).
-- En la computadora funciona sin internet: podés vender y cobrar igual si se corta.
-- Internet hace falta para activar la licencia, sincronizar las computadoras, el celular, la tienda web, los turnos online, Mercado Pago y la factura electrónica.
+- WalQo Web en el navegador (Chrome o Firefox actualizados). No es la versión de escritorio para Windows.
+- Internet estable en el local: mesas, comandas, cocina, QR y mozos trabajan en la nube.
+- Celular o tablet para mozos (navegador; no hace falta descargar una app de tienda).
 
 Cómo es la entrega:
-Es un producto digital, no se envía nada físico. Después de la compra te mandamos por la mensajería de Mercado Libre cómo descargar el instalador oficial y tu clave de licencia por el primer mes. Si te trabás con la instalación, te ayudamos por mensaje hasta que quede andando.
+Es un producto digital, no se envía nada físico. Después de la compra te mandamos por la mensajería de Mercado Libre cómo entrar a WalQo Web, activar tu clave de licencia por el primer mes y dejar el local andando. Si te trabás, te ayudamos por mensaje.
 ```
 
 **Ficha técnica sugerida:**
@@ -296,9 +317,10 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 **Preguntas frecuentes** (para responder rápido en Preguntas):
 
 - **¿El primer mes es gratis?** Sí. En esta publicación el primer mes te queda gratis: el precio que ves es solo el cargo de Mercado Libre. Después, la renovación se hace desde WalQo al precio normal (por mes, por 3 meses o por año).
+- **¿Es para la PC de escritorio?** No. Gastronomía va en WalQo Web (navegador). Mesas, cocina, QR y mozos trabajan en la nube.
 - **¿Los mozos necesitan descargar una app?** No. Cada mozo abre su enlace en el navegador del celular y toma la comanda desde ahí.
 - **¿El cliente puede pagar con el QR de la mesa?** No, el QR sirve para ver la carta, pedir, llamar al mozo y pedir la cuenta. Se cobra en el local.
-- **¿Imprime en la cocina?** Sí, al mandar a cocina imprime el ticket con lo nuevo de esa ronda.
+- **¿Hay pantalla de cocina?** Sí. La cocina (KDS) muestra los tickets por estación y avisa si se demora.
 - **¿Cuántas mesas puedo tener?** Con WalQo Completo, todas las que quieras. En el plan gratis, 2.
 - **¿Sirve para take away o delivery?** Sí, la caja tiene mostrador, para llevar y delivery.
 
@@ -315,7 +337,13 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 
 ## Venta de celulares / Electrónica
 
-**Título** (52/60): `Sistema venta de celulares IMEI garantía stock dólar`
+**Título** (52/60): `Sistema celulares IMEI garantía dólar stock y tienda`
+
+**Alternativas de título:**
+- `Software venta celulares IMEI garantía precios dólar` (52/60)
+- `Sistema IMEI celulares stock garantía Tienda Nube` (49/60)
+
+**Módulos en portada de marca:** IMEI / serie · Garantía · Precios en USD · Toma de usados · Tienda web · Factura ARCA
 
 **Categoría sugerida:** Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)
 
@@ -362,7 +390,7 @@ La instalación, la activación y el primer mes de WalQo Completo (promo: vos so
 Cómo seguís después del primer mes:
 Unos días antes de que se venza, WalQo te avisa en la pantalla. La renovación se hace desde el mismo programa cuando se vence: por mes, por 3 meses o por año, al precio normal. Seguís con la misma clave y todo lo que cargaste. Si no renovás, WalQo pasa solo al plan gratis, con tope de productos y de ventas por mes: no se borra nada de lo que cargaste, y cuando renovás vuelve todo.
 
-Antes de comprar podés probarlo: al instalarlo tenés 7 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis (hasta 25 productos, 10 ventas por mes y 5 equipos), sin perder lo que cargaste.
+Antes de comprar podés probarlo: al empezar tenés 30 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis (hasta 25 productos, 10 ventas por mes y 5 equipos), sin perder lo que cargaste.
 
 Requisitos:
 - PC con Windows 10 u 11 (no funciona en Windows 7 ni en Mac).
@@ -393,7 +421,7 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 - **¿Los precios se actualizan con el dólar?** Sí. Elegís dólar blue, oficial o tarjeta automático, o un valor fijo, y le sumás un margen.
 - **¿Puedo recibir un usado como parte de pago?** Sí, el usado baja lo que paga el cliente y entra a tu stock con ese costo.
 - **¿Tiene servicio técnico?** Las órdenes de reparación vienen con el plan Pro. Esta publicación es WalQo Completo.
-- **¿Lo puedo probar?** Sí, 7 días con todo. Después sigue gratis con 5 equipos de prueba.
+- **¿Lo puedo probar?** Sí, 30 días con todo. Después sigue gratis con 5 equipos de prueba.
 
 **Imágenes** (en este orden):
 
@@ -408,7 +436,13 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 
 ## Taller mecánico / Tren delantero
 
-**Título** (51/60): `Software taller mecánico órdenes presupuestos stock`
+**Título** (50/60): `Software taller mecánico peritaje órdenes y turnos`
+
+**Alternativas de título:**
+- `Sistema taller órdenes presupuestos peritaje stock` (50/60)
+- `Software taller mecánico turnero órdenes y stock` (48/60)
+
+**Módulos en portada de marca:** Peritaje · Órdenes / OT · Presupuestos · Turnero · Repuestos · Consulta cliente
 
 **Categoría sugerida:** Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)
 
@@ -420,9 +454,10 @@ Renovaciones desde WalQo: Renovación por mes $60.000 · Renovación por 3 meses
 **Descripción** (copiar tal cual):
 
 ```text
-WalQo es un sistema para talleres mecánicos, de tren delantero y de service. Se instala en la PC del taller y ordena los trabajos, los repuestos y la caja.
+WalQo es un sistema para talleres mecánicos, de tren delantero y de service. Se instala en la PC del taller y ordena el ingreso, los trabajos, los repuestos y la caja.
 
 Pensado para taller:
+- Peritaje de ingreso (checklist del vehículo) desde la PC o el celular; podés armar la orden de servicio con lo detectado.
 - Órdenes de trabajo con cliente, vehículo, patente y kilometraje.
 - Estados de cada trabajo: pendiente, en curso, esperando repuestos, listo y entregado.
 - Repuestos con stock y código, y mano de obra cargada como servicio (sin stock).
@@ -431,7 +466,7 @@ Pensado para taller:
 - Historial por patente: la misma patente no se duplica y se actualiza el kilometraje.
 - El cliente consulta desde el celular, con la patente o el DNI, sus reparaciones y presupuestos.
 - Remitos para entregar repuestos sin factura en el momento.
-- Caja, cuenta corriente de clientes y proveedores, gastos y reportes.
+- Caja, cuenta corriente de clientes y proveedores, gastos, reportes y factura electrónica de ARCA.
 
 Qué incluye WalQo Pro:
 - Todo lo de WalQo Completo: ventas, stock, clientes, caja, factura electrónica de ARCA, Mercado Pago, Tienda Nube, catálogo de productos y tienda web.
@@ -451,7 +486,7 @@ La instalación, la activación y el primer mes de WalQo Pro (promo: vos solo pa
 Cómo seguís después del primer mes:
 Unos días antes de que se venza, WalQo te avisa en la pantalla. La renovación se hace desde el mismo programa cuando se vence: por mes, por 3 meses o por año, al precio normal. Seguís con la misma clave y todo lo que cargaste. Si no renovás, WalQo pasa solo al plan gratis, con tope de productos y de ventas por mes: no se borra nada de lo que cargaste, y cuando renovás vuelve todo.
 
-Antes de comprar podés probarlo: al instalarlo tenés 7 días de prueba con todas las funciones de Pro.
+Antes de comprar podés probarlo: al empezar tenés 30 días de prueba con todas las funciones de Pro.
 
 Requisitos:
 - PC con Windows 10 u 11 (no funciona en Windows 7 ni en Mac).
@@ -478,11 +513,12 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 **Preguntas frecuentes** (para responder rápido en Preguntas):
 
 - **¿El primer mes es gratis?** Sí. En esta publicación el primer mes te queda gratis: el precio que ves es solo el cargo de Mercado Libre. Después, la renovación se hace desde WalQo al precio normal (por mes, por 3 meses o por año).
+- **¿Tiene peritaje de ingreso?** Sí. Cargás el checklist del vehículo y, si querés, armás la orden de servicio desde el peritaje.
 - **¿Guarda el historial de cada auto?** Sí, por patente, con las órdenes, el kilometraje y los presupuestos.
 - **¿El cliente puede ver cómo va su auto?** Sí. Con la patente o el DNI consulta desde el celular sus reparaciones y presupuestos.
 - **¿Separa repuestos de mano de obra?** Sí. Los repuestos llevan stock y la mano de obra se carga como servicio.
 - **¿Qué plan necesito?** El rubro taller va con WalQo Pro, que incluye 3 computadoras.
-- **¿Lo puedo probar?** Sí, 7 días con todas las funciones antes de comprar.
+- **¿Lo puedo probar?** Sí, 30 días con todas las funciones antes de comprar.
 
 **Imágenes** (en este orden):
 
@@ -498,6 +534,12 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 ## Peluquería / Barbería / Estética
 
 **Título** (52/60): `Sistema peluquería barbería turnos online comisiones`
+
+**Alternativas de título:**
+- `Software peluquería turnos online agenda y comisiones` (53/60)
+- `Sistema estética barbería turnos online y caja` (46/60)
+
+**Módulos en portada de marca:** Turnos online · Agenda · Comisiones · Cobro desde turno · Servicios · Clientes
 
 **Categoría sugerida:** Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)
 
@@ -547,7 +589,7 @@ La instalación, la activación y el primer mes de WalQo Completo (promo: vos so
 Cómo seguís después del primer mes:
 Unos días antes de que se venza, WalQo te avisa en la pantalla. La renovación se hace desde el mismo programa cuando se vence: por mes, por 3 meses o por año, al precio normal. Seguís con la misma clave y todo lo que cargaste. Si no renovás, WalQo pasa solo al plan gratis, con tope de productos y de ventas por mes: no se borra nada de lo que cargaste, y cuando renovás vuelve todo.
 
-Antes de comprar podés probarlo: al instalarlo tenés 7 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis (hasta 5 servicios y 10 ventas por mes), sin perder lo que cargaste.
+Antes de comprar podés probarlo: al empezar tenés 30 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis (hasta 5 servicios y 10 ventas por mes), sin perder lo que cargaste.
 
 Requisitos:
 - PC con Windows 10 u 11 (no funciona en Windows 7 ni en Mac).
@@ -578,7 +620,7 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 - **Somos 4 peluqueros, ¿me sirve esta publicación?** Esta es para hasta 2 profesionales. Con más de 2 corresponde WalQo Pro. Consultanos antes de comprar.
 - **¿Calcula las comisiones?** Sí, con un porcentaje por servicios y otro por productos para cada profesional.
 - **¿Los turnos online necesitan la PC prendida?** No. El turno se guarda en el servidor y baja a la agenda cuando abrís WalQo.
-- **¿Lo puedo probar?** Sí, 7 días con todo. Después sigue gratis con 5 servicios y 10 ventas por mes.
+- **¿Lo puedo probar?** Sí, 30 días con todo. Después sigue gratis con 5 servicios y 10 ventas por mes.
 
 **Imágenes** (en este orden):
 
@@ -594,6 +636,12 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 ## Consultorio / Clínica
 
 **Título** (56/60): `Software consultorio agenda turnos pacientes odontograma`
+
+**Alternativas de título:**
+- `Sistema clínica agenda turnos pacientes y odontograma` (53/60)
+- `Software consultorio turnos online pacientes odontograma` (56/60)
+
+**Módulos en portada de marca:** Agenda · Turnos online · Pacientes · Obras sociales · Odontograma · Notas internas
 
 **Categoría sugerida:** Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)
 
@@ -636,7 +684,7 @@ La instalación, la activación y el primer mes de WalQo Pro (promo: vos solo pa
 Cómo seguís después del primer mes:
 Unos días antes de que se venza, WalQo te avisa en la pantalla. La renovación se hace desde el mismo programa cuando se vence: por mes, por 3 meses o por año, al precio normal. Seguís con la misma clave y todo lo que cargaste. Si no renovás, WalQo pasa solo al plan gratis, con tope de productos y de ventas por mes: no se borra nada de lo que cargaste, y cuando renovás vuelve todo.
 
-Antes de comprar podés probarlo: al instalarlo tenés 7 días de prueba con todas las funciones de Pro.
+Antes de comprar podés probarlo: al empezar tenés 30 días de prueba con todas las funciones de Pro.
 
 Requisitos:
 - PC con Windows 10 u 11 (no funciona en Windows 7 ni en Mac).
@@ -682,7 +730,13 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 
 ## Verdulería / Frutería
 
-**Título** (56/60): `Sistema punto de venta verdulería balanza por kilo stock`
+**Título** (53/60): `Sistema POS verdulería balanza por kilo stock y fiado`
+
+**Alternativas de título:**
+- `Software verdulería frutería venta por kilo y caja` (50/60)
+- `Sistema punto de venta verdulería balanza y stock` (49/60)
+
+**Módulos en portada de marca:** Por kilo / importe · Balanza · Stock en kg · Fiado · Tienda web · Factura ARCA
 
 **Categoría sugerida:** Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)
 
@@ -727,7 +781,7 @@ La instalación, la activación y el primer mes de WalQo Completo (promo: vos so
 Cómo seguís después del primer mes:
 Unos días antes de que se venza, WalQo te avisa en la pantalla. La renovación se hace desde el mismo programa cuando se vence: por mes, por 3 meses o por año, al precio normal. Seguís con la misma clave y todo lo que cargaste. Si no renovás, WalQo pasa solo al plan gratis, con tope de productos y de ventas por mes: no se borra nada de lo que cargaste, y cuando renovás vuelve todo.
 
-Antes de comprar podés probarlo: al instalarlo tenés 7 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis (hasta 25 productos y 50 ventas por mes), sin perder lo que cargaste.
+Antes de comprar podés probarlo: al empezar tenés 30 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis (hasta 25 productos y 50 ventas por mes), sin perder lo que cargaste.
 
 Requisitos:
 - PC con Windows 10 u 11 (no funciona en Windows 7 ni en Mac).
@@ -757,7 +811,7 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 - **¿Puedo vender por importe?** Sí. Ponés cuánto quiere gastar el cliente y WalQo calcula los kilos.
 - **¿Funciona con mi balanza?** Si tu balanza imprime etiqueta con código, la escaneás y entra el peso. Si no, cargás el peso a mano.
 - **¿Necesito internet?** No para vender. Sí para activar, sincronizar y la tienda web.
-- **¿Lo puedo probar?** Sí, 7 días con todo. Después queda en el plan gratis con 25 productos y 50 ventas por mes.
+- **¿Lo puedo probar?** Sí, 30 días con todo. Después queda en el plan gratis con 25 productos y 50 ventas por mes.
 
 **Imágenes** (en este orden):
 
@@ -772,7 +826,13 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 
 ## Pet shop / Forrajería
 
-**Título** (55/60): `Sistema punto de venta pet shop forrajería stock y caja`
+**Título** (53/60): `Sistema POS pet shop forrajería stock por kilo y caja`
+
+**Alternativas de título:**
+- `Software pet shop forrajería alimento suelto y caja` (51/60)
+- `Sistema punto de venta pet shop stock y caja` (44/60)
+
+**Módulos en portada de marca:** Suelto por kilo · Bolsas / SKU · Vencimientos · Fiado · Tienda web · Factura ARCA
 
 **Categoría sugerida:** Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)
 
@@ -818,7 +878,7 @@ La instalación, la activación y el primer mes de WalQo Completo (promo: vos so
 Cómo seguís después del primer mes:
 Unos días antes de que se venza, WalQo te avisa en la pantalla. La renovación se hace desde el mismo programa cuando se vence: por mes, por 3 meses o por año, al precio normal. Seguís con la misma clave y todo lo que cargaste. Si no renovás, WalQo pasa solo al plan gratis, con tope de productos y de ventas por mes: no se borra nada de lo que cargaste, y cuando renovás vuelve todo.
 
-Antes de comprar podés probarlo: al instalarlo tenés 7 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis (hasta 25 productos y 50 ventas por mes), sin perder lo que cargaste.
+Antes de comprar podés probarlo: al empezar tenés 30 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis (hasta 25 productos y 50 ventas por mes), sin perder lo que cargaste.
 
 Requisitos:
 - PC con Windows 10 u 11 (no funciona en Windows 7 ni en Mac).
@@ -848,7 +908,7 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 - **¿Puedo vender alimento suelto?** Sí, por kilo o por importe, y descuenta del stock en kilos.
 - **¿Tiene turnos para peluquería canina?** Los turnos vienen con el plan Pro. Esta publicación es WalQo Completo.
 - **¿Controla vencimientos?** Sí, podés cargar la fecha de vencimiento en los productos que la llevan.
-- **¿Lo puedo probar?** Sí, 7 días con todo. Después queda en el plan gratis con 25 productos y 50 ventas por mes.
+- **¿Lo puedo probar?** Sí, 30 días con todo. Después queda en el plan gratis con 25 productos y 50 ventas por mes.
 
 **Imágenes** (en este orden):
 
@@ -863,7 +923,13 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 
 ## Ferretería / Repuestos
 
-**Título** (56/60): `Sistema punto de venta ferretería stock facturación caja`
+**Título** (48/60): `Sistema POS ferretería stock factura ARCA y caja`
+
+**Alternativas de título:**
+- `Software ferretería stock por metro kilo y facturación` (54/60)
+- `Sistema punto de venta ferretería stock y proveedores` (53/60)
+
+**Módulos en portada de marca:** Unidad / kg / m · SKU y barras · Proveedores · Cuenta corriente · Factura ARCA · Reportes
 
 **Categoría sugerida:** Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)
 
@@ -908,7 +974,7 @@ La instalación, la activación y el primer mes de WalQo Completo (promo: vos so
 Cómo seguís después del primer mes:
 Unos días antes de que se venza, WalQo te avisa en la pantalla. La renovación se hace desde el mismo programa cuando se vence: por mes, por 3 meses o por año, al precio normal. Seguís con la misma clave y todo lo que cargaste. Si no renovás, WalQo pasa solo al plan gratis, con tope de productos y de ventas por mes: no se borra nada de lo que cargaste, y cuando renovás vuelve todo.
 
-Antes de comprar podés probarlo: al instalarlo tenés 7 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis (hasta 25 productos y 50 ventas por mes), sin perder lo que cargaste.
+Antes de comprar podés probarlo: al empezar tenés 30 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis (hasta 25 productos y 50 ventas por mes), sin perder lo que cargaste.
 
 Requisitos:
 - PC con Windows 10 u 11 (no funciona en Windows 7 ni en Mac).
@@ -953,7 +1019,13 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 
 ## Ropa / Indumentaria / Calzado
 
-**Título** (58/60): `Software punto de venta para indumentaria talles y colores`
+**Título** (50/60): `Software POS ropa talles colores stock Tienda Nube`
+
+**Alternativas de título:**
+- `Sistema indumentaria talles colores stock y facturación` (55/60)
+- `Software punto de venta ropa talles colores ARCA` (48/60)
+
+**Módulos en portada de marca:** Talle × color · Stock por variante · Factura ARCA · Tienda Nube · Tienda web · Caja
 
 **Categoría sugerida:** Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)
 
@@ -996,7 +1068,7 @@ La instalación, la activación y el primer mes de WalQo Completo (promo: vos so
 Cómo seguís después del primer mes:
 Unos días antes de que se venza, WalQo te avisa en la pantalla. La renovación se hace desde el mismo programa cuando se vence: por mes, por 3 meses o por año, al precio normal. Seguís con la misma clave y todo lo que cargaste. Si no renovás, WalQo pasa solo al plan gratis, con tope de productos y de ventas por mes: no se borra nada de lo que cargaste, y cuando renovás vuelve todo.
 
-Antes de comprar podés probarlo: al instalarlo tenés 7 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis (hasta 25 productos y 50 ventas por mes), sin perder lo que cargaste.
+Antes de comprar podés probarlo: al empezar tenés 30 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis (hasta 25 productos y 50 ventas por mes), sin perder lo que cargaste.
 
 Requisitos:
 - PC con Windows 10 u 11 (no funciona en Windows 7 ni en Mac).
@@ -1026,7 +1098,7 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 - **¿Maneja talles y colores?** Sí, cada prenda tiene sus variantes y cada una su propio stock.
 - **¿Se conecta con Tienda Nube?** Sí, WalQo Completo incluye la conexión con Tienda Nube.
 - **¿Puedo tener fotos de las prendas en la web?** Sí, la tienda web muestra hasta 4 fotos por producto.
-- **¿Lo puedo probar?** Sí, 7 días con todo. Después queda en el plan gratis con 25 productos y 50 ventas por mes.
+- **¿Lo puedo probar?** Sí, 30 días con todo. Después queda en el plan gratis con 25 productos y 50 ventas por mes.
 
 **Imágenes** (en este orden):
 
@@ -1041,7 +1113,13 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 
 ## Comercio en general (licencia permanente, pago único)
 
-**Título** (55/60): `Sistema punto de venta licencia permanente stock y caja`
+**Título** (49/60): `Sistema POS licencia permanente stock caja una PC`
+
+**Alternativas de título:**
+- `Software punto de venta pago único stock y caja` (47/60)
+- `Sistema punto de venta licencia permanente sin cuota` (52/60)
+
+**Módulos en portada de marca:** Pago único · 1 PC · Hasta 1.000 productos · Stock · Fiado · Caja del día
 
 **Categoría sugerida:** Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)
 
@@ -1070,7 +1148,7 @@ Qué incluye la licencia permanente:
 
 Qué no incluye (viene con WalQo Completo, que es mensual): proveedores y compras, gastos, tesorería, reportes por fechas y ganancia (la permanente trae solo el resumen del día), sugerencias, app del celular, tienda web, etiquetas de precio y código de barras, aumento masivo de precios, historial de acciones, factura electrónica de ARCA, Mercado Pago, Tienda Nube, catálogo de productos, segunda computadora, rubros especiales como mesas para restaurantes o venta de celulares por IMEI, y asistencia continua.
 
-Antes de comprar podés probarlo: al instalarlo tenés 7 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis (hasta 25 productos y 50 ventas por mes), sin perder lo que cargaste.
+Antes de comprar podés probarlo: al empezar tenés 30 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis (hasta 25 productos y 50 ventas por mes), sin perder lo que cargaste.
 
 Requisitos:
 - PC con Windows 10 u 11 (no funciona en Windows 7 ni en Mac).
