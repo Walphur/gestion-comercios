@@ -158,7 +158,7 @@ export default function WorkshopBodyMapPanel({
         <div className="min-w-0">
           <h4 className="font-display text-sm font-semibold text-ink">Croquis de carrocería</h4>
           <p className="text-xs text-ink-muted">
-            Elegí el tipo y tocá el dibujo
+            Elegí el tipo y tocá la vista para marcar
             {marks.length ? ` · ${marks.length} marca${marks.length === 1 ? "" : "s"}` : ""}
           </p>
         </div>
@@ -214,11 +214,11 @@ export default function WorkshopBodyMapPanel({
               <p className="mb-1 text-center text-xs font-semibold text-ink-muted">
                 {BODY_MARK_VIEW_LABELS[view]}
               </p>
-              <div className="relative min-w-0 overflow-hidden rounded-xl border border-[var(--color-panel-border)] bg-[var(--color-panel)] text-ink shadow-[var(--shadow-sm)]">
+              <div className="relative min-w-0 overflow-hidden rounded-xl border border-[var(--color-panel-border)] bg-[var(--color-input-bg)] text-ink shadow-[var(--shadow-sm)]">
                 <svg
                   viewBox="0 0 120 100"
                   className={`block h-auto w-full ${editable ? "cursor-crosshair" : ""}`}
-                  role={editable ? "img" : "img"}
+                  role="img"
                   aria-label={`Croquis ${BODY_MARK_VIEW_LABELS[view]}`}
                   onClick={
                     editable

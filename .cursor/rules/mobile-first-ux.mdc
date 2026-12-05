@@ -1,0 +1,41 @@
+---
+description: UX mobile-first para taller, peritaje y shells angostas (complementa responsive-design)
+alwaysApply: true
+globs:
+  - src/components/Workshop*.tsx
+  - src/components/VehiclePeritaje*.tsx
+  - src/pages/ServiceOrder*.tsx
+  - src/lib/workshop*.ts
+  - src/lib/phoneWorkshopBridge.ts
+  - workers/catalogo-movil/src/phone.ts
+  - src/**/*.{tsx,css}
+---
+
+# WalQo — mobile-first UX (taller / celular)
+
+Complementa `responsive-design.mdc` y `no-horizontal-overflow.mdc`. No las contradice.
+
+**Alcance:** flujos de taller, peritaje, catálogo móvil y pantallas pensadas para celular/tablet. En Desktop de mostrador (POS, caja densa) sigue valiendo la densidad de escritorio de `responsive-design.mdc`.
+
+## Obligatorio
+
+- Diseñar primero para celular (~360–430 px de ancho útil).
+- Adaptar después a tablet (~768) y escritorio.
+- Respetar safe areas (`env(safe-area-inset-*)`) en shells con notch / home indicator.
+- Garantizar controles táctiles cómodos (≥ 40–44 px en acciones frecuentes).
+- Evitar scroll horizontal del viewport y superposiciones que tapen contenido o CTAs.
+
+## Cómo aplicar
+
+- Corte móvil: `useIsMobile()` / Tailwind `md` (`max-width: 767.98px`) — misma fuente que `responsive-design.mdc`.
+- Contenedores flex/grid: `min-w-0` / `minmax(0, 1fr)`.
+- Una columna en anchos chicos; KPIs y grids densos no deben forzar 2–3 columnas en 390 px.
+- Barras fijas (header / bottom nav / sticky actions): dejar padding inferior/superior suficiente; no solapar campos.
+
+## Coexistencia con “desktop first”
+
+`frontend-design.mdc` prioriza jerarquía y densidad útil en escritorio amplio. Este rule **no** pide clonar el layout móvil en un monitor 1920. Pide: en trabajo de taller/celular, prototipar y validar primero en viewport angosto; en Desktop, no empujar tipografía ni gap mobile-only.
+
+## Relacionado
+
+- `responsive-design.mdc`, `no-horizontal-overflow.mdc`, `ui-quality-control.mdc`, `forms-and-wizards.mdc`

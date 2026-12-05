@@ -30,13 +30,14 @@ const _PHONE_PAGE = `<!DOCTYPE html>
     --taller-actions-h: 108px;
     --taller-progress-h: 72px;
     --taller-top-chrome: calc(var(--bar) + var(--taller-progress-h));
+    --taller-kb-inset: 0px;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; min-height: 100%; min-height: 100dvh; overflow-x: hidden; }
   html {
     background: #1d4ed8;
-    scroll-padding-top: calc(var(--taller-top-chrome) + 12px);
-    scroll-padding-bottom: calc(var(--taller-actions-h) + var(--taller-tabbar-stack) + 16px);
+    scroll-padding-top: calc(var(--taller-top-chrome) + 16px);
+    scroll-padding-bottom: calc(var(--taller-actions-h) + var(--taller-tabbar-stack) + var(--taller-kb-inset) + 20px);
   }
   body {
     font-family: "Segoe UI", system-ui, sans-serif;
@@ -113,10 +114,20 @@ const _PHONE_PAGE = `<!DOCTYPE html>
   }
   main { padding: 12px 14px calc(84px + env(safe-area-inset-bottom) / 2); max-width: 640px; margin: 0 auto; min-width: 0; overflow-x: hidden; }
   main.notabs { padding-bottom: 18px; }
-  /* Zona scroll: top = progress fijo bajo header; bottom = acciones + tabbar medidos */
+  /* Zona scroll: top = progress fijo bajo header; bottom = acciones + tabbar + teclado */
   #tallerIngresoView:not(.hidden) {
-    padding-top: calc(var(--taller-progress-h) + 10px);
-    padding-bottom: calc(var(--taller-actions-h) + var(--taller-tabbar-stack) + 20px);
+    padding-top: calc(var(--taller-progress-h) + 18px);
+    padding-bottom: calc(var(--taller-actions-h) + var(--taller-tabbar-stack) + var(--taller-kb-inset) + 36px);
+    scroll-margin-top: calc(var(--taller-progress-h) + 12px);
+  }
+  #tallerIngresoBody .tablero-group,
+  #tallerIngresoBody .wiz-group,
+  #tallerIngresoBody .taller-section,
+  #tallerIngresoBody .cond-card,
+  #tallerIngresoBody .pct-block,
+  #tallerIngresoBody .obs-field {
+    scroll-margin-top: calc(var(--taller-progress-h) + 18px);
+    scroll-margin-bottom: calc(var(--taller-actions-h) + 24px);
   }
   .card {
     background: #fff;
@@ -535,23 +546,42 @@ const _PHONE_PAGE = `<!DOCTYPE html>
   }
   .taller-comp-side.on { border-color: #fca5a5; background: #fee2e2; color: #b91c1c; }
   .taller-comp-side input { display: none; }
-  .taller-section { margin: 10px 0 6px; font-weight: 750; color: #0f172a; font-size: 0.86rem; }
+  .taller-section {
+    margin: 16px 0 8px; font-weight: 800; color: var(--ink); font-size: 0.95rem; line-height: 1.25;
+  }
+  .taller-section .sub {
+    display: block; margin-top: 2px; font-size: 0.74rem; font-weight: 550; color: var(--muted);
+  }
   .wiz-group {
     background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px;
-    padding: 12px; margin-bottom: 10px; min-width: 0;
+    padding: 12px; margin-bottom: 12px; min-width: 0;
     box-shadow: 0 1px 2px rgba(15,23,42,.04);
   }
   .wiz-group > .ttl {
-    font-weight: 800; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase;
-    color: var(--muted); margin: 0 0 10px;
+    font-weight: 800; font-size: 0.8rem; letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--ink); margin: 0 0 10px;
   }
   .wiz-group.found {
     border-left: 4px solid #15803d; background: #f0fdf4;
   }
-  #tallerIngresoBody .note { margin: 0 0 8px; font-size: 0.78rem; line-height: 1.35; }
-  #tallerIngresoBody label { margin-top: 6px; font-size: 0.74rem; }
+  #tallerIngresoBody .note { margin: 0 0 10px; font-size: 0.78rem; line-height: 1.4; color: var(--muted); }
+  #tallerIngresoBody label { margin-top: 8px; font-size: 0.8rem; font-weight: 650; color: var(--ink); }
   #tallerIngresoBody input, #tallerIngresoBody textarea { padding: 10px 12px; }
-  .pct-block, .cond-card, .oil-block, .tire-block { padding: 10px; margin-bottom: 8px; border-radius: 12px; }
+  #tallerIngresoBody textarea,
+  .obs-field textarea {
+    min-height: 88px; line-height: 1.45; resize: vertical; width: 100%; min-width: 0;
+    border: 1px solid var(--field-border); border-radius: 12px; padding: 12px 14px;
+    font-size: 16px; background: var(--field-bg); color: var(--ink);
+    field-sizing: content;
+  }
+  .obs-field { margin: 12px 0 4px; min-width: 0; }
+  .obs-field .obs-lab {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px;
+  }
+  .obs-field .obs-lab span { font-size: 0.82rem; font-weight: 700; color: var(--ink); }
+  .obs-field .obs-lab .cnt { font-size: 0.72rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pct-block, .cond-card, .oil-block, .tire-block { padding: 12px; margin-bottom: 10px; border-radius: 12px; }
+  .cond-card > .lab { font-weight: 750; font-size: 0.92rem; margin-bottom: 8px; }
   .pct-tone {
     display: inline-flex; align-items: center; gap: 4px; margin-top: 6px;
     font-size: 0.72rem; font-weight: 700; border-radius: 999px; padding: 2px 8px;
@@ -559,10 +589,17 @@ const _PHONE_PAGE = `<!DOCTYPE html>
   .pct-tone.ok { background: #dcfce7; color: #166534; }
   .pct-tone.warn { background: #fef3c7; color: #92400e; }
   .pct-tone.bad { background: #fee2e2; color: #991b1b; }
-  .tablero-group { margin-bottom: 10px; }
+  .tablero-group {
+    margin-bottom: 16px; padding: 12px; border-radius: 14px;
+    background: var(--panel); border: 1px solid var(--panel-border);
+    box-shadow: 0 1px 2px rgba(15,23,42,.04);
+  }
   .tablero-group > .ttl {
-    font-weight: 800; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase;
-    color: var(--muted); margin: 0 0 8px;
+    font-weight: 800; font-size: 0.95rem; letter-spacing: 0.01em; text-transform: none;
+    color: var(--ink); margin: 0 0 4px; line-height: 1.25;
+  }
+  .tablero-group > .sub {
+    color: var(--muted); font-size: 0.76rem; font-weight: 550; margin: 0 0 10px; line-height: 1.35;
   }
   .sum-block { padding: 12px; margin-bottom: 10px; border-radius: 14px; }
   .sum-block.urgent { border-color: #fca5a5; background: #fff7f7; }
@@ -611,7 +648,6 @@ const _PHONE_PAGE = `<!DOCTYPE html>
   .cond-card {
     background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 12px; margin-bottom: 10px; min-width: 0; color: var(--ink);
   }
-  .cond-card > .lab { font-weight: 700; font-size: 0.9rem; color: var(--ink); margin-bottom: 6px; }
   .oil-block { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(15,23,42,.04); color: var(--ink); }
   .oil-block .lab { color: var(--ink); font-weight: 650; font-size: 0.9rem; }
   .oil-block .val { color: #64748b; font-size: 0.78rem; margin-top: 4px; }
@@ -740,10 +776,15 @@ const _PHONE_PAGE = `<!DOCTYPE html>
     .sum-pill.bad { background: #7f1d1d; color: #fecaca; }
     .sum-pill.mute { background: #1e293b; color: #94a3b8; }
     .draft-banner { background: #422006; border-color: #92400e; color: #fde68a; }
+    .body-map-card { background: #0f172a; border-color: #475569; }
     .body-map-card svg { color: #cbd5e1; }
-    .body-map-card svg .bm-glass { fill: #334155; }
+    .body-map-card svg .bm-glass { fill: transparent; }
+    .obs-field .obs-lab span { color: #e2e8f0; }
+    .tablero-group { background: var(--panel); border-color: var(--panel-border); }
+    .tablero-group > .ttl { color: #f1f5f9; }
     .fuel-digital { background: rgba(255,255,255,.08); }
     .fuel-digital .fill { background: #22c55e; }
+    .fuel-meta button.on { border-color: #f8fafc; background: #f8fafc; color: #0f172a; }
     .pct-fill { background: #334155; }
     .taller-chip { background: #1e293b; border-color: #334155; color: #94a3b8; }
     .taller-chip.on { background: #7f1d1d; border-color: #fca5a5; color: #fecaca; }
@@ -798,15 +839,15 @@ const _PHONE_PAGE = `<!DOCTYPE html>
     .body-map-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   .body-map-card {
-    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 8px; min-width: 0; color: var(--ink);
-    box-shadow: 0 1px 2px rgba(15,23,42,.04);
+    background: var(--field-bg); border: 1px dashed var(--panel-border); border-radius: 14px; padding: 8px; min-width: 0; color: var(--ink);
+    box-shadow: none;
   }
-  .body-map-card .lab { text-align: center; font-size: 0.72rem; font-weight: 700; color: #64748b; margin-bottom: 4px; }
+  .body-map-card .lab { text-align: center; font-size: 0.74rem; font-weight: 750; color: var(--muted); margin-bottom: 4px; }
   .body-map-card svg {
-    display: block; width: 100%; height: auto; color: #1D2B4F;
+    display: block; width: 100%; height: auto; color: var(--ink);
     touch-action: manipulation; cursor: crosshair; -webkit-tap-highlight-color: transparent; pointer-events: auto;
   }
-  .body-map-card svg .bm-glass { fill: #D9E4F2; }
+  .body-map-card svg .bm-glass { fill: transparent; }
   .body-map-card svg * { pointer-events: none; }
   .body-map-card svg [data-mark-id],
   .body-map-card svg [data-mark-id] * { pointer-events: auto; cursor: pointer; }
@@ -824,6 +865,13 @@ const _PHONE_PAGE = `<!DOCTYPE html>
     display: block; width: 100%; max-width: 240px; margin: 0 auto; touch-action: none; user-select: none;
     color: var(--ink);
   }
+  .fuel-analog .fuel-needle {
+    transform-origin: 100px 100px;
+    transition: transform 0.18s ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fuel-analog .fuel-needle { transition: none; }
+  }
   .fuel-digital {
     position: relative; height: 40px; border-radius: 10px; border: 1px solid var(--panel-border);
     background: rgba(15,23,42,.08); overflow: hidden; touch-action: none; user-select: none;
@@ -834,7 +882,7 @@ const _PHONE_PAGE = `<!DOCTYPE html>
   .fuel-digital .segs i:last-child { border-right: 0; }
   .fuel-digital .fill {
     position: absolute; left: 4px; top: 4px; bottom: 4px; border-radius: 6px;
-    background: #16a34a; pointer-events: none;
+    background: #16a34a; pointer-events: none; transition: width 0.15s ease-out;
   }
   .fuel-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
   .fuel-meta .lab { font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -2134,6 +2182,7 @@ var TALLER_BOARD_STATUS_FILTERS = [
   ["ready", "Listos"]
 ];
 var tallerBoardCache = [];
+var tallerBoardLoadError = "";
 var tallerBoardStatusFilter = "all";
 var tallerBoardQuery = "";
 var TALLER_COMPONENTS = [
@@ -2252,25 +2301,31 @@ function renderTallerFuelUi(intake) {
   if (gauge === "analog") {
     var ang = pct == null ? -90 : tallerFuelNeedleAngle(pct);
     var opacity = pct == null ? "0.25" : "1";
+    function fuelArcPoint(p, r) {
+      var rad = (tallerFuelNeedleAngle(p) * Math.PI) / 180;
+      return { x: 100 + Math.sin(rad) * r, y: 100 - Math.cos(rad) * r };
+    }
+    var reserveEnd = fuelArcPoint(12.5, 80);
+    var tickLabs = { 0: "E", 25: "1/4", 50: "1/2", 75: "3/4", 100: "F" };
     html += '<svg class="fuel-analog" viewBox="0 0 200 120" data-fuel-analog="1" role="slider" aria-valuemin="0" aria-valuemax="100"'
       + (pct == null ? "" : ' aria-valuenow="' + pct + '"')
       + ' aria-valuetext="' + esc(label) + '" aria-label="Nivel de combustible">'
-      + '<path d="M20 100 A80 80 0 0 1 48 35" fill="none" stroke="#dc2626" stroke-width="10" stroke-linecap="round" opacity="0.85"/>'
-      + '<path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" opacity="0.28"/>'
+      + '<path d="M20 100 A80 80 0 0 0 180 100" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" opacity="0.28"/>'
+      + '<path d="M20 100 A80 80 0 0 0 ' + reserveEnd.x.toFixed(2) + " " + reserveEnd.y.toFixed(2) + '" fill="none" stroke="#dc2626" stroke-width="11" stroke-linecap="round" opacity="0.9"/>'
       + [0, 25, 50, 75, 100].map(function (m) {
-        var rad = ((-90 + (m / 100) * 180) * Math.PI) / 180;
-        var x1 = 100 + Math.cos(rad) * 68;
-        var y1 = 100 + Math.sin(rad) * 68;
-        var x2 = 100 + Math.cos(rad) * 80;
-        var y2 = 100 + Math.sin(rad) * 80;
-        return '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="currentColor" stroke-width="2" opacity="0.55"/>';
+        var inner = fuelArcPoint(m, 66);
+        var outer = fuelArcPoint(m, 80);
+        var labPt = fuelArcPoint(m, m === 0 || m === 100 ? 92 : 54);
+        var sw = m === 0 || m === 50 || m === 100 ? "2.4" : "1.8";
+        var fs = m === 0 || m === 100 ? "11" : "9";
+        return '<line x1="' + inner.x.toFixed(1) + '" y1="' + inner.y.toFixed(1) + '" x2="' + outer.x.toFixed(1) + '" y2="' + outer.y.toFixed(1) + '" stroke="currentColor" stroke-width="' + sw + '" stroke-linecap="round" opacity="0.65"/>'
+          + '<text x="' + labPt.x.toFixed(1) + '" y="' + labPt.y.toFixed(1) + '" text-anchor="middle" dominant-baseline="middle" font-size="' + fs + '" font-weight="600" fill="currentColor" opacity="0.72">' + tickLabs[m] + "</text>";
       }).join("")
-      + '<text x="28" y="112" font-size="11" fill="currentColor" opacity="0.7">E</text>'
-      + '<text x="172" y="112" font-size="11" text-anchor="end" fill="currentColor" opacity="0.7">F</text>'
-      + '<g transform="rotate(' + ang + ' 100 100)">'
-      + '<line x1="100" y1="100" x2="100" y2="28" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round" opacity="' + opacity + '"/>'
+      + '<g class="fuel-needle" style="transform:rotate(' + ang + 'deg);transform-origin:100px 100px">'
+      + '<line x1="100" y1="100" x2="100" y2="30" stroke="#2563eb" stroke-width="2.75" stroke-linecap="round" opacity="' + opacity + '"/>'
       + "</g>"
-      + '<circle cx="100" cy="100" r="5" fill="currentColor"/>'
+      + '<circle cx="100" cy="100" r="6.5" fill="var(--panel,#fff)" stroke="currentColor" stroke-width="2"/>'
+      + '<circle cx="100" cy="100" r="3" fill="currentColor"/>'
       + "</svg>";
   } else {
     html += '<div class="fuel-digital" data-fuel-digital="1" role="slider" aria-valuemin="0" aria-valuemax="100"'
@@ -2318,9 +2373,13 @@ function tallerPaintFuelLive(pct) {
   if (lab) lab.textContent = level + " (" + pct + "%)";
   var analog = document.querySelector("[data-fuel-analog]");
   if (analog) {
-    var g = analog.querySelector("g");
-    if (g) g.setAttribute("transform", "rotate(" + tallerFuelNeedleAngle(pct) + " 100 100)");
-    var line = analog.querySelector("line");
+    var g = analog.querySelector(".fuel-needle") || analog.querySelector("g");
+    if (g) {
+      g.style.transform = "rotate(" + tallerFuelNeedleAngle(pct) + "deg)";
+      g.style.transformOrigin = "100px 100px";
+      g.removeAttribute("transform");
+    }
+    var line = analog.querySelector(".fuel-needle line") || analog.querySelector("line");
     if (line) line.setAttribute("opacity", "1");
     analog.setAttribute("aria-valuenow", String(pct));
     analog.setAttribute("aria-valuetext", level + " (" + pct + "%)");
@@ -2401,9 +2460,9 @@ var TALLER_TIRE_FAULTS = [
 var TALLER_BODY_VIEWS = [
   { id: "front", label: "Frente" },
   { id: "top", label: "Superior" },
-  { id: "rear", label: "Atrás" },
-  { id: "left", label: "Izquierda" },
-  { id: "right", label: "Derecha" }
+  { id: "rear", label: "Trasera" },
+  { id: "left", label: "Lateral izquierdo" },
+  { id: "right", label: "Lateral derecho" }
 ];
 var TALLER_BODY_KINDS = [
   { id: "rayon", label: "Rayón", glyph: "×", color: "#d97706" },
@@ -2709,8 +2768,7 @@ function renderTallerBodyMapUi(marks) {
     ? marks.find(function (m) { return m.id === tallerBodyMarkSelected; })
     : null;
   if (tallerBodyMarkSelected && !selected) tallerBodyMarkSelected = null;
-  var html = '<div class="taller-section">Croquis</div>'
-    + '<p class="note" style="margin-top:0">Tipo → tocá el dibujo. Tocá una marca para editar.</p>';
+  var html = '<div class="taller-section">Croquis de carrocería<span class="sub">Tipo → tocá la vista para marcar</span></div>';
   if (marks.length) {
     html += '<div class="body-mark-counts">'
       + TALLER_BODY_KINDS.filter(function (k) { return counts[k.id]; }).map(function (k) {
@@ -2726,6 +2784,7 @@ function renderTallerBodyMapUi(marks) {
     + '<div class="body-map-grid">';
   TALLER_BODY_VIEWS.forEach(function (v) {
     var viewMarks = marks.filter(function (m) { return m.view === v.id; });
+    /* TODO(user-assets): croquis real del usuario por vista (sin dibujos inventados) */
     html += '<div class="body-map-card"><div class="lab">' + esc(v.label) + "</div>"
       + '<svg viewBox="0 0 120 100" data-body-view="' + v.id + '" role="img" aria-label="Croquis ' + esc(v.label) + '">'
       + tallerBodySvg(v.id)
@@ -2924,6 +2983,39 @@ function buildTallerChecklistPayload() {
     ck.motivo = (tallerDraft.intake.work_type + (ck.motivo ? " · " + ck.motivo : "")).trim();
   }
   return ck;
+}
+/** Soft guidance only (no hard truncate of existing notes). */
+var TALLER_OBS_SOFT_LIMIT = 500;
+function tallerObsField(id, label, placeholder, value) {
+  var text = value == null ? "" : String(value);
+  var n = text.length;
+  return '<div class="obs-field" data-obs-field="' + esc(id) + '">'
+    + '<div class="obs-lab"><span>' + esc(label) + '</span>'
+    + '<span class="cnt" data-obs-count="' + esc(id) + '">' + n + " / " + TALLER_OBS_SOFT_LIMIT + "</span></div>"
+    + '<textarea id="' + esc(id) + '" rows="3" placeholder="' + esc(placeholder) + '">' + esc(text) + "</textarea>"
+    + "</div>";
+}
+function tallerAutogrowTextarea(el) {
+  if (!el) return;
+  el.style.height = "auto";
+  el.style.height = Math.max(88, el.scrollHeight) + "px";
+}
+function bindTallerObsFields(root) {
+  if (!root) return;
+  root.querySelectorAll(".obs-field textarea").forEach(function (ta) {
+    tallerAutogrowTextarea(ta);
+    ta.addEventListener("input", function () {
+      tallerAutogrowTextarea(ta);
+      var wrap = ta.closest("[data-obs-field]");
+      var id = wrap && wrap.getAttribute("data-obs-field");
+      var cnt = id ? root.querySelector('[data-obs-count="' + id + '"]') : null;
+      if (cnt) {
+        var n = (ta.value || "").length;
+        cnt.textContent = n + " / " + TALLER_OBS_SOFT_LIMIT;
+        cnt.style.color = n > TALLER_OBS_SOFT_LIMIT ? "#dc2626" : "";
+      }
+    });
+  });
 }
 function tallerPctWearLabel(n, badOn) {
   if (badOn) return { cls: "bad", text: "Mal estado" };
@@ -3336,8 +3428,20 @@ function layoutTallerWizardChrome() {
   var progress = $("tallerWizardProgress");
   var ingresoOn = $("tallerIngresoView") && !$("tallerIngresoView").classList.contains("hidden");
   if (!tab) return;
-  var tabStack = Math.max(56, Math.ceil(window.innerHeight - tab.getBoundingClientRect().top));
-  var actionsBottom = tabStack + 8; /* holgura táctil sobre tabbar */
+  var vv = window.visualViewport;
+  var layoutH = window.innerHeight || 0;
+  var visH = vv && vv.height ? vv.height : layoutH;
+  /* Teclado: inset temporal; al cerrar vuelve a 0 (no oculta campos de forma permanente) */
+  var kbInset = Math.max(0, Math.round(layoutH - visH - (vv && vv.offsetTop ? vv.offsetTop : 0)));
+  if (kbInset < 48) kbInset = 0;
+  root.style.setProperty("--taller-kb-inset", kbInset + "px");
+  var tabTop = tab.getBoundingClientRect().top;
+  var tabStack = Math.max(56, Math.ceil((vv ? vv.height + (vv.offsetTop || 0) : layoutH) - tabTop));
+  if (kbInset > 0) {
+    /* Con teclado, priorizar el campo: no sumar tabbar fantasma bajo el teclado */
+    tabStack = Math.max(12, Math.min(tabStack, 28));
+  }
+  var actionsBottom = tabStack + 8;
   root.style.setProperty("--taller-tabbar-stack", actionsBottom + "px");
   if (progress && ingresoOn && !progress.classList.contains("hidden")) {
     var ph = Math.ceil(progress.getBoundingClientRect().height);
@@ -3349,10 +3453,17 @@ function layoutTallerWizardChrome() {
     root.style.setProperty("--taller-top-chrome", "var(--bar)");
   }
   if (actions && ingresoOn && !actions.classList.contains("hidden")) {
-    actions.style.bottom = actionsBottom + "px";
-    var ah = Math.ceil(actions.getBoundingClientRect().height);
-    if (ah < 40) ah = 60;
-    root.style.setProperty("--taller-actions-h", (ah + 10) + "px");
+    if (kbInset > 0) {
+      /* Acciones encima del teclado (visualViewport) */
+      var actionsH = Math.ceil(actions.getBoundingClientRect().height) || 56;
+      actions.style.bottom = Math.max(8, Math.round(layoutH - (vv.offsetTop + vv.height) + 8)) + "px";
+      root.style.setProperty("--taller-actions-h", (actionsH + 12) + "px");
+    } else {
+      actions.style.bottom = actionsBottom + "px";
+      var ah = Math.ceil(actions.getBoundingClientRect().height);
+      if (ah < 40) ah = 60;
+      root.style.setProperty("--taller-actions-h", (ah + 10) + "px");
+    }
   } else {
     root.style.setProperty("--taller-actions-h", "0px");
     if (actions) actions.style.bottom = "";
@@ -3624,21 +3735,26 @@ function renderTallerStepBody() {
       + '<label>Motivo</label><textarea id="tiMotivo" rows="2" placeholder="Ruidos, trabajo pedido…">' + esc(d.checklist.motivo) + '</textarea>'
       + '</div>';
   } else if (tallerWizStep === 2) {
-    html += '<p class="note">Desgaste con color + texto. Bueno=OK · Regular=Revisar · Malo=Mal.</p>'
-      + '<div class="tablero-group"><div class="ttl">Desgaste %</div>'
+    html += '<p class="note">Bueno / Regular / Malo / Cambiar / No revisado. Desgaste en % con color.</p>'
+      + '<div class="tablero-group"><div class="ttl">Tren delantero y suspensión</div>'
+      + '<p class="sub">Amortiguadores y desgaste general</p>'
       + tallerPctField("tiAmortDel", "Amortiguadores delanteros", d.checklist.pct.amortiguadores_del, d.checklist.bad.amortiguadores_del)
       + tallerPctField("tiAmortTras", "Amortiguadores traseros", d.checklist.pct.amortiguadores_tras, d.checklist.bad.amortiguadores_tras)
+      + "</div>"
+      + '<div class="tablero-group"><div class="ttl">Frenos</div>'
+      + '<p class="sub">Discos y pastillas</p>'
       + tallerPctField("tiDiscos", "Discos de freno", d.checklist.pct.discos_freno, d.checklist.bad.discos_freno)
       + tallerPctField("tiPastillas", "Pastillas de freno", d.checklist.pct.pastillas_freno, d.checklist.bad.pastillas_freno)
       + "</div>"
       + '<div class="tablero-group"><div class="ttl">Estado de piezas</div>'
+      + '<p class="sub">Bueno · Regular · Malo · Cambiar · No revisado</p>'
       + tallerChipField("tiResortes", "Resortes", TALLER_COND_UI, d.checklist.text.resortes || "")
       + tallerChipField("tiRuleDel", "Rulemán delantero", TALLER_COND_UI, d.checklist.text.ruleman_del || "")
       + tallerChipField("tiRuleTras", "Rulemán trasero", TALLER_COND_UI, d.checklist.text.ruleman_tras || "")
       + tallerChipField("tiFuelleDir", "Fuelle de dirección", TALLER_COND_UI, d.checklist.text.fuelle_direccion || "")
       + "</div>"
       + '<div class="tablero-group"><div class="ttl">Componentes en mal estado</div>'
-      + '<p class="note">Marcá izquierdo, derecho o ambos.</p>'
+      + '<p class="sub">Marcá izquierdo, derecho o ambos</p>'
       + '<div class="taller-chipgrid">'
       + TALLER_COMPONENTS.map(function (c) {
         var compsMap = d.checklist.components || {};
@@ -3658,18 +3774,20 @@ function renderTallerStepBody() {
         return '<button type="button" class="taller-chip' + (on ? " on" : "") + '" data-comp-btn data-comp="' + c[0] + '"><input type="checkbox" data-comp="' + c[0] + '"' + (on ? " checked" : "") + ' tabindex="-1" /> ' + esc(c[1]) + "</button>";
       }).join("")
       + "</div></div>"
-      + '<label style="margin-top:10px">Observaciones (opcional)</label><textarea id="tiObsTren" rows="2" placeholder="Ruidos, holguras…">' + esc(d.intake.obs_tren || "") + "</textarea>";
+      + tallerObsField("tiObsTren", "Observaciones del tren", "Ruidos, holguras, vibraciones…", d.intake.obs_tren || "");
   } else if (tallerWizStep === 3) {
     html += '<p class="note">Swatches de color = estado del fluido. Marcá solo lo revisado.</p>'
       + tallerOilField("tiAceiteMot", "Aceite de motor", d.checklist.text.aceite_motor || "")
       + tallerOilField("tiAceiteTra", "Aceite de transmisión", d.checklist.text.aceite_transmision || "")
       + tallerOilField("tiAceiteDir", "Dirección hidráulica", d.checklist.text.aceite_direccion || "")
-      + '<label>Obs. refrigerante · frenos</label><textarea id="tiObsFluidos" rows="2" placeholder="Pérdidas, niveles…">' + esc(d.intake.obs_fluidos || "") + "</textarea>";
+      + tallerObsField("tiObsFluidos", "Observaciones de fluidos", "Refrigerante, frenos, pérdidas, niveles…", d.intake.obs_fluidos || "");
   } else if (tallerWizStep === 4) {
     html += '<div class="tablero-group"><div class="ttl">ABS</div>'
+      + '<p class="sub">Estado del sistema</p>'
       + tallerChipField("tiAbs", "ABS", TALLER_ABS, d.checklist.text.abs || "")
       + "</div>"
-      + '<div class="tablero-group"><div class="ttl">Testigos y luces</div>';
+      + '<div class="tablero-group"><div class="ttl">Testigos y luces</div>'
+      + '<p class="sub">OK · Fallando · No revisado</p>';
     TALLER_TOGGLE_UI.forEach(function (t) {
       var st = "";
       if (d.checklist.toggles[t.id] === true) st = "fail";
@@ -3677,21 +3795,22 @@ function renderTallerStepBody() {
       html += tallerToggleField(t.id, t.label, st);
     });
     html += "</div>"
-      + '<label>Observaciones</label><textarea id="tiObsTablero" rows="2" placeholder="Testigos, temp., airbag…">' + esc(d.intake.obs_tablero || "") + "</textarea>";
+      + tallerObsField("tiObsTablero", "Observaciones del tablero", "Testigos, temperatura, airbag…", d.intake.obs_tablero || "");
   } else if (tallerWizStep === 5) {
     html += tallerChipField("tiLlantas", "Llantas", TALLER_COND_UI, d.checklist.text.llantas || "")
       + renderTallerTiresUi(d.checklist.tires || {})
       + renderTallerFuelUi(d.intake || {})
       + renderTallerBodyMapUi(d.checklist.body_marks || [])
-      + '<label>Cristales / daños</label><textarea id="tiDamages" rows="2" placeholder="Parabrisas, ópticas…">' + esc(d.intake.damages || "") + "</textarea>"
-      + '<label>Interior</label><textarea id="tiInterior" rows="2" placeholder="Tapizados, olor…">' + esc(d.intake.interior || "") + "</textarea>"
+      + tallerObsField("tiDamages", "Cristales / daños", "Parabrisas, ópticas, espejos…", d.intake.damages || "")
+      + tallerObsField("tiInterior", "Interior", "Tapizados, olor, tablero…", d.intake.interior || "")
       + renderTallerInventoryUi(d.checklist.inventory || { items: [], missing: [], notes: "" })
-      + '<label>Observaciones</label><textarea id="tiObsGeneral" rows="2">' + esc(d.intake.obs_general || "") + "</textarea>";
+      + tallerObsField("tiObsGeneral", "Observaciones generales", "Notas del ingreso, pendientes…", d.intake.obs_general || "");
   } else {
     html += renderTallerSummary();
   }
   box.innerHTML = html;
   bindTallerIngresoControls(box);
+  bindTallerObsFields(box);
   if (tallerWizStep === 5) bindTallerFuelGauge(box);
   if (tallerWizStep === 1) {
     var plateEl = $('tiPlate');
@@ -4007,19 +4126,30 @@ function initTallerIngresoWizard() {
     window.addEventListener("orientationchange", function () {
       setTimeout(layoutTallerWizardChrome, 120);
     });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", function () { layoutTallerWizardChrome(); });
+      window.visualViewport.addEventListener("scroll", function () { layoutTallerWizardChrome(); });
+    }
     document.addEventListener("focusin", function (ev) {
       var view = $("tallerIngresoView");
       if (!view || view.classList.contains("hidden")) return;
       var el = ev.target;
       if (!el || !view.contains(el)) return;
       if (el.tagName !== "INPUT" && el.tagName !== "TEXTAREA" && el.tagName !== "SELECT") return;
+      layoutTallerWizardChrome();
       setTimeout(function () {
+        layoutTallerWizardChrome();
         try {
           el.scrollIntoView({ block: "center", behavior: "smooth" });
         } catch (e) {
           el.scrollIntoView(true);
         }
-      }, 80);
+      }, 120);
+    });
+    document.addEventListener("focusout", function () {
+      setTimeout(function () {
+        layoutTallerWizardChrome();
+      }, 160);
     });
   }
 }
@@ -4164,12 +4294,25 @@ function renderTallerBoardFilters() {
 function paintTallerBoard() {
   var box = $("tallerBoardBody");
   if (!box) return;
+  if (tallerBoardLoadError) {
+    var errMsg = tallerBoardLoadError;
+    var isConn = /conexión|internet|network|fetch/i.test(errMsg);
+    box.innerHTML = '<div class="card note">'
+      + '<strong>' + (isConn ? "Sin conexión" : "Error al sincronizar") + "</strong><br/>"
+      + esc(errMsg)
+      + '<br/><span style="display:block;margin-top:8px;color:var(--muted)">Revisá que WalQo esté abierto en la PC y reintentá.</span>'
+      + '<button type="button" class="primary" style="margin-top:12px" id="tallerBoardRetry">Reintentar</button>'
+      + "</div>";
+    var retryBtn = $("tallerBoardRetry");
+    if (retryBtn) retryBtn.onclick = function () { loadTallerBoard().catch(function () {}); };
+    return;
+  }
   var q = tallerBoardQuery.trim().toLowerCase();
   var board = (tallerBoardCache || []).filter(function (row) {
     return tallerBoardMatches(row, q, tallerBoardStatusFilter);
   });
-  if (!tallerBoardCache.length) {
-    box.innerHTML = '<div class="card note">No hay autos ingresados en el taller actualmente. Los nuevos ingresos aparecerán acá.</div>';
+  if (!tallerBoardCache || !tallerBoardCache.length) {
+    box.innerHTML = '<div class="card note"><strong>Sin vehículos en el taller</strong><br/>No hay autos ingresados ahora. Los nuevos ingresos aparecen acá cuando se sincronizan.</div>';
     return;
   }
   if (!board.length) {
@@ -4265,10 +4408,16 @@ async function loadTallerHome() {
   if (shopRubro !== "taller") return;
   var box = $("tallerHomeStats");
   if (!box) return;
-  if (!box.innerHTML) renderTallerHomeStats(null, "loading");
+  renderTallerHomeStats(null, "loading");
   try {
     var data = await api("/v1/phone/taller/tablero");
-    renderTallerHomeStats(countTallerBoard(data.board || []), "ok");
+    var board = data.board || [];
+    tallerBoardCache = board;
+    if (!board.length) {
+      renderTallerHomeStats(countTallerBoard([]), "ok");
+      return;
+    }
+    renderTallerHomeStats(countTallerBoard(board), "ok");
   } catch (e) {
     renderTallerHomeStats(null, "error");
   }
@@ -4276,14 +4425,25 @@ async function loadTallerHome() {
 async function loadTallerBoard() {
   var box = $("tallerBoardBody");
   if (!box) return;
+  tallerBoardLoadError = "";
   box.innerHTML = '<div class="card note">Cargando tablero…</div>';
   renderTallerBoardFilters();
-  var data = await api("/v1/phone/taller/tablero");
-  tallerBoardCache = data.board || [];
-  if ($("tallerHomeStats") && shopRubro === "taller" && screen === "home") {
-    renderTallerHomeStats(countTallerBoard(tallerBoardCache), "ok");
+  try {
+    var data = await api("/v1/phone/taller/tablero");
+    tallerBoardCache = data.board || [];
+    tallerBoardLoadError = "";
+    if ($("tallerHomeStats") && shopRubro === "taller" && screen === "home") {
+      renderTallerHomeStats(countTallerBoard(tallerBoardCache), "ok");
+    }
+    paintTallerBoard();
+  } catch (e) {
+    tallerBoardCache = [];
+    tallerBoardLoadError = (e && e.message) ? String(e.message) : "No se pudo cargar el tablero";
+    if ($("tallerHomeStats") && shopRubro === "taller" && screen === "home") {
+      renderTallerHomeStats(null, "error");
+    }
+    paintTallerBoard();
   }
-  paintTallerBoard();
 }
 if ($("tallerBoardQ")) {
   $("tallerBoardQ").addEventListener("input", function () {

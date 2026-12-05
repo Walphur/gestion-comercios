@@ -210,9 +210,9 @@ export type BodyMarkView = (typeof BODY_MARK_VIEWS)[number];
 export const BODY_MARK_VIEW_LABELS: Record<BodyMarkView, string> = {
   front: "Frente",
   top: "Superior",
-  rear: "Atrás",
-  left: "Izquierda",
-  right: "Derecha",
+  rear: "Trasera",
+  left: "Lateral izquierdo",
+  right: "Lateral derecho",
 };
 
 /** Kinds históricos + extensiones aditivas (sin migración). */

@@ -28,10 +28,27 @@ function emit(
   });
 }
 
-/** Ángulo de aguja: E=-90° … F=+90° (semicírculo superior). */
+/** Ángulo de aguja SVG: E=-90° … F=+90° (desde vertical, rotación SVG). */
 function needleAngle(pct: number): number {
   return -90 + (clampFuelPct(pct) / 100) * 180;
 }
+
+/** Punto sobre el arco superior (centro 100,100; r; pct 0=E … 100=F). */
+function arcPoint(pct: number, r: number): { x: number; y: number } {
+  const rad = (needleAngle(pct) * Math.PI) / 180;
+  return {
+    x: 100 + Math.sin(rad) * r,
+    y: 100 - Math.cos(rad) * r,
+  };
+}
+
+const TICK_LABELS: Record<number, string> = {
+  0: "E",
+  25: "1/4",
+  50: "1/2",
+  75: "3/4",
+  100: "F",
+};
 
 export default function FuelLevelPicker({ pct, gauge, onChange, disabled }: Props) {
   const analogRef = useRef<SVGSVGElement | null>(null);
@@ -84,6 +101,7 @@ export default function FuelLevelPicker({ pct, gauge, onChange, disabled }: Prop
 
   const angle = pct == null ? -90 : needleAngle(pct);
   const label = pct == null ? "Sin indicar" : fuelSummaryLabel(pct);
+  const reserveEnd = arcPoint(12.5, 80);
 
   return (
     <div className="min-w-0 space-y-2">
@@ -137,71 +155,77 @@ export default function FuelLevelPicker({ pct, gauge, onChange, disabled }: Prop
               aria-label="Nivel de combustible"
               {...bindDrag(onAnalogPointer)}
             >
-              {/* Reserva roja E–~1/8 */}
+              {/* Arco base (semicírculo superior E→F) */}
               <path
-                d="M20 100 A80 80 0 0 1 48 35"
-                fill="none"
-                stroke="var(--color-danger)"
-                strokeWidth="10"
-                strokeLinecap="round"
-                opacity="0.85"
-              />
-              {/* Arco principal */}
-              <path
-                d="M20 100 A80 80 0 0 1 180 100"
+                d="M20 100 A80 80 0 0 0 180 100"
                 fill="none"
                 stroke="currentColor"
                 className="text-ink-muted/35"
-                strokeWidth="10"
+                strokeWidth="11"
                 strokeLinecap="round"
+              />
+              {/* Zona de reserva E–~1/8 */}
+              <path
+                d={`M20 100 A80 80 0 0 0 ${reserveEnd.x.toFixed(2)} ${reserveEnd.y.toFixed(2)}`}
+                fill="none"
+                stroke="var(--color-danger)"
+                strokeWidth="11"
+                strokeLinecap="round"
+                opacity="0.9"
               />
               {/* Marcas E 1/4 1/2 3/4 F */}
               {[0, 25, 50, 75, 100].map((m) => {
-                const a = ((-90 + (m / 100) * 180) * Math.PI) / 180;
-                const x1 = 100 + Math.cos(a) * 68;
-                const y1 = 100 + Math.sin(a) * 68;
-                const x2 = 100 + Math.cos(a) * 80;
-                const y2 = 100 + Math.sin(a) * 80;
+                const inner = arcPoint(m, 66);
+                const outer = arcPoint(m, 80);
+                const lab = arcPoint(m, m === 0 || m === 100 ? 92 : 54);
                 return (
-                  <line
-                    key={m}
-                    x1={x1}
-                    y1={y1}
-                    x2={x2}
-                    y2={y2}
-                    stroke="currentColor"
-                    className="text-ink-muted"
-                    strokeWidth="2"
-                  />
+                  <g key={m}>
+                    <line
+                      x1={inner.x}
+                      y1={inner.y}
+                      x2={outer.x}
+                      y2={outer.y}
+                      stroke="currentColor"
+                      className="text-ink-muted"
+                      strokeWidth={m === 0 || m === 50 || m === 100 ? 2.4 : 1.8}
+                      strokeLinecap="round"
+                    />
+                    <text
+                      x={lab.x}
+                      y={lab.y}
+                      textAnchor="middle"
+                      dominantBaseline="middle"
+                      fontSize={m === 0 || m === 100 ? 11 : 9}
+                      fontWeight={600}
+                      fill="currentColor"
+                      className="text-ink-muted"
+                    >
+                      {TICK_LABELS[m]}
+                    </text>
+                  </g>
                 );
               })}
-              <text x="28" y="112" fontSize="11" fill="currentColor" className="text-ink-muted">
-                E
-              </text>
-              <text
-                x="172"
-                y="112"
-                fontSize="11"
-                textAnchor="end"
-                fill="currentColor"
-                className="text-ink-muted"
-              >
-                F
-              </text>
               {/* Aguja */}
-              <g transform={`rotate(${angle} 100 100)`}>
+              <g
+                style={{
+                  transform: `rotate(${angle}deg)`,
+                  transformOrigin: "100px 100px",
+                  transition: "transform 0.18s ease-out",
+                }}
+              >
                 <line
                   x1="100"
                   y1="100"
                   x2="100"
-                  y2="28"
+                  y2="30"
                   stroke="var(--color-brand-600)"
-                  strokeWidth="2.5"
+                  strokeWidth="2.75"
                   strokeLinecap="round"
                   opacity={pct == null ? 0.25 : 1}
                 />
               </g>
-              <circle cx="100" cy="100" r="5" fill="currentColor" className="text-ink" />
+              <circle cx="100" cy="100" r="6.5" fill="var(--color-panel)" stroke="currentColor" strokeWidth="2" className="text-ink" />
+              <circle cx="100" cy="100" r="3" fill="currentColor" className="text-ink" />
             </svg>
           </div>
         ) : (
@@ -216,7 +240,6 @@ export default function FuelLevelPicker({ pct, gauge, onChange, disabled }: Prop
             aria-label="Nivel de combustible"
             {...bindDrag(onDigitalPointer)}
           >
-            {/* Reserva */}
             <div
               className="pointer-events-none absolute inset-y-0 left-0 w-[12%] bg-[var(--color-danger)]/35"
               aria-hidden
@@ -231,7 +254,7 @@ export default function FuelLevelPicker({ pct, gauge, onChange, disabled }: Prop
             </div>
             {pct != null ? (
               <div
-                className="pointer-events-none absolute inset-y-1 left-1 rounded-md bg-[var(--color-success)]/85 transition-[width] duration-75"
+                className="pointer-events-none absolute inset-y-1 left-1 rounded-md bg-[var(--color-success)]/85 transition-[width] duration-150 ease-out"
                 style={{ width: `calc(${pct}% - 4px)` }}
               />
             ) : null}
@@ -256,7 +279,6 @@ export default function FuelLevelPicker({ pct, gauge, onChange, disabled }: Prop
           </button>
         </div>
 
-        {/* Atajos a cuartos (no reemplazan el drag) */}
         <div className="mt-2 flex min-w-0 flex-wrap gap-1.5">
           {[0, 25, 50, 75, 100].map((v) => {
             const lab = fuelLevelFromPct(v);

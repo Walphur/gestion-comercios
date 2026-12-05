@@ -1,0 +1,87 @@
+[
+  {
+    "name": "five_views",
+    "pass": true,
+    "detail": "front,top,rear,left,right"
+  },
+  {
+    "name": "placeholder_slots",
+    "pass": true,
+    "detail": "5"
+  },
+  {
+    "name": "no_legacy_glass_drawings",
+    "pass": true,
+    "detail": "placeholders only"
+  },
+  {
+    "name": "no_car_path_geometry",
+    "pass": true,
+    "detail": "old sedan paths gone"
+  },
+  {
+    "name": "pending_copy",
+    "pass": true,
+    "detail": "pending label"
+  },
+  {
+    "name": "fuel_analog",
+    "pass": true,
+    "detail": "analog"
+  },
+  {
+    "name": "fuel_needle",
+    "pass": true,
+    "detail": "needle class"
+  },
+  {
+    "name": "obs_fields",
+    "pass": true,
+    "detail": "3"
+  },
+  {
+    "name": "fuel_digital",
+    "pass": true,
+    "detail": "digital"
+  },
+  {
+    "name": "fuel_pct_intermediate",
+    "pass": true,
+    "detail": "37"
+  },
+  {
+    "name": "fuel_sin_indicar",
+    "pass": true,
+    "detail": "null"
+  },
+  {
+    "name": "fuel_vacio",
+    "pass": true,
+    "detail": "0"
+  },
+  {
+    "name": "mark_add_on_placeholder",
+    "pass": true,
+    "detail": "mark"
+  },
+  {
+    "name": "frenos_section",
+    "pass": true,
+    "detail": "Frenos title"
+  },
+  {
+    "name": "tren_section",
+    "pass": true,
+    "detail": "Tren title"
+  },
+  {
+    "name": "chip_bueno",
+    "pass": true,
+    "detail": "Bueno chip"
+  },
+  {
+    "name": "no_actions_tabbar_overlap",
+    "pass": true,
+    "detail": "clear"
+  }
+]

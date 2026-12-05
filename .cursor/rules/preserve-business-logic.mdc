@@ -1,0 +1,40 @@
+---
+description: STRICT — cambios visuales no tocan lógica de negocio, DB ni sync
+alwaysApply: true
+---
+
+# WalQo — preserve business logic (estricto)
+
+Complementa `frontend-architecture.mdc`, `e2e-policy.mdc` y las reglas comerciales / growth. Refuerza la separación presentación ↔ dominio.
+
+## Obligatorio
+
+- Separar cambios visuales de lógica de negocio.
+- No modificar cálculos, estados, persistencia ni sincronización por motivos estéticos.
+- No romper compatibilidad con datos existentes (filas, IDs, shapes JSON, migraciones).
+- No introducir cambios de arquitectura sin autorización.
+
+## Qué queda fuera de un retoque UI
+
+| Zona | Ejemplos (no tocar en un fix visual) |
+| --- | --- |
+| Cálculos | precios, stock, cuotas, combustible, totales de peritaje/orden |
+| Persistencia | `src/db/*`, migraciones, Durable Object / RPC |
+| Sync | LAN, portal taller, catálogo móvil, push de órdenes |
+| Auth / licencias | planes, cupos, trial, modalidad Desktop vs Web |
+| Contratos | payloads, enums de estado de orden/inspección |
+
+## Cómo aplicar
+
+- UI en `src/pages/*`, `src/components/*`: layout, clases, jerarquía, a11y.
+- Si un componente calcula totales de negocio, la matemática se queda donde ya vive; solo se recompone el markup.
+- Desktop y Web: mismas reglas de datos independientes (`walqo-y-walqo-web.mdc`, growth architecture) — un cambio visual no inventa sync PC↔Web.
+
+## No hacer
+
+- “Aprovechar” un rediseño para renombrar campos de DB, cambiar semántica de estados o reordenar pasos que alteren el guardado.
+- Silenciar errores de negocio para que la UI “se vea limpia”.
+
+## Relacionado
+
+- `frontend-architecture.mdc`, `walqo-commercial-rules.mdc`, `walqo-growth-architecture.mdc`, `visual-qa-required.mdc`

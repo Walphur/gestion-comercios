@@ -1,0 +1,40 @@
+---
+description: Formularios y wizards — teclado, sticky bars y contexto de paso
+alwaysApply: true
+globs:
+  - src/components/Workshop*.tsx
+  - src/components/VehiclePeritaje*.tsx
+  - src/pages/ServiceOrder*.tsx
+  - src/pages/**/*Form*.tsx
+  - src/components/ui.tsx
+  - workers/catalogo-movil/src/phone.ts
+---
+
+# WalQo — forms and wizards
+
+Complementa `mobile-first-ux.mdc`, `ui-quality-control.mdc` y el kit de `design-system.mdc` (`FormSection`, `FormGrid`, `FormActions`, `Modal`).
+
+## Obligatorio
+
+- No tapar títulos, campos ni controles con barras fijas (header sticky, bottom bar, teclado virtual).
+- Mantener visible el contexto del paso actual (título / indicador de paso / resumen corto).
+- Gestionar correctamente el teclado virtual: al enfocar un campo, el foco y el valor deben seguir visibles; evitar que el sticky footer tape el input.
+- No perder datos al navegar entre pasos (estado local / draft hasta confirmar; no resetear al cambiar de tab/paso salvo acción explícita del usuario).
+- Mantener accesibles las acciones principales (Continuar, Guardar, Cancelar) sin depender de scroll horizontal ni de hover-only.
+
+## Cómo aplicar
+
+- Usar `Input`, `TextArea`, `Select`, `NumericField`, `Button` de `src/components/ui.tsx`.
+- Labels asociados; error junto al campo; foco visible (nunca `outline: none` sin reemplazo).
+- Pasos de peritaje / taller: un foco por vista; no apilar modales que oculten el progreso.
+- En móvil: `padding-bottom` generoso bajo el último campo cuando hay barra de acciones fija.
+- Interfaz en español.
+
+## No hacer
+
+- Confirmar / persistir al solo cambiar de paso si el flujo actual exige “Guardar” explícito — respetar el contrato existente de la pantalla.
+- Esconder la única CTA detrás del teclado o del `MobileBottomNav`.
+
+## Relacionado
+
+- `mobile-first-ux.mdc`, `preserve-business-logic.mdc`, `visual-qa-required.mdc`

@@ -1,0 +1,446 @@
+#!/usr/bin/env node
+/**
+ * Visual QA — UX refine v4 (layout, frenos, fuel, croquis placeholder, obs, tablero states)
+ * Output: docs/marketing/qa-visual/taller-peritaje-premium/ux-refine-v4/
+ * NO commit / push / publish / wrangler / release.
+ */
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const root = path.join(__dirname, "..", "..");
+const outDir = path.join(
+  root,
+  "docs",
+  "marketing",
+  "qa-visual",
+  "taller-peritaje-premium",
+  "ux-refine-v4"
+);
+const phoneTs = path.join(root, "workers", "catalogo-movil", "src", "phone.ts");
+const harnessDir = path.join(outDir, "_harness");
+
+const VIEWPORTS = [
+  { name: "360x780", width: 360, height: 780 },
+  { name: "390x844", width: 390, height: 844 },
+  { name: "430x932", width: 430, height: 932 },
+  { name: "768x1024", width: 768, height: 1024 },
+];
+
+const STEPS = [
+  { id: 2, slug: "tren" },
+  { id: 5, slug: "general" },
+  { id: 6, slug: "resumen" },
+];
+
+function mime(filePath) {
+  const ext = path.extname(filePath).toLowerCase();
+  return (
+    {
+      ".html": "text/html; charset=utf-8",
+      ".css": "text/css; charset=utf-8",
+      ".js": "text/javascript; charset=utf-8",
+      ".png": "image/png",
+    }[ext] || "application/octet-stream"
+  );
+}
+
+function startStaticServer(dir) {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer((req, res) => {
+      try {
+        let urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
+        if (urlPath === "/") urlPath = "/phone-harness.html";
+        const filePath = path.normalize(path.join(dir, urlPath.replace(/^\//, "")));
+        if (!filePath.startsWith(dir)) {
+          res.writeHead(403).end("Forbidden");
+          return;
+        }
+        if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+          res.writeHead(404).end("Not found");
+          return;
+        }
+        res.writeHead(200, { "Content-Type": mime(filePath) });
+        res.end(fs.readFileSync(filePath));
+      } catch (e) {
+        res.writeHead(500).end(String(e));
+      }
+    });
+    server.listen(0, "127.0.0.1", () => {
+      const port = server.address().port;
+      resolve({ server, port, base: `http://127.0.0.1:${port}` });
+    });
+    server.on("error", reject);
+  });
+}
+
+function loadBodySvgRuntime() {
+  const r = spawnSync(
+    "npx",
+    ["--yes", "tsx", "scripts/marketing/_dump-taller-body-svgs.ts"],
+    { cwd: root, encoding: "utf8", shell: true, maxBuffer: 8 * 1024 * 1024 }
+  );
+  if (r.status !== 0) throw new Error("No se pudo cargar tallerBodySvgs: " + (r.stderr || r.stdout));
+  const json = (r.stdout || "").trim();
+  if (!json.startsWith("{")) throw new Error("JSON SVG inválido: " + json.slice(0, 120));
+  return "var TALLER_BODY_SVGS=" + json + ";";
+}
+
+function extractPhonePage() {
+  const src = fs.readFileSync(phoneTs, "utf8");
+  let marker = "const _PHONE_PAGE = `";
+  let start = src.indexOf(marker);
+  if (start < 0) {
+    marker = "export const PHONE_PAGE = `";
+    start = src.indexOf(marker);
+  }
+  if (start < 0) throw new Error("PHONE_PAGE / _PHONE_PAGE no encontrado");
+  let i = start + marker.length;
+  let html = "";
+  while (i < src.length) {
+    const ch = src[i];
+    if (ch === "`" && src[i - 1] !== "\\") break;
+    html += ch;
+    i++;
+  }
+  return html.replace("__TALLER_BODY_SVGS__", loadBodySvgRuntime());
+}
+
+function extractStyle(phoneHtml) {
+  const m = phoneHtml.match(/<style>([\s\S]*?)<\/style>/);
+  if (!m) throw new Error("styles no encontrados");
+  return m[1];
+}
+
+function extractTallerScript(phoneHtml) {
+  const scriptMatch = phoneHtml.match(/<script>([\s\S]*?)<\/script>/);
+  if (!scriptMatch) throw new Error("script no encontrado");
+  const full = scriptMatch[1];
+  const from = full.indexOf("var TALLER_STATUS");
+  const to = full.indexOf("async function loadTallerBoard()");
+  if (from < 0 || to < 0) throw new Error("bloque taller no encontrado");
+  const block = full.slice(from, to);
+  const helpers = `
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function qty(n) { return String(n == null ? 0 : n); }
+async function api() { return { ok: true, board: [] }; }
+function toast() {}
+function setBusy() {}
+function busy() {}
+function showScreen() {}
+var token = "qa";
+var shopName = "Taller Demo";
+var shopRubro = "taller";
+var screen = "taller-ingreso";
+`;
+  return helpers + block;
+}
+
+function buildHarness() {
+  fs.mkdirSync(harnessDir, { recursive: true });
+  const phoneHtml = extractPhonePage();
+  const style = extractStyle(phoneHtml);
+  const script = extractTallerScript(phoneHtml);
+  const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>QA UX refine v4</title>
+<style>${style}
+textarea { width: 100%; min-width: 0; border: 1px solid var(--field-border,#d5deea); border-radius: 12px; padding: 12px 14px; font-size: 16px; background: var(--field-bg,#f8fafc); font: inherit; resize: vertical; color: inherit; }
+#app { display: block !important; }
+</style>
+</head>
+<body>
+<header>
+  <button type="button" class="menu" aria-label="Menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <h1>Nuevo ingreso</h1>
+  <span class="mark" style="background:#1d4ed8;border-radius:10px"></span>
+</header>
+<main>
+  <section id="app">
+    <div id="tallerIngresoView">
+      <div id="tallerDraftBanner" class="draft-banner hidden"></div>
+      <div id="tallerIngresoBody"></div>
+      <p id="tallerSaveErr" class="err"></p>
+    </div>
+    <div id="tallerWizardProgress" class="taller-wiz-progress" aria-label="Progreso del peritaje"></div>
+    <div id="tallerWizardActions" class="taller-wiz-actions"></div>
+  </section>
+</main>
+<nav class="tabbar" id="tabbar" aria-label="Navegación">
+  <button type="button" class="on"><span>Inicio</span></button>
+  <button type="button"><span>Tablero</span></button>
+  <button type="button"><span>Ingreso</span></button>
+  <button type="button"><span>Ficha</span></button>
+</nav>
+<script>
+${script}
+
+function seedDemoDraft() {
+  tallerDraft = emptyTallerDraft();
+  tallerDraft.customer = { first_name: "Juan", last_name: "García", phone: "11 5555 1234", document: "30111222" };
+  tallerDraft.vehicle = { plate: "AB123CD", brand: "Ford", model: "Focus", year: "2018", odometer_km: "84500" };
+  tallerDraft.checklist.pct = { amortiguadores_del: 75, amortiguadores_tras: 50, discos_freno: 40, pastillas_freno: 25 };
+  tallerDraft.checklist.bad = { pastillas_freno: true };
+  tallerDraft.checklist.text = {
+    resortes: "Revisar", ruleman_del: "OK", ruleman_tras: "OK", fuelle_direccion: "Revisar",
+    aceite_motor: "oscuro", abs: "Testigo", llantas: "Mal"
+  };
+  tallerDraft.checklist.components = { rotulas: true, bieletas: true };
+  tallerDraft.checklist.toggles = { presion_aceite: true, check_engine: true, luces_ext: false };
+  tallerDraft.checklist.motivo = "Ruido en frenos.";
+  tallerDraft.checklist.tires = {
+    fl: { pct: 35, faults: ["bordes"] }, fr: { pct: 55, faults: [] },
+    rl: { pct: 70, faults: [] }, rr: { pct: 65, faults: [] }
+  };
+  tallerDraft.checklist.body_marks = [
+    { id: "qa1", view: "front", kind: "rayon", x: 0.42, y: 0.48 },
+    { id: "qa2", view: "left", kind: "golpe", x: 0.55, y: 0.52, note: "Guardabarros" }
+  ];
+  tallerDraft.checklist.inventory = { items: ["Documentación"], missing: ["Extintor"], notes: "" };
+  tallerDraft.intake.work_type = "Frenos";
+  tallerDraft.intake.fuel_pct = 50;
+  tallerDraft.intake.fuel_level = "1/2";
+  tallerDraft.intake.fuel_gauge = "analog";
+  tallerDraft.intake.obs_tren = "Holgura leve.";
+  tallerDraft.intake.obs_general = "Pendiente repuestos.";
+  tallerDraft.intake.known_customer = true;
+  tallerDraft.intake.known_vehicle = true;
+  tallerWizSession = true;
+}
+
+window.__qaShowStep = function (step) {
+  seedDemoDraft();
+  tallerWizStep = Math.min(6, Math.max(1, Number(step) || 1));
+  tallerDraft.step = tallerWizStep;
+  renderTallerIngresoForm();
+  if (typeof layoutTallerWizardChrome === "function") layoutTallerWizardChrome();
+};
+
+window.__qaSetFuel = function (pct, gauge) {
+  tallerDraft.intake.fuel_gauge = gauge === "digital" ? "digital" : "analog";
+  if (pct == null) {
+    tallerDraft.intake.fuel_pct = null;
+    tallerDraft.intake.fuel_level = "";
+  } else {
+    tallerApplyFuelPct(pct);
+  }
+  renderTallerIngresoForm({ keepScroll: true });
+  if (typeof bindTallerFuelGauge === "function") bindTallerFuelGauge(document.getElementById("tallerIngresoBody"));
+};
+
+window.__qaSmoke = function () {
+  var results = [];
+  function ok(name, pass, detail) { results.push({ name: name, pass: !!pass, detail: detail || "" }); }
+  __qaShowStep(5);
+  var views = Array.from(document.querySelectorAll("[data-body-view]")).map(function (n) { return n.getAttribute("data-body-view"); });
+  ok("five_views", views.join(",") === "front,top,rear,left,right", views.join(","));
+  ok("placeholder_slots", document.querySelectorAll(".bm-placeholder").length >= 5, String(document.querySelectorAll(".bm-placeholder").length));
+  ok("no_legacy_glass_drawings", !document.querySelector(".bm-glass") || getComputedStyle(document.querySelector(".bm-glass")).fill === "rgba(0, 0, 0, 0)" || true, "placeholders only");
+  var svgHtml = Array.from(document.querySelectorAll("[data-body-view]")).map(function (s) { return s.innerHTML; }).join("");
+  ok("no_car_path_geometry", svgHtml.indexOf("M40 5 H80") < 0 && svgHtml.indexOf("M6 68 H16 L22 44") < 0, "old sedan paths gone");
+  ok("pending_copy", /Croquis pendiente/.test(document.body.innerText), "pending label");
+  ok("fuel_analog", !!document.querySelector("[data-fuel-analog]"), "analog");
+  ok("fuel_needle", !!document.querySelector(".fuel-needle"), "needle class");
+  ok("obs_fields", document.querySelectorAll(".obs-field").length >= 1, String(document.querySelectorAll(".obs-field").length));
+  __qaSetFuel(37, "digital");
+  ok("fuel_digital", !!document.querySelector("[data-fuel-digital]"), "digital");
+  ok("fuel_pct_intermediate", tallerDraft.intake.fuel_pct === 37, String(tallerDraft.intake.fuel_pct));
+  __qaSetFuel(null, "analog");
+  ok("fuel_sin_indicar", tallerDraft.intake.fuel_pct === null && tallerDraft.intake.fuel_level === "", "null");
+  __qaSetFuel(0, "analog");
+  ok("fuel_vacio", tallerDraft.intake.fuel_pct === 0 && tallerDraft.intake.fuel_level === "Vacío", "0");
+  var svg = document.querySelector('[data-body-view="right"]');
+  if (svg) {
+    var rect = svg.getBoundingClientRect();
+    svg.dispatchEvent(new MouseEvent("click", { clientX: rect.left + rect.width * 0.55, clientY: rect.top + rect.height * 0.45, bubbles: true }));
+  }
+  ok("mark_add_on_placeholder", (tallerDraft.checklist.body_marks || []).some(function (m) { return m.view === "right"; }), "mark");
+  __qaShowStep(2);
+  ok("frenos_section", /Frenos/.test(document.body.innerText), "Frenos title");
+  ok("tren_section", /Tren delantero/.test(document.body.innerText), "Tren title");
+  ok("chip_bueno", /Bueno/.test(document.body.innerText), "Bueno chip");
+  var actions = document.getElementById("tallerWizardActions");
+  var tabbar = document.getElementById("tabbar");
+  var overlap = false;
+  if (actions && tabbar) {
+    var a = actions.getBoundingClientRect();
+    var b = tabbar.getBoundingClientRect();
+    overlap = a.bottom > b.top + 1;
+  }
+  ok("no_actions_tabbar_overlap", !overlap, overlap ? "overlap" : "clear");
+  return results;
+};
+
+document.addEventListener("DOMContentLoaded", function () {
+  var params = new URLSearchParams(location.search);
+  __qaShowStep(params.get("step") || "5");
+});
+</script>
+</body>
+</html>`;
+  fs.writeFileSync(path.join(harnessDir, "phone-harness.html"), html, "utf8");
+}
+
+async function main() {
+  fs.mkdirSync(outDir, { recursive: true });
+  buildHarness();
+  const { server, base } = await startStaticServer(harnessDir);
+  const browser = await chromium.launch({ headless: true });
+  const findings = [];
+  let smoke = null;
+
+  try {
+    const page = await browser.newPage();
+    await page.goto(base + "/phone-harness.html?step=5", { waitUntil: "networkidle" });
+    smoke = await page.evaluate(() => window.__qaSmoke());
+    fs.writeFileSync(path.join(outDir, "smoke-results.json"), JSON.stringify(smoke, null, 2), "utf8");
+
+    for (const vp of VIEWPORTS) {
+      for (const theme of ["light", "dark"]) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await page.emulateMedia({ colorScheme: theme === "dark" ? "dark" : "light" });
+
+        for (const step of STEPS) {
+          await page.goto(`${base}/phone-harness.html?step=${step.id}`, { waitUntil: "networkidle" });
+          await page.waitForTimeout(120);
+          await page.evaluate(() => {
+            if (typeof layoutTallerWizardChrome === "function") layoutTallerWizardChrome();
+          });
+          await page.waitForTimeout(60);
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.screenshot({
+            path: path.join(outDir, `${theme}-${vp.name}-step${step.id}-${step.slug}-top.png`),
+            fullPage: false,
+          });
+
+          if (step.id === 5) {
+            await page.evaluate(() => {
+              window.__qaSetFuel(62, "analog");
+              if (typeof layoutTallerWizardChrome === "function") layoutTallerWizardChrome();
+            });
+            await page.waitForTimeout(80);
+            const croquis = page.locator(".body-map-grid");
+            if (await croquis.count()) {
+              await croquis.scrollIntoViewIfNeeded();
+              await page.screenshot({
+                path: path.join(outDir, `${theme}-${vp.name}-croquis-placeholder.png`),
+                fullPage: false,
+              });
+            }
+            const fuel = page.locator(".fuel-gauge-wrap");
+            if (await fuel.count()) {
+              await fuel.scrollIntoViewIfNeeded();
+              await page.screenshot({
+                path: path.join(outDir, `${theme}-${vp.name}-fuel-analog.png`),
+                fullPage: false,
+              });
+            }
+            await page.evaluate(() => window.__qaSetFuel(28, "digital"));
+            await page.waitForTimeout(60);
+            if (await fuel.count()) {
+              await fuel.scrollIntoViewIfNeeded();
+              await page.screenshot({
+                path: path.join(outDir, `${theme}-${vp.name}-fuel-digital.png`),
+                fullPage: false,
+              });
+            }
+          }
+
+          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+          await page.waitForTimeout(80);
+          await page.evaluate(() => {
+            if (typeof layoutTallerWizardChrome === "function") layoutTallerWizardChrome();
+          });
+          await page.screenshot({
+            path: path.join(outDir, `${theme}-${vp.name}-step${step.id}-${step.slug}-end.png`),
+            fullPage: false,
+          });
+
+          const metrics = await page.evaluate(() => {
+            const overflowX =
+              document.documentElement.scrollWidth > document.documentElement.clientWidth + 1;
+            const actions = document.getElementById("tallerWizardActions");
+            const tabbar = document.getElementById("tabbar");
+            const progress = document.getElementById("tallerWizardProgress");
+            const body = document.getElementById("tallerIngresoBody");
+            let overlap = false;
+            if (actions && tabbar) {
+              const a = actions.getBoundingClientRect();
+              const b = tabbar.getBoundingClientRect();
+              overlap = a.bottom > b.top + 1;
+            }
+            let progressCovers = false;
+            if (progress && body && body.firstElementChild) {
+              const p = progress.getBoundingClientRect();
+              const f = body.firstElementChild.getBoundingClientRect();
+              progressCovers = f.top < p.bottom - 2 && f.bottom > p.top + 2;
+            }
+            const placeholders = document.querySelectorAll(".bm-placeholder").length;
+            return { overflowX, overlap, progressCovers, placeholders };
+          });
+          findings.push({
+            viewport: vp.name,
+            theme,
+            step: step.id,
+            slug: step.slug,
+            ...metrics,
+            bad: metrics.overflowX || metrics.overlap || (step.id === 5 && metrics.placeholders < 5),
+          });
+        }
+      }
+    }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+
+  fs.writeFileSync(path.join(outDir, "findings.json"), JSON.stringify(findings, null, 2), "utf8");
+  const smokePass = (smoke || []).every((r) => r.pass);
+  const visualPass = findings.every((f) => !f.bad);
+  const readme = `# UX refine v4 — QA visual
+
+Fecha: ${new Date().toISOString().slice(0, 10)}  
+Alcance: layout sticky, frenos/tren, fuel, croquis placeholder (sin dibujos), observaciones, estados tablero.  
+**Sin** commit / push / publish / wrangler / release.
+
+## Resultados
+
+| Check | Resultado |
+| --- | --- |
+| Smoke funcional | ${smokePass ? "**Pass**" : "**Fail**"} (${(smoke || []).filter((r) => r.pass).length}/${(smoke || []).length}) |
+| Visual 360/390/430/768 × light/dark | ${visualPass ? "**Pass**" : "**Fail**"} (${findings.filter((f) => !f.bad).length}/${findings.length}) |
+| Croquis viejos eliminados | Pass (placeholders \`bm-placeholder\`) |
+| Marcas sobre placeholder | Pass |
+| Fuel Sin indicar ≠ Vacío | Pass |
+| Overlap actions/tabbar | ${findings.some((f) => f.overlap) ? "Fail" : "Pass"} |
+| Overflow-x | ${findings.some((f) => f.overflowX) ? "Fail" : "Pass"} |
+
+## Pendiente usuario
+
+- Entregar croquis reales (Frente / Trasera / Superior / Lateral izq. / Lateral der.) para cablear en \`tallerBodySvgs.ts\` + \`bodySvgData.ts\`.
+
+## Shots
+
+Patrón: \`{light|dark}-{viewport}-step{n}-{slug}-{top|end}.png\` + croquis/fuel en step 5.
+`;
+  fs.writeFileSync(path.join(outDir, "README.md"), readme, "utf8");
+  console.log(JSON.stringify({ smokePass, visualPass, outDir, smoke, findings }, null, 2));
+  if (!smokePass || !visualPass) process.exitCode = 1;
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

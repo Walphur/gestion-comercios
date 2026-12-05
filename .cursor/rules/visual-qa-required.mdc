@@ -1,0 +1,35 @@
+---
+description: STRICT — QA visual obligatorio; compilar no alcanza para cerrar UI
+alwaysApply: true
+---
+
+# WalQo — visual QA required (estricto)
+
+Complementa `ui-quality-control.mdc` y `premium-ui.mdc`. Añade viewports concretos de celular/taller y el checklist de sticky/teclado.
+
+## Obligatorio
+
+- Verificar en **360**, **390**, **430** y **768** px de ancho (además de las resoluciones desktop de `ui-quality-control.mdc` cuando el cambio también afecta escritorio).
+- Probar tema **claro** y **oscuro**.
+- Capturar antes/después (Playwright MCP, browser MCP o checklist en `docs/design/UI_UX_WORKFLOW.md`).
+- Verificar scroll superior, intermedio e inferior (nada cortado; sticky no tapa contenido).
+- Comprobar teclado virtual y barras fijas (header / bottom actions / `MobileBottomNav`).
+- Ejecutar pruebas relevantes si el cambio toca un flujo ya cubierto (`tests/`, sin inflar infra — `e2e-policy.mdc`).
+- No declarar terminado algo que solo compila o pasa lint.
+
+## Cómo aplicar
+
+1. Analizar → 2. Identificar defectos → 3. Alinear a `design-system.mdc` / `premium-ui.mdc` → 4. Implementar **solo UI** (`preserve-business-logic.mdc`) → 5. Correr app (Desktop y/o Web) → 6. Capturar → 7. Comparar → 8. Corregir → 9. a11y mínima.
+
+Herramientas preferidas para capturas: **Playwright MCP** (`@playwright/mcp`) o browser MCP. Ver `docs/development/AI_TOOLING.md`.
+
+## Qué no alcanza
+
+- “Compila” / “No hay errores de TypeScript”
+- Un solo screenshot en un solo viewport
+- Solo tema claro, o solo desktop
+
+## Relacionado
+
+- `ui-quality-control.mdc`, `mobile-first-ux.mdc`, `forms-and-wizards.mdc`, `responsive-design.mdc`
+- Skills: `web-design-guidelines`, `frontend-design`

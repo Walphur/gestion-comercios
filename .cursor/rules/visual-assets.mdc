@@ -1,0 +1,33 @@
+---
+description: STRICT — no inventar ni reemplazar assets visuales entregados por el usuario
+alwaysApply: true
+---
+
+# WalQo — visual assets (estricto)
+
+Complementa `iconography.mdc` y `walqo-branding.mdc`. No las reemplaza.
+
+## Obligatorio
+
+- Nunca reemplazar archivos visuales entregados por el usuario (PNG, JPG, SVG, croquis, diagramas, capturas de referencia).
+- No inventar croquis, ilustraciones ni diagramas “equivalentes”.
+- No generar SVG alternativos cuando se solicitan archivos originales.
+- Respetar proporciones, geometría y coordenadas de los assets existentes.
+- No eliminar recursos sin autorización explícita.
+
+## Cómo aplicar
+
+- Iconografía de UI genérica: solo **lucide-react** (`iconography.mdc`).
+- Logo / wordmark / croquis de taller / mapas de carrocería: usar los archivos del repo o los entregados; no redibujar “mejor”.
+- Si falta un asset: pedir el archivo o dejar placeholder explícito acordado; no improvisar arte.
+- Al mover o renombrar un recurso, actualizar todas las referencias; no dejar rutas rotas.
+
+## No hacer
+
+- “Mejorar” un croquis regenerándolo con IA o path SVG inventado.
+- Sustituir un diagrama de peritaje por un ícono Lucide o un emoji.
+- Borrar carpetas de QA visual / referencias (`docs/marketing/qa-visual/…`) sin pedido explícito.
+
+## Relacionado
+
+- `iconography.mdc`, `walqo-branding.mdc`, `preserve-business-logic.mdc`

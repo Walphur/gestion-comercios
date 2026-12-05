@@ -39,6 +39,29 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.71",
+    date: "2026-12-05",
+    items: [
+      {
+        kind: "mejora",
+        text: "En el peritaje, el croquis de daños usa el plano del taller con las cinco vistas y las marcas se siguen tocando igual.",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+      {
+        kind: "mejora",
+        text: "El reloj de combustible, las observaciones y el tablero del celular se ven más claros, sin tapar títulos ni botones.",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+      {
+        kind: "arreglo",
+        text: "Si el tablero del celular no carga, ahora avisa el error y deja reintentar (ya no queda colgado en «Cargando…»).",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+    ],
+  },
+  {
     version: "1.3.70",
     date: "2026-12-05",
     items: [

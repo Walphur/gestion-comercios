@@ -1,0 +1,42 @@
+---
+description: Recordatorio WalQo — tokens, temas y componentes; complementa design-system.mdc
+alwaysApply: true
+globs:
+  - src/**/*.{tsx,ts,css}
+  - src/components/Workshop*.tsx
+  - src/components/VehiclePeritaje*.tsx
+  - workers/catalogo-movil/src/phone.ts
+---
+
+# WalQo — design system (refuerzo)
+
+Complementa `design-system.mdc`, `premium-ui.mdc` y `frontend-design.mdc`. No las reemplaza.
+
+## Obligatorio
+
+- Respetar los tokens y componentes visuales existentes (`src/index.css` `@theme` / `:root`, `src/components/ui.tsx`).
+- Respetar los temas claro y oscuro (clase `.dark` en `html`).
+- Respetar los colores configurables por comercio (`brand-*` / `--wt-brand-*`, `accent-*` / `--wt-accent-*` desde Apariencia). Nunca fijar azules u otros primarios a mano.
+- Evitar estilos inconsistentes y colores hardcodeados (`#hex`, `rgb()` sueltos, grises inventados fuera de `ink` / `surface` / semánticos).
+
+## Cómo aplicar
+
+| Qué | Usar |
+| --- | --- |
+| Primario | `brand-*` (dinámico) |
+| Acento | `accent-*` (decorativo; no pisa `success` / `warning` / `danger`) |
+| Texto | `ink`, `ink-muted` |
+| Superficies | `surface`, `--color-panel`, `--color-input-bg`, `--color-panel-border` |
+| Tipografía | `font-sans` (DM Sans), `font-display` (Sora) |
+| Controles | Extender `Button`, `Input`, `Select`, `Modal`, etc. en `ui.tsx` antes de crear uno nuevo |
+
+## No hacer
+
+- Instalar shadcn / MUI / otra librería de UI sin decisión explícita.
+- Inventar una paleta paralela “para el taller” o el peritaje.
+- Mezclar tokens de `docs/assets/walqo.css` (marketing) dentro de la app.
+
+## Relacionado
+
+- Fuente detallada: `design-system.mdc`, `docs/design/DESIGN_SYSTEM.md`
+- Calidad visual: `premium-ui.mdc`, `iconography.mdc`
