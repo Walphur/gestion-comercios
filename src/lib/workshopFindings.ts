@@ -1,12 +1,11 @@
 import {
-  CHECKLIST_COMPONENT_FLAGS,
-  CHECKLIST_COMPONENT_LABELS,
   CHECKLIST_OIL_KEYS,
   CHECKLIST_PCT_KEYS,
   CHECKLIST_PCT_LABELS,
   CHECKLIST_TEXT_LABELS,
   CHECKLIST_TOGGLE_LABELS,
   clampChecklistPct,
+  listFlaggedComponentEntries,
   oilLevelLabel,
   type ChecklistTextKey,
   type ChecklistToggleKey,
@@ -67,11 +66,10 @@ export function extractWorkshopFindings(
     });
   }
 
-  for (const flag of CHECKLIST_COMPONENT_FLAGS) {
-    if (!checklist.components[flag]) continue;
+  for (const entry of listFlaggedComponentEntries(checklist.components)) {
     out.push({
-      key: `comp:${flag}`,
-      label: CHECKLIST_COMPONENT_LABELS[flag],
+      key: entry.key,
+      label: entry.label,
       priority: "high",
     });
   }

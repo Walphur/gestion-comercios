@@ -39,6 +39,30 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.69",
+    date: "2026-12-05",
+    items: [
+      {
+        kind: "mejora",
+        text: "En el peritaje, los componentes se marcan por lado: izquierdo, derecho o ambos (incluye parrillas de suspensión).",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+      {
+        kind: "mejora",
+        text: "En la orden de servicio, la autorización y el estado de cada trabajo quedan en selectores simples, sin tantas etiquetas.",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+      {
+        kind: "arreglo",
+        text: "Al imprimir la orden o el presupuesto, las observaciones salen solo con el texto para el cliente (sin datos internos) y sin «(mano de obra)» en cada ítem, con letra más grande.",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+    ],
+  },
+  {
     version: "1.3.68",
     date: "2026-12-04",
     items: [

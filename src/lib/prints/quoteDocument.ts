@@ -4,6 +4,7 @@ import { formatDateShort, formatMoney, formatQty } from "../format";
 import { formatVehicleLabel } from "../vehicleFormat";
 import { escapeHtml, printHtml } from "../printHtml";
 import { buildPrintFooter, buildPrintHeader } from "./printLayout";
+import { splitWorkMetaFromNotes, WQ_WORK_MARKER } from "../workshopWorkMeta";
 
 const STATUS: Record<string, string> = {
   draft: "Borrador",
@@ -30,16 +31,26 @@ export async function printQuoteDocument(
       : null;
 
   const rows = items
-    .map(
-      (it) => `<tr>
-        <td>${escapeHtml(it.name)}</td>
+    .map((it) => {
+      const label = it.name
+        .replace(/\s*\(\s*mano de obra\s*\)\s*$/i, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      return `<tr>
+        <td>${escapeHtml(label)}</td>
         <td class="num">${formatQty(it.qty)}</td>
         <td class="num">${formatMoney(it.unit_price, currency)}</td>
         <td class="num">${it.discount_pct > 0 ? `${it.discount_pct}%` : "—"}</td>
         <td class="num">${formatMoney(it.line_total, currency)}</td>
-      </tr>`,
-    )
+      </tr>`;
+    })
     .join("");
+
+  const humanNotes = (() => {
+    const raw = quote.notes ?? "";
+    if (!raw.includes(WQ_WORK_MARKER)) return raw.trim();
+    return splitWorkMetaFromNotes(raw).notes.trim();
+  })();
 
   const discountLine =
     quote.discount_pct > 0
@@ -77,12 +88,21 @@ export async function printQuoteDocument(
       <p class="grand">Total: ${formatMoney(quote.total, currency)}</p>
     </div>
     ${
-      quote.notes
-        ? `<div class="notes"><strong>Notas / condiciones</strong><br/>${escapeHtml(quote.notes)}</div>`
+      humanNotes
+        ? `<div class="notes"><strong>Notas / condiciones</strong><br/>${escapeHtml(humanNotes)}</div>`
         : ""
     }
     ${buildPrintFooter(branding)}
   `;
 
-  printHtml(`Presupuesto ${quote.quote_number}`, body);
+  printHtml(
+    `Presupuesto ${quote.quote_number}`,
+    body,
+    `body { font-size: 14px !important; }
+     .print-meta p { font-size: 13px !important; }
+     th { font-size: 11px !important; }
+     td { font-size: 13.5px !important; padding: 10px 12px !important; }
+     .notes { font-size: 13.5px !important; }
+     .totals .grand { font-size: 20px !important; }`,
+  );
 }

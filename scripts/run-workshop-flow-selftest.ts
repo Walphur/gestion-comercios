@@ -107,6 +107,29 @@ console.log("\n=== Workshop flow E2–E7 selftest ===\n");
   assert.ok(!findings.some((f) => f.key.startsWith("pct:amortiguadores")));
   ok("extractWorkshopFindings detecta fallas (no OK)");
 
+  const sided: WorkshopChecklist = {
+    ...emptyWorkshopChecklist(),
+    components: {
+      cazoletas_izq: true,
+      cazoletas: true,
+      rotulas_der: true,
+      rotulas: true,
+      parrillas_suspension_izq: true,
+      parrillas_suspension_der: true,
+      parrillas_suspension: true,
+    },
+  };
+  const sidedFindings = extractWorkshopFindings(sided);
+  assert.ok(sidedFindings.some((f) => f.key === "comp:cazoletas_izq"));
+  assert.ok(!sidedFindings.some((f) => f.key === "comp:cazoletas"));
+  assert.ok(sidedFindings.some((f) => f.key === "comp:rotulas_der"));
+  assert.ok(sidedFindings.some((f) => f.key === "comp:parrillas_suspension_izq"));
+  assert.ok(sidedFindings.some((f) => f.key === "comp:parrillas_suspension_der"));
+  assert.ok(
+    sidedFindings.some((f) => f.label.toLowerCase().includes("izquierda")),
+  );
+  ok("extractWorkshopFindings respeta izq/der sin duplicar el flag legacy");
+
   const built = buildItemsFromInspectionChecklist(
     serializeWorkshopChecklist(checklist),
     null,

@@ -12,10 +12,14 @@ import {
   CHECKLIST_TEXT_LABELS,
   CHECKLIST_TOGGLE_LABELS,
   clampChecklistPct,
+  getComponentSides,
+  isPairedComponent,
   oilLevelColor,
   oilLevelLabel,
   pctFillColor,
+  withComponentSides,
   type ChecklistComponentFlag,
+  type ChecklistPairedComponent,
   type ChecklistPctKey,
   type ChecklistTextKey,
   type ChecklistToggleKey,
@@ -305,9 +309,27 @@ export default function WorkshopChecklistPanel({
 
   function toggleComponent(flag: ChecklistComponentFlag) {
     if (!onChange) return;
+    const sides = getComponentSides(value.components, flag);
+    const on = sides.legacy || sides.izq || sides.der || !!value.components[flag];
+    const next = { ...value.components };
+    delete next[flag];
+    if (isPairedComponent(flag)) {
+      delete next[`${flag}_izq`];
+      delete next[`${flag}_der`];
+    }
+    if (!on) next[flag] = true;
+    onChange(patchChecklist(value, { components: next }));
+  }
+
+  function toggleComponentSide(flag: ChecklistPairedComponent, side: "izq" | "der") {
+    if (!onChange) return;
+    const sides = getComponentSides(value.components, flag);
+    const nextSide = side === "izq" ? !sides.izq : !sides.der;
     onChange(
       patchChecklist(value, {
-        components: { [flag]: !value.components[flag] },
+        components: withComponentSides(value.components, flag, {
+          [side]: nextSide,
+        }),
       }),
     );
   }
@@ -397,24 +419,70 @@ export default function WorkshopChecklistPanel({
 
           <section className="space-y-2">
             <h4 className="font-display text-sm font-semibold text-ink">Componentes en mal estado</h4>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+            <p className="text-xs text-ink-muted">Marcá izquierdo, derecho o ambos cuando aplique.</p>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {CHECKLIST_COMPONENT_FLAGS.map((flag) => {
-                const on = Boolean(value.components[flag]);
-                return (
+                const sides = getComponentSides(value.components, flag);
+                const on = sides.legacy || sides.izq || sides.der || !!value.components[flag];
+                const paired = isPairedComponent(flag);
+                if (!paired) {
+                  return (
+                    <button
+                      key={flag}
+                      type="button"
+                      disabled={!editable}
+                      onClick={() => toggleComponent(flag)}
+                      className={`min-h-11 rounded-xl border px-2.5 py-2.5 text-left text-xs font-medium ${
+                        on
+                          ? "border-[var(--color-danger)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]"
+                          : "border-[var(--color-panel-border)] text-ink-muted"
+                      }`}
+                      aria-pressed={on}
+                    >
+                      {CHECKLIST_COMPONENT_LABELS[flag]}
+                    </button>
+                  );
+                }
+                const sideBtn = (side: "izq" | "der", label: string, active: boolean) => (
                   <button
-                    key={flag}
+                    key={side}
                     type="button"
                     disabled={!editable}
-                    onClick={() => toggleComponent(flag)}
-                    className={`min-h-11 rounded-xl border px-2.5 py-2.5 text-left text-xs font-medium ${
-                      on
+                    onClick={() => toggleComponentSide(flag, side)}
+                    aria-pressed={active}
+                    className={`min-h-9 flex-1 rounded-lg border px-2 py-1.5 text-xs font-semibold ${
+                      active
                         ? "border-[var(--color-danger)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]"
                         : "border-[var(--color-panel-border)] text-ink-muted"
                     }`}
-                    aria-pressed={on}
                   >
-                    {CHECKLIST_COMPONENT_LABELS[flag]}
+                    {label}
                   </button>
+                );
+                return (
+                  <div
+                    key={flag}
+                    className={`min-w-0 rounded-xl border px-2.5 py-2 ${
+                      on
+                        ? "border-[var(--color-danger)]/50 bg-[var(--color-danger-bg)]/40"
+                        : "border-[var(--color-panel-border)]"
+                    }`}
+                  >
+                    <p
+                      className={`mb-1.5 text-xs font-medium ${
+                        on ? "text-[var(--color-danger)]" : "text-ink-muted"
+                      }`}
+                    >
+                      {CHECKLIST_COMPONENT_LABELS[flag]}
+                      {sides.legacy ? (
+                        <span className="ml-1 font-normal text-ink-muted">(sin lado)</span>
+                      ) : null}
+                    </p>
+                    <div className="flex min-w-0 gap-1.5" role="group" aria-label={`${CHECKLIST_COMPONENT_LABELS[flag]} lado`}>
+                      {sideBtn("izq", "Izq", sides.izq)}
+                      {sideBtn("der", "Der", sides.der)}
+                    </div>
+                  </div>
                 );
               })}
             </div>

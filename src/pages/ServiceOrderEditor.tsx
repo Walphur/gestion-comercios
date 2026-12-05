@@ -84,37 +84,12 @@ import {
 } from "../lib/workshopWorkMeta";
 import { useIsMobile } from "../hooks/useIsMobile";
 
-const AUTH_CHIP_ORDER: WorkshopAuthStatus[] = [
+const AUTH_SELECT_ORDER: WorkshopAuthStatus[] = [
   "recommended",
   "requested",
   "authorized",
   "rejected",
 ];
-
-function authBadgeVariant(
-  auth: WorkshopAuthStatus,
-): "neutral" | "info" | "success" | "warning" | "danger" {
-  if (auth === "authorized") return "success";
-  if (auth === "requested") return "info";
-  if (auth === "recommended") return "warning";
-  return "danger";
-}
-
-function authChipClass(auth: WorkshopAuthStatus, selected: boolean): string {
-  if (!selected) {
-    return "border-[var(--color-panel-border)] text-ink-muted hover:text-ink";
-  }
-  if (auth === "authorized") {
-    return "border-[var(--color-success)]/40 bg-[var(--color-success-bg)] text-[var(--color-success)]";
-  }
-  if (auth === "requested") {
-    return "border-[var(--color-info)]/40 bg-[var(--color-info-bg)] text-[var(--color-info)]";
-  }
-  if (auth === "recommended") {
-    return "border-[var(--color-warning)]/40 bg-[var(--color-warning-bg)] text-[var(--color-warning)]";
-  }
-  return "border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] text-[var(--color-danger)]";
-}
 
 export default function ServiceOrderEditor() {
   const { id } = useParams();
@@ -855,25 +830,25 @@ export default function ServiceOrderEditor() {
                           ) : null}
                         </p>
                       )}
-                      <div
-                        className="mt-2 flex flex-wrap gap-2"
-                        role="group"
-                        aria-label="Autorización del cliente"
-                      >
-                        {AUTH_CHIP_ORDER.map((a) => (
-                          <button
-                            key={a}
-                            type="button"
-                            disabled={!editable}
-                            onClick={() => setItemAuth(idx, a)}
-                            aria-pressed={auth === a}
-                            className={`min-h-10 rounded-xl border px-3 py-2 text-xs font-semibold ${authChipClass(a, auth === a)}`}
-                          >
-                            {WORKSHOP_AUTH_LABELS[a]}
-                          </button>
-                        ))}
-                      </div>
                       <div className="mt-2 grid grid-cols-2 gap-2">
+                        <label className="text-xs text-ink-muted">
+                          Autorización
+                          <select
+                            className="mt-1 min-h-10 w-full rounded-xl border border-[var(--color-panel-border)] bg-[var(--color-input-bg)] px-2 py-2 text-sm text-ink"
+                            disabled={!editable}
+                            value={auth}
+                            onChange={(e) =>
+                              setItemAuth(idx, e.target.value as WorkshopAuthStatus)
+                            }
+                            aria-label="Autorización del cliente"
+                          >
+                            {AUTH_SELECT_ORDER.map((a) => (
+                              <option key={a} value={a}>
+                                {WORKSHOP_AUTH_LABELS[a]}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
                         <label className="text-xs text-ink-muted">
                           Estado trabajo
                           <select
@@ -1010,49 +985,55 @@ export default function ServiceOrderEditor() {
                             </>
                           )}
                           {workshopFlow ? (
-                            <div className="mt-2 space-y-2">
-                              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                                <Badge variant={authBadgeVariant(auth ?? "authorized")}>
-                                  {WORKSHOP_AUTH_LABELS[auth ?? "authorized"]}
-                                </Badge>
-                                {editable
-                                  ? AUTH_CHIP_ORDER.map((a) => (
-                                      <button
-                                        key={a}
-                                        type="button"
-                                        onClick={() => setItemAuth(idx, a)}
-                                        aria-pressed={auth === a}
-                                        className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${authChipClass(a, auth === a)}`}
-                                      >
-                                        {WORKSHOP_AUTH_LABELS[a]}
-                                      </button>
-                                    ))
-                                  : null}
-                              </div>
+                            <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
                               {editable ? (
-                                <select
-                                  className="max-w-full rounded-lg border border-[var(--color-panel-border)] bg-[var(--color-input-bg)] px-2 py-1 text-xs text-ink"
-                                  value={meta?.work_status ?? "pending"}
-                                  onChange={(e) =>
-                                    setItemWorkStatus(
-                                      idx,
-                                      e.target.value as WorkshopLineWorkStatus,
-                                    )
-                                  }
-                                  aria-label="Estado del trabajo"
-                                >
-                                  {(
-                                    Object.keys(
-                                      WORKSHOP_LINE_STATUS_LABELS,
-                                    ) as WorkshopLineWorkStatus[]
-                                  ).map((st) => (
-                                    <option key={st} value={st}>
-                                      {WORKSHOP_LINE_STATUS_LABELS[st]}
-                                    </option>
-                                  ))}
-                                </select>
+                                <>
+                                  <label className="sr-only" htmlFor={`ot-auth-${sid || idx}`}>
+                                    Autorización
+                                  </label>
+                                  <select
+                                    id={`ot-auth-${sid || idx}`}
+                                    className="max-w-[11rem] rounded-lg border border-[var(--color-panel-border)] bg-[var(--color-input-bg)] px-2 py-1 text-xs text-ink"
+                                    value={auth ?? "authorized"}
+                                    onChange={(e) =>
+                                      setItemAuth(idx, e.target.value as WorkshopAuthStatus)
+                                    }
+                                  >
+                                    {AUTH_SELECT_ORDER.map((a) => (
+                                      <option key={a} value={a}>
+                                        {WORKSHOP_AUTH_LABELS[a]}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <label className="sr-only" htmlFor={`ot-ws-${sid || idx}`}>
+                                    Estado del trabajo
+                                  </label>
+                                  <select
+                                    id={`ot-ws-${sid || idx}`}
+                                    className="max-w-[12rem] rounded-lg border border-[var(--color-panel-border)] bg-[var(--color-input-bg)] px-2 py-1 text-xs text-ink"
+                                    value={meta?.work_status ?? "pending"}
+                                    onChange={(e) =>
+                                      setItemWorkStatus(
+                                        idx,
+                                        e.target.value as WorkshopLineWorkStatus,
+                                      )
+                                    }
+                                  >
+                                    {(
+                                      Object.keys(
+                                        WORKSHOP_LINE_STATUS_LABELS,
+                                      ) as WorkshopLineWorkStatus[]
+                                    ).map((st) => (
+                                      <option key={st} value={st}>
+                                        {WORKSHOP_LINE_STATUS_LABELS[st]}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </>
                               ) : (
                                 <span className="text-[11px] text-ink-muted">
+                                  {WORKSHOP_AUTH_LABELS[auth ?? "authorized"]}
+                                  {" · "}
                                   {
                                     WORKSHOP_LINE_STATUS_LABELS[
                                       meta?.work_status ?? "pending"
@@ -1062,7 +1043,7 @@ export default function ServiceOrderEditor() {
                               )}
                               {(auth === "recommended" || auth === "rejected") &&
                               it.line_total > 0 ? (
-                                <p className="text-[11px] text-warning">
+                                <p className="basis-full text-[11px] text-warning">
                                   Sin autorización de cobro
                                 </p>
                               ) : null}

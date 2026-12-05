@@ -29,6 +29,7 @@ export const CHECKLIST_COMPONENT_FLAGS = [
   "homocinetica_rueda",
   "fuelle_transmision",
   "bujes_parrilla",
+  "parrillas_suspension",
   "extremos",
   "homocinetica_caja",
   "maza_rueda",
@@ -36,6 +37,86 @@ export const CHECKLIST_COMPONENT_FLAGS = [
 ] as const;
 
 export type ChecklistComponentFlag = (typeof CHECKLIST_COMPONENT_FLAGS)[number];
+
+/** Componentes que admiten lado izquierdo / derecho (además del flag legacy sin lado). */
+export const CHECKLIST_PAIRED_COMPONENTS = [
+  "cazoletas",
+  "precaps",
+  "fuelle_homocinetica",
+  "bieletas",
+  "rotulas",
+  "homocinetica_rueda",
+  "fuelle_transmision",
+  "bujes_parrilla",
+  "parrillas_suspension",
+  "extremos",
+  "homocinetica_caja",
+  "maza_rueda",
+  "buje_barra_estabilizadora",
+] as const satisfies readonly ChecklistComponentFlag[];
+
+export type ChecklistPairedComponent = (typeof CHECKLIST_PAIRED_COMPONENTS)[number];
+export type ChecklistComponentSide = "izq" | "der";
+export type ChecklistComponentSideKey = `${ChecklistPairedComponent}_${ChecklistComponentSide}`;
+export type ChecklistComponentKey = ChecklistComponentFlag | ChecklistComponentSideKey;
+
+export function isPairedComponent(flag: ChecklistComponentFlag): flag is ChecklistPairedComponent {
+  return (CHECKLIST_PAIRED_COMPONENTS as readonly string[]).includes(flag);
+}
+
+export function componentSideKey(
+  flag: ChecklistPairedComponent,
+  side: ChecklistComponentSide,
+): ChecklistComponentSideKey {
+  return `${flag}_${side}`;
+}
+
+export function getComponentSides(
+  components: Partial<Record<ChecklistComponentKey, boolean>> | undefined,
+  flag: ChecklistComponentFlag,
+): { izq: boolean; der: boolean; legacy: boolean } {
+  if (!components) return { izq: false, der: false, legacy: false };
+  if (!isPairedComponent(flag)) {
+    return { izq: false, der: false, legacy: !!components[flag] };
+  }
+  const izq = !!components[componentSideKey(flag, "izq")];
+  const der = !!components[componentSideKey(flag, "der")];
+  // Legacy: marcado sin lado (solo el flag base y ninguna side).
+  const legacy = !!components[flag] && !izq && !der;
+  return { izq, der, legacy };
+}
+
+/** True si el componente está en mal estado (legacy o con algún lado). */
+export function isComponentFlagged(
+  components: Partial<Record<ChecklistComponentKey, boolean>> | undefined,
+  flag: ChecklistComponentFlag,
+): boolean {
+  const sides = getComponentSides(components, flag);
+  return sides.legacy || sides.izq || sides.der || !!components?.[flag];
+}
+
+/**
+ * Actualiza izq/der de un componente pareado.
+ * Mantiene el flag base en true si hay algún lado (compatibilidad con lecturas viejas).
+ * Si se apagan ambos lados, borra base y sides.
+ */
+export function withComponentSides(
+  components: Partial<Record<ChecklistComponentKey, boolean>>,
+  flag: ChecklistPairedComponent,
+  next: { izq?: boolean; der?: boolean },
+): Partial<Record<ChecklistComponentKey, boolean>> {
+  const current = getComponentSides(components, flag);
+  const izq = next.izq !== undefined ? next.izq : current.izq;
+  const der = next.der !== undefined ? next.der : current.der;
+  const out: Partial<Record<ChecklistComponentKey, boolean>> = { ...components };
+  delete out[flag];
+  delete out[componentSideKey(flag, "izq")];
+  delete out[componentSideKey(flag, "der")];
+  if (izq) out[componentSideKey(flag, "izq")] = true;
+  if (der) out[componentSideKey(flag, "der")] = true;
+  if (izq || der) out[flag] = true;
+  return out;
+}
 
 /** Extras del asistente de ingreso (celular). Se guardan en checklist_json sin migración. */
 export interface WorkshopIntakeExtras {
@@ -265,7 +346,8 @@ export interface WorkshopChecklist {
   pct: Partial<Record<ChecklistPctKey, number>>;
   bad: Partial<Record<ChecklistPctKey | ChecklistTextKey, boolean>>;
   text: Partial<Record<ChecklistTextKey, string>>;
-  components: Partial<Record<ChecklistComponentFlag, boolean>>;
+  /** Flags base + opcionales `_izq` / `_der` para componentes pareados. */
+  components: Partial<Record<ChecklistComponentKey, boolean>>;
   toggles: Partial<Record<ChecklistToggleKey, boolean>>;
   motivo: string;
   /** Opcional: datos del wizard celular; parse tipado los conserva al re-guardar. */
@@ -355,11 +437,56 @@ export const CHECKLIST_COMPONENT_LABELS: Record<ChecklistComponentFlag, string> 
   homocinetica_rueda: "Homocinética L/rueda",
   fuelle_transmision: "Fuelle transmisión",
   bujes_parrilla: "Bujes de parrilla",
+  parrillas_suspension: "Parrillas de suspensión",
   extremos: "Extremos",
   homocinetica_caja: "Homocinética L/caja",
   maza_rueda: "Maza de rueda",
   buje_barra_estabilizadora: "Buje barra estabilizadora",
 };
+
+/** Etiqueta legible con lado (para hallazgos / resumen). */
+export function componentLabelWithSide(
+  flag: ChecklistComponentFlag,
+  side?: ChecklistComponentSide | "ambos" | "legacy",
+): string {
+  const base = CHECKLIST_COMPONENT_LABELS[flag];
+  if (side === "izq") return `${base} izquierda`;
+  if (side === "der") return `${base} derecha`;
+  if (side === "ambos") return `${base} (ambos)`;
+  return base;
+}
+
+/** Entradas de hallazgos por componente (respeta L/R y legacy). */
+export function listFlaggedComponentEntries(
+  components: Partial<Record<ChecklistComponentKey, boolean>> | undefined,
+): { key: string; flag: ChecklistComponentFlag; label: string }[] {
+  const out: { key: string; flag: ChecklistComponentFlag; label: string }[] = [];
+  for (const flag of CHECKLIST_COMPONENT_FLAGS) {
+    const sides = getComponentSides(components, flag);
+    if (sides.izq) {
+      out.push({
+        key: `comp:${flag}_izq`,
+        flag,
+        label: componentLabelWithSide(flag, "izq"),
+      });
+    }
+    if (sides.der) {
+      out.push({
+        key: `comp:${flag}_der`,
+        flag,
+        label: componentLabelWithSide(flag, "der"),
+      });
+    }
+    if (sides.legacy || (isComponentFlagged(components, flag) && !sides.izq && !sides.der)) {
+      out.push({
+        key: `comp:${flag}`,
+        flag,
+        label: componentLabelWithSide(flag, "legacy"),
+      });
+    }
+  }
+  return out;
+}
 
 const KNOWN_CHECKLIST_KEYS = new Set([
   "pct",
@@ -711,9 +838,7 @@ export function checklistSummaryLines(checklist: WorkshopChecklist): string[] {
   lines.push(...tiresSummaryLines(checklist.tires));
   lines.push(...bodyMarksSummaryLines(checklist.body_marks));
   lines.push(...inventorySummaryLines(checklist.inventory));
-  const comps = CHECKLIST_COMPONENT_FLAGS.filter((k) => checklist.components[k]).map(
-    (k) => CHECKLIST_COMPONENT_LABELS[k],
-  );
+  const comps = listFlaggedComponentEntries(checklist.components).map((e) => e.label);
   if (comps.length) lines.push(`Componentes en mal estado: ${comps.join(", ")}`);
   for (const key of Object.keys(CHECKLIST_TOGGLE_LABELS) as ChecklistToggleKey[]) {
     if (checklist.toggles[key] != null) {

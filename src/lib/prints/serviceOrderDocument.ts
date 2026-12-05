@@ -4,6 +4,7 @@ import { formatDateShort, formatMoney, formatQty } from "../format";
 import { formatVehicleLabel } from "../vehicleFormat";
 import { printHtml, escapeHtml } from "../printHtml";
 import { buildPrintFooter, buildPrintHeader } from "./printLayout";
+import { splitWorkMetaFromNotes } from "../workshopWorkMeta";
 
 const STATUS: Record<string, string> = {
   pending: "Pendiente",
@@ -13,6 +14,14 @@ const STATUS: Record<string, string> = {
   delivered: "Entregada",
   cancelled: "Cancelada",
 };
+
+/** Quita el sufijo «(mano de obra)» del nombre impreso (cliente no lo quiere en el papel). */
+function printItemLabel(name: string): string {
+  return name
+    .replace(/\s*\(\s*mano de obra\s*\)\s*$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 export async function printServiceOrderDocument(
   businessName: string,
@@ -32,7 +41,7 @@ export async function printServiceOrderDocument(
 
   const rows = items
     .map((it) => {
-      const label = it.is_labor ? `${it.name} (mano de obra)` : it.name;
+      const label = printItemLabel(it.name);
       return `<tr>
         <td>${escapeHtml(label)}</td>
         <td class="num">${formatQty(it.qty)}</td>
@@ -49,6 +58,8 @@ export async function printServiceOrderDocument(
     `Orden de servicio ${order.order_number} · ${STATUS[order.status] ?? order.status}`,
     `Fecha del trabajo: ${formatDateShort(order.service_date ?? order.created_at)}`,
   ]);
+
+  const humanNotes = splitWorkMetaFromNotes(order.notes).notes.trim();
 
   const body = `
     ${header}
@@ -82,12 +93,22 @@ export async function printServiceOrderDocument(
       <p class="grand">Total: ${formatMoney(order.total, currency)}</p>
     </div>
     ${
-      order.notes
-        ? `<div class="notes"><strong>Observaciones</strong><br/>${escapeHtml(order.notes)}</div>`
+      humanNotes
+        ? `<div class="notes"><strong>Observaciones</strong><br/>${escapeHtml(humanNotes)}</div>`
         : ""
     }
     ${buildPrintFooter(branding)}
   `;
 
-  printHtml(`OT ${order.order_number}`, body);
+  printHtml(
+    `OT ${order.order_number}`,
+    body,
+    `body { font-size: 14px !important; }
+     .print-meta p { font-size: 13px !important; }
+     th { font-size: 11px !important; }
+     td { font-size: 13.5px !important; padding: 10px 12px !important; }
+     .notes { font-size: 13.5px !important; }
+     .totals .grand { font-size: 20px !important; }
+     .muted, .print-contact, .print-footer { font-size: 11.5px !important; }`,
+  );
 }
