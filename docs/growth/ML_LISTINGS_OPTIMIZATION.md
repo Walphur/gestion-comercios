@@ -117,7 +117,17 @@ Usar los bloques «Pensado para…» de `marketing/mercadolibre/publicaciones.md
 - [ ] Clínica: no HC oficial / no receta electrónica
 - [ ] Promo primer mes: precio ML = cargo; renovación desde WalQo
 
-## 7. Checklist ML (operativo)
+## 7. Aplicación en vivo (2026-12-05)
+
+Hecho vía API con credenciales locales (`%LOCALAPPDATA%\WalQo\mercadolibre\credentials.json`):
+
+1. **Descripciones** — `node scripts/mercadolibre/publish.mjs --update-description` (12/12 OK).
+2. **Títulos** — User Products no acepta PUT `/items` con `title`/`family_name`. Se actualiza con `PUT /user-products-families/{family_id}` `{ family_name }`. `publish.mjs --update-title` ya usa ese endpoint. ML aplica Title Case (POS→Pos, ARCA→Arca, QR→Qr).
+3. **Fotos** — `publish.mjs --update-pictures` (12/12 OK). Solo `01–06` ML-safe; sin `00-portada-marca`.
+
+Verificar: `node scripts/mercadolibre/publish.mjs --status --verbose`
+
+## 8. Checklist ML (operativo)
 
 1. Actualizar título/descripcion en publicaciones vivas (`publish.mjs` / panel) con el texto de `publicaciones.md`.
 2. Reemplazar fotos solo con la galería ML-safe regenerada.
@@ -125,11 +135,14 @@ Usar los bloques «Pensado para…» de `marketing/mercadolibre/publicaciones.md
 4. Respuestas automáticas: `marketing/mercadolibre/respuestas-automaticas.json` (alineadas a 30 días / Web gastro si aplica).
 5. Portadas de marca: usar en Facebook/WhatsApp (`docs/growth/ml-portadas/`), no como portada ML.
 
-## 8. Archivos tocados
+## 9. Archivos tocados
 
 - `scripts/mercadolibre/listings.mjs` — títulos, alts, módulos, copy
+- `scripts/mercadolibre/publish.mjs` — `--update-title` vía user-products-families
 - `scripts/build-mercadolibre.mjs` — render portadas de marca
 - `marketing/mercadolibre/publicaciones.md` / `.json` — regenerados
 - `marketing/mercadolibre/*/01-portada.jpg` (+ extras) — regenerados ML-safe
 - `docs/growth/ml-portadas/*-portada-marca.jpg` — nuevas
 - este documento
+
+**Nota celulares:** ML pausó brevemente al poner «tienda» en el título; se revirtió al patrón IMEI/dólar y quedó `active` de nuevo.

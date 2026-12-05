@@ -382,10 +382,11 @@ ${entregaWeb(PERIODO_PRIMER_MES)}`,
   {
     slug: "celulares",
     rubro: "Venta de celulares / Electrónica",
-    title: "Sistema celulares IMEI garantía dólar stock y tienda",
+    // ML pausó la variante con «tienda» (título/fotos no coinciden). Volver al patrón IMEI/dólar.
+    title: "Sistema venta de celulares IMEI garantía stock dólar",
     title_alts: [
       "Software venta celulares IMEI garantía precios dólar",
-      "Sistema IMEI celulares stock garantía Tienda Nube",
+      "Sistema IMEI celulares stock garantía y precios dólar",
     ],
     category_hint: "Computación > Software > Gestión comercial / Otros (confirmar con el predictor de categorías)",
     ml_model: "WalQo Completo Celulares",

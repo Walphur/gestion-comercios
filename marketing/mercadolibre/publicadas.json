@@ -21,11 +21,11 @@
     "published_at": "2026-10-25T05:22:28.979Z"
   },
   "celulares": {
-    "id": "MLA2233131655",
-    "permalink": "http://articulo.mercadolibre.com.ar/MLA-2233131655-sistema-venta-de-celulares-imei-garantia-stock-dolar-_JM",
+    "id": "MLA4278617232",
+    "permalink": "http://articulo.mercadolibre.com.ar/MLA-4278617232-sistema-venta-de-celulares-imei-garantia-stock-dolar-_JM",
     "price": 1800,
     "status": "active",
-    "published_at": "2026-10-25T05:22:31.199Z"
+    "published_at": "2026-12-05T04:58:00.603Z"
   },
   "taller-mecanico": {
     "id": "MLA2233144683",
@@ -122,5 +122,13 @@
     "status": "closed",
     "published_at": "2026-10-25T05:22:35.415Z",
     "replaced_by": "MLA4127051552"
+  },
+  "celulares-replaced": {
+    "id": "MLA2233131655",
+    "permalink": "http://articulo.mercadolibre.com.ar/MLA-2233131655-sistema-venta-de-celulares-imei-garantia-stock-dolar-_JM",
+    "price": 1800,
+    "status": "closed",
+    "published_at": "2026-10-25T05:22:31.199Z",
+    "replaced_by": "MLA4278617232"
   }
 }

@@ -9,7 +9,7 @@ Una publicación por rubro, lista para copiar y pegar. Las imágenes están en l
 | Kiosco / Almacén (con carnicería y fiambrería por kilo) | Sistema POS kiosco almacén balanza stock factura ARCA | WalQo Completo | $1.800 | $137 |
 | Supermercado / Autoservicio | Software POS supermercado multi caja balanza stock ARCA | WalQo Pro | $1.800 | $137 |
 | Gastronomía / Restaurante / Bar / Cafetería | Sistema restaurante mesas QR comandas cocina en la web | WalQo Completo | $1.800 | $137 |
-| Venta de celulares / Electrónica | Sistema celulares IMEI garantía dólar stock y tienda | WalQo Completo | $1.800 | $137 |
+| Venta de celulares / Electrónica | Sistema venta de celulares IMEI garantía stock dólar | WalQo Completo | $1.800 | $137 |
 | Taller mecánico / Tren delantero | Software taller mecánico peritaje órdenes y turnos | WalQo Pro | $1.800 | $137 |
 | Peluquería / Barbería / Estética | Sistema peluquería barbería turnos online comisiones | WalQo Completo | $1.800 | $137 |
 | Consultorio / Clínica | Software consultorio agenda turnos pacientes odontograma | WalQo Pro | $1.800 | $137 |
@@ -337,11 +337,11 @@ Es un producto digital, no se envía nada físico. Después de la compra te mand
 
 ## Venta de celulares / Electrónica
 
-**Título** (52/60): `Sistema celulares IMEI garantía dólar stock y tienda`
+**Título** (52/60): `Sistema venta de celulares IMEI garantía stock dólar`
 
 **Alternativas de título:**
 - `Software venta celulares IMEI garantía precios dólar` (52/60)
-- `Sistema IMEI celulares stock garantía Tienda Nube` (49/60)
+- `Sistema IMEI celulares stock garantía y precios dólar` (53/60)
 
 **Módulos en portada de marca:** IMEI / serie · Garantía · Precios en USD · Toma de usados · Tienda web · Factura ARCA
 

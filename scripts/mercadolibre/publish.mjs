@@ -126,12 +126,28 @@ async function main() {
     if (published[item.slug] && !republish) {
       if (args.includes("--update-title")) {
         const { id } = published[item.slug];
-        let r = await api(token, "PUT", `/items/${id}`, { title: item.title });
-        if (!r.ok) r = await api(token, "PUT", `/items/${id}`, { family_name: item.title });
-        if (r.ok) console.log(`OK ${item.slug}: título «${r.data.title}» (${r.data.status})`);
-        else {
+        // User Products: el título se cambia por family_name vía /user-products-families/{family_id}
+        const cur = await api(token, "GET", `/items/${id}?attributes=family_id,status`);
+        const familyId = cur.data?.family_id;
+        let r;
+        if (familyId) {
+          r = await api(token, "PUT", `/user-products-families/${familyId}`, {
+            family_name: item.title,
+          });
+          if (r.ok) {
+            const after = await api(token, "GET", `/items/${id}?attributes=title,status`);
+            console.log(
+              `OK ${item.slug}: título «${after.data?.title ?? r.data.family_name}» (${after.data?.status ?? cur.data.status})`,
+            );
+          }
+        } else {
+          r = await api(token, "PUT", `/items/${id}`, { family_name: item.title });
+          if (!r.ok) r = await api(token, "PUT", `/items/${id}`, { title: item.title });
+          if (r.ok) console.log(`OK ${item.slug}: título «${r.data.title ?? item.title}» (${r.data.status})`);
+        }
+        if (!r?.ok) {
           failed++;
-          console.log(`X ${item.slug}: título (${r.status})\n${errorText(r.data)}`);
+          console.log(`X ${item.slug}: título (${r?.status ?? cur.status})\n${errorText(r?.data ?? cur.data)}`);
         }
         continue;
       }
