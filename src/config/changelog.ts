@@ -39,6 +39,17 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.70",
+    date: "2026-12-05",
+    items: [
+      {
+        kind: "arreglo",
+        text: "Los empleados ya no ven el costo en Productos.",
+        to: "/productos",
+      },
+    ],
+  },
+  {
     version: "1.3.69",
     date: "2026-12-05",
     items: [

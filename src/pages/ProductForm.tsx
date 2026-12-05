@@ -189,7 +189,8 @@ export default function ProductForm({
   onCatalogChanged,
 }: Props) {
   const { rubroDef, phoneStore, currency } = useAppConfig();
-  const { canViewStock } = useAuth();
+  const { can, canViewStock } = useAuth();
+  const canViewCost = can("view_profits") || can("manage_products");
   const { multiPhotos, webStore } = usePlanEntitlements();
   /** Plus edita ficha pero no ve/cambia cantidades ya cargadas; en alta sí puede poner stock inicial. */
   const lockExistingStock = Boolean(product) && !canViewStock;
@@ -654,8 +655,9 @@ export default function ProductForm({
                 : form.stock,
         min_stock: lockExistingStock ? (product?.min_stock ?? 0) : form.min_stock,
         price: usdPriced && usdRate > 0 ? usdToArs(priceUsd, usdRate) : form.price,
-        cost:
-          serviceItem && recipeItems.length > 0 && !(Number(form.cost) > 0)
+        cost: !canViewCost
+          ? (product?.cost ?? 0)
+          : serviceItem && recipeItems.length > 0 && !(Number(form.cost) > 0)
             ? Math.round(
                 recipeUnitCost(
                   recipeItems.map((item) => ({ qtyPerYield: item.qty, unitCost: item.cost })),
@@ -1436,32 +1438,36 @@ export default function ProductForm({
             {catalogService ? "Precio" : "Precio y stock"}
           </h3>
           <div className="pf-price-flow">
-            <NumericInput
-              label="Costo"
-              value={form.cost}
-              onChange={(v) => {
-                set("cost", v);
-                if (v > 0 && marginEdit !== "") {
-                  const m = Number(marginEdit);
-                  if (Number.isFinite(m)) {
-                    set("price", Math.round(v * (1 + m / 100) * 100) / 100);
-                  }
-                }
-              }}
-            />
-            <NumericInput
-              label="Margen % (sobre costo)"
-              value={marginEdit === "" ? 0 : marginEdit}
-              onChange={(v) => {
-                setMarginEdit(v);
-                if (form.cost > 0) {
-                  set("price", Math.round(form.cost * (1 + v / 100) * 100) / 100);
-                }
-              }}
-            />
-            <div className="pf-price-op" aria-hidden>
-              <ArrowRight size={18} />
-            </div>
+            {canViewCost ? (
+              <>
+                <NumericInput
+                  label="Costo"
+                  value={form.cost}
+                  onChange={(v) => {
+                    set("cost", v);
+                    if (v > 0 && marginEdit !== "") {
+                      const m = Number(marginEdit);
+                      if (Number.isFinite(m)) {
+                        set("price", Math.round(v * (1 + m / 100) * 100) / 100);
+                      }
+                    }
+                  }}
+                />
+                <NumericInput
+                  label="Margen % (sobre costo)"
+                  value={marginEdit === "" ? 0 : marginEdit}
+                  onChange={(v) => {
+                    setMarginEdit(v);
+                    if (form.cost > 0) {
+                      set("price", Math.round(form.cost * (1 + v / 100) * 100) / 100);
+                    }
+                  }}
+                />
+                <div className="pf-price-op" aria-hidden>
+                  <ArrowRight size={18} />
+                </div>
+              </>
+            ) : null}
             <div className="pf-sale">
               <NumericInput
                 className="pf-sale-input"
@@ -1470,7 +1476,7 @@ export default function ProductForm({
                 value={usdPriced && usdRate > 0 ? usdToArs(priceUsd, usdRate) : form.price}
                 onChange={(v) => {
                   set("price", v);
-                  if (form.cost > 0) {
+                  if (canViewCost && form.cost > 0) {
                     setMarginEdit(Math.round(((v - form.cost) / form.cost) * 1000) / 10);
                   } else {
                     setMarginEdit("");
@@ -1479,7 +1485,7 @@ export default function ProductForm({
               />
             </div>
           </div>
-          {form.cost > 0 && typeof form.price === "number" && (
+          {canViewCost && form.cost > 0 && typeof form.price === "number" && (
             <p className="pf-formula">
               Podés cargar el <strong>margen %</strong> o el <strong>precio de venta</strong>: se
               recalcula el otro. Margen actual:{" "}

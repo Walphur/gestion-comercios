@@ -785,9 +785,9 @@ export default function Products() {
       hasUnit: fields.unitMeasure,
       hasStock: clinicCatalog ? false : canViewStock,
       hasBrand: !clinicCatalog,
-      hasCost: !clinicCatalog,
+      hasCost: !clinicCatalog && canViewCost,
     }),
-    [fields.barcode, fields.unitMeasure, canViewStock, clinicCatalog],
+    [fields.barcode, fields.unitMeasure, canViewStock, clinicCatalog, canViewCost],
   );
   const {
     gridTemplate,

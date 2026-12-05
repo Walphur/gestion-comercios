@@ -499,7 +499,7 @@ export default function Stock() {
                         <StockSortButton label="Mín." column="min" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} className="products-list__sort--end" />
                       </th>
                     ) : null}
-                    {canViewStock ? (
+                    {canViewStock && canViewCost ? (
                       <th className="text-right">
                         <StockSortButton label="Valor costo" column="cost" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} className="products-list__sort--end" />
                       </th>
@@ -575,7 +575,7 @@ export default function Stock() {
                             {p.track_stock === 0 ? "—" : formatQty(p.min_stock)}
                           </td>
                         ) : null}
-                        {canViewStock ? (
+                        {canViewStock && canViewCost ? (
                           <td className="text-right tabular-nums">
                             {p.track_stock === 0
                               ? "—"
@@ -610,7 +610,12 @@ export default function Stock() {
                       {variantsOpen && !variantsLoaded ? (
                         <tr className="stock-variant-row">
                           <td
-                            colSpan={4 + (canViewStock ? 3 : 0) + (canManageStock ? 1 : 0)}
+                            colSpan={
+                              4 +
+                              (canViewStock ? 2 : 0) +
+                              (canViewStock && canViewCost ? 1 : 0) +
+                              (canManageStock ? 1 : 0)
+                            }
                             className="text-sm text-ink-muted"
                           >
                             Cargando modelos…
@@ -620,7 +625,12 @@ export default function Stock() {
                       {variantsOpen && variantsLoaded && variants.length === 0 ? (
                         <tr className="stock-variant-row">
                           <td
-                            colSpan={4 + (canViewStock ? 3 : 0) + (canManageStock ? 1 : 0)}
+                            colSpan={
+                              4 +
+                              (canViewStock ? 2 : 0) +
+                              (canViewStock && canViewCost ? 1 : 0) +
+                              (canManageStock ? 1 : 0)
+                            }
                             className="text-sm text-ink-muted"
                           >
                             Este producto no tiene modelos cargados.
@@ -661,7 +671,7 @@ export default function Stock() {
                                     {p.track_stock === 0 ? "—" : formatQty(v.min_stock)}
                                   </td>
                                 ) : null}
-                                {canViewStock ? (
+                                {canViewStock && canViewCost ? (
                                   <td className="text-right tabular-nums">
                                     {p.track_stock === 0
                                       ? "—"

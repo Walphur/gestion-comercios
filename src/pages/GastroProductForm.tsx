@@ -17,6 +17,7 @@ import { Modal, Input, NumericField, NumericInput, Select, Button } from "../com
 import { KeyCap } from "../components/KeyboardShortcut";
 import ProductThumb from "../components/ProductThumb";
 import { useAppConfig } from "../context/AppConfig";
+import { useAuth } from "../context/AuthContext";
 import ListPriceField from "../components/ListPriceField";
 import { createProduct, listProducts, saveProductListPrice, updateProduct } from "../db/products";
 import { createCategory } from "../db/categories";
@@ -184,6 +185,8 @@ export default function GastroProductForm({
   onCatalogChanged,
 }: Props) {
   const { currency, rubroDef, tablesEnabled, kitchenEnabled } = useAppConfig();
+  const { can } = useAuth();
+  const canViewCost = can("view_profits") || can("manage_products");
   const [pickedKind, setPickedKind] = useState<GastroCreateKind | null>(null);
   const [stations, setStations] = useState<KitchenStation[]>([]);
   const [form, setForm] = useState<ProductInput>({
@@ -493,7 +496,7 @@ export default function GastroProductForm({
       setError("Agregá al menos un insumo a la receta.");
       return;
     }
-    if (isPrepared && calculatedRecipeCost <= 0) {
+    if (canViewCost && isPrepared && calculatedRecipeCost <= 0) {
       setError("La receta no tiene costo: cargá el costo de los insumos.");
       return;
     }
@@ -531,8 +534,9 @@ export default function GastroProductForm({
         track_stock: trackStock,
         show_on_menu: showOnMenu,
         stock: trackStock ? form.stock : 0,
-        cost:
-          isPrepared && calculatedRecipeCost > 0
+        cost: !canViewCost
+          ? (product?.cost ?? 0)
+          : isPrepared && calculatedRecipeCost > 0
             ? Math.round(calculatedRecipeCost * 100) / 100
             : isKit && kitCost > 0
               ? Math.round(kitCost * 100) / 100
@@ -931,11 +935,13 @@ export default function GastroProductForm({
                     value={form.price}
                     onChange={(v) => set("price", v)}
                   />
-                  <NumericInput
-                    label="Costo"
-                    value={form.cost}
-                    onChange={(v) => set("cost", v)}
-                  />
+                  {canViewCost ? (
+                    <NumericInput
+                      label="Costo"
+                      value={form.cost}
+                      onChange={(v) => set("cost", v)}
+                    />
+                  ) : null}
                   <NumericInput
                     label="Stock actual"
                     value={form.stock}
@@ -965,11 +971,13 @@ export default function GastroProductForm({
 
               {createKind === "ingredient" && (
                 <>
-                  <NumericInput
-                    label="Costo"
-                    value={form.cost}
-                    onChange={(v) => set("cost", v)}
-                  />
+                  {canViewCost ? (
+                    <NumericInput
+                      label="Costo"
+                      value={form.cost}
+                      onChange={(v) => set("cost", v)}
+                    />
+                  ) : null}
                   <Select
                     label="Proveedor"
                     value={form.supplier_id ?? ""}
@@ -1042,14 +1050,16 @@ export default function GastroProductForm({
                     value={form.price}
                     onChange={(v) => set("price", v)}
                   />
-                  <div>
-                    <p className="mb-1 text-xs font-medium text-ink-muted">Costo calculado</p>
-                    <p className="text-sm tabular-nums text-ink">
-                      {currency}
-                      {calculatedRecipeCost.toFixed(2)}
-                      <span className="ml-1 text-xs text-ink-muted">/ {form.unit}</span>
-                    </p>
-                  </div>
+                  {canViewCost ? (
+                    <div>
+                      <p className="mb-1 text-xs font-medium text-ink-muted">Costo calculado</p>
+                      <p className="text-sm tabular-nums text-ink">
+                        {currency}
+                        {calculatedRecipeCost.toFixed(2)}
+                        <span className="ml-1 text-xs text-ink-muted">/ {form.unit}</span>
+                      </p>
+                    </div>
+                  ) : null}
                   {form.prepare_mode !== "on_demand" && (
                     <>
                       <NumericInput
@@ -1074,13 +1084,15 @@ export default function GastroProductForm({
                     value={form.price}
                     onChange={(v) => set("price", v)}
                   />
-                  <div>
-                    <p className="mb-1 text-xs font-medium text-ink-muted">Costo componentes</p>
-                    <p className="text-sm tabular-nums text-ink">
-                      {currency}
-                      {kitCost.toFixed(2)}
-                    </p>
-                  </div>
+                  {canViewCost ? (
+                    <div>
+                      <p className="mb-1 text-xs font-medium text-ink-muted">Costo componentes</p>
+                      <p className="text-sm tabular-nums text-ink">
+                        {currency}
+                        {kitCost.toFixed(2)}
+                      </p>
+                    </div>
+                  ) : null}
                 </>
               )}
               </div>
@@ -1121,8 +1133,9 @@ export default function GastroProductForm({
                         <div className="min-w-0">
                           <p className="truncate text-sm text-ink">{r.name}</p>
                           <p className="text-[11px] text-ink-muted">
-                            {currency}
-                            {r.cost}/{r.unit} · stock {r.stock}
+                            {canViewCost
+                              ? `${currency}${r.cost}/${r.unit} · stock ${r.stock}`
+                              : `${r.unit} · stock ${r.stock}`}
                           </p>
                         </div>
                         <NumericField
@@ -1229,9 +1242,9 @@ export default function GastroProductForm({
                         <div className="min-w-0">
                           <p className="truncate text-sm text-ink">{k.name}</p>
                           <p className="text-[11px] text-ink-muted">
-                            costo {currency}
-                            {((k.cost ?? 0) * k.qty).toFixed(2)} · stock {k.stock ?? "—"}{" "}
-                            {k.unit ?? ""}
+                            {canViewCost
+                              ? `costo ${currency}${((k.cost ?? 0) * k.qty).toFixed(2)} · stock ${k.stock ?? "—"} ${k.unit ?? ""}`
+                              : `stock ${k.stock ?? "—"} ${k.unit ?? ""}`}
                           </p>
                         </div>
                         <NumericField
