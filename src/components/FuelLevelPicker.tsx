@@ -279,27 +279,6 @@ export default function FuelLevelPicker({ pct, gauge, onChange, disabled }: Prop
           </button>
         </div>
 
-        <div className="mt-2 flex min-w-0 flex-wrap gap-1.5">
-          {[0, 25, 50, 75, 100].map((v) => {
-            const lab = fuelLevelFromPct(v);
-            const on = pct != null && Math.abs(pct - v) < 3;
-            return (
-              <button
-                key={v}
-                type="button"
-                disabled={disabled}
-                onClick={() => emit(onChange, v, gauge)}
-                className={`rounded-full border px-2.5 py-1 text-xs font-medium ${
-                  on
-                    ? "border-[var(--color-success)] bg-[var(--color-success-bg)] text-semantic-success"
-                    : "border-[var(--color-panel-border)] text-ink-muted hover:text-ink"
-                }`}
-              >
-                {lab}
-              </button>
-            );
-          })}
-        </div>
       </div>
     </div>
   );

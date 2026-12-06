@@ -45,11 +45,14 @@ export const BODY_SVG_DEFS: Record<BodySvgViewId, BodySvgDef> = {
 
 export const BODY_SVG_VIEWBOX = "0 0 120 100";
 
-/** Imports Vite de los croquis del usuario (mismo asset que el teléfono). */
+/**
+ * Croquis originales del usuario (PNG con fondo negro → transparente).
+ * Phone usa JPG compacto vía tallerCroquisData; desktop/web usa PNG.
+ */
 export const BODY_CROQUIS_IMAGES: Record<BodySvgViewId, string> = {
-  front: new URL("../../assets/workshop/croquis/view-front.jpg", import.meta.url).href,
-  rear: new URL("../../assets/workshop/croquis/view-rear.jpg", import.meta.url).href,
-  top: new URL("../../assets/workshop/croquis/view-top.jpg", import.meta.url).href,
-  left: new URL("../../assets/workshop/croquis/view-left.jpg", import.meta.url).href,
-  right: new URL("../../assets/workshop/croquis/view-right.jpg", import.meta.url).href,
+  front: new URL("../../assets/workshop/croquis/view-front.png", import.meta.url).href,
+  rear: new URL("../../assets/workshop/croquis/view-rear.png", import.meta.url).href,
+  top: new URL("../../assets/workshop/croquis/view-top.png", import.meta.url).href,
+  left: new URL("../../assets/workshop/croquis/view-left.png", import.meta.url).href,
+  right: new URL("../../assets/workshop/croquis/view-right.png", import.meta.url).href,
 };

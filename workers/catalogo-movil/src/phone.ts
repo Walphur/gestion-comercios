@@ -318,6 +318,39 @@ const _PHONE_PAGE = `<!DOCTYPE html>
   .tabbar button span { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tabbar svg { width: 22px; height: 22px; }
   .tabbar button.on { color: #fb923c; }
+  /* Durante el wizard de peritaje: sin tabbar (libera espacio; Atrás/Guardar/Siguiente alcanzan) */
+  body.taller-wiz-active #tabbar { display: none !important; }
+  body.taller-wiz-active {
+    --taller-tabbar-stack: calc(10px + env(safe-area-inset-bottom));
+  }
+  body.taller-wiz-active #tallerIngresoView:not(.hidden) {
+    padding-bottom: calc(var(--taller-actions-h) + var(--taller-tabbar-stack) + var(--taller-kb-inset) + 28px);
+  }
+  body.taller-wiz-active .taller-wiz-actions {
+    bottom: calc(8px + env(safe-area-inset-bottom) + var(--taller-kb-inset));
+  }
+  .pct-slider-wrap { margin-top: 10px; }
+  .pct-slider {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; margin: 0;
+  }
+  .pct-slider:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+  .pct-slider::-webkit-slider-runnable-track {
+    height: 12px; border-radius: 999px; background: #e2e8f0;
+  }
+  .pct-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 28px; height: 28px; border-radius: 999px;
+    background: #0f172a; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(15,23,42,.35);
+    margin-top: -8px; cursor: pointer;
+  }
+  .pct-slider::-moz-range-track { height: 12px; border-radius: 999px; background: #e2e8f0; border: 0; }
+  .pct-slider::-moz-range-thumb {
+    width: 28px; height: 28px; border-radius: 999px; background: #0f172a; border: 3px solid #fff;
+    box-shadow: 0 1px 4px rgba(15,23,42,.35); cursor: pointer;
+  }
+  @media (prefers-color-scheme: dark) {
+    .pct-slider::-webkit-slider-runnable-track, .pct-slider::-moz-range-track { background: #334155; }
+    .pct-slider::-webkit-slider-thumb, .pct-slider::-moz-range-thumb { background: #f8fafc; border-color: #0f172a; }
+  }
   .cartfab {
     position: fixed; z-index: 24;
     right: max(16px, calc(50vw - 304px));
@@ -779,6 +812,9 @@ const _PHONE_PAGE = `<!DOCTYPE html>
     .body-map-card { background: #0f172a; border-color: #475569; }
     .body-map-card svg { color: #cbd5e1; }
     .body-map-card svg .bm-glass { fill: transparent; }
+    .body-mark-list li { background: #1e293b; border-color: #334155; color: #e2e8f0; }
+    .body-mark-list li.on { border-color: #60a5fa; background: #1e3a5f; }
+    .body-mark-edit { background: #111827; border-color: #334155; }
     .obs-field .obs-lab span { color: #e2e8f0; }
     .tablero-group { background: var(--panel); border-color: var(--panel-border); }
     .tablero-group > .ttl { color: #f1f5f9; }
@@ -839,7 +875,7 @@ const _PHONE_PAGE = `<!DOCTYPE html>
     .body-map-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   .body-map-card {
-    background: var(--field-bg); border: 1px dashed var(--panel-border); border-radius: 14px; padding: 8px; min-width: 0; color: var(--ink);
+    background: var(--field-bg); border: 1px solid var(--panel-border); border-radius: 14px; padding: 8px; min-width: 0; color: var(--ink);
     box-shadow: none;
   }
   .body-map-card .lab { text-align: center; font-size: 0.74rem; font-weight: 750; color: var(--muted); margin-bottom: 4px; }
@@ -902,6 +938,7 @@ const _PHONE_PAGE = `<!DOCTYPE html>
   .body-mark-edit .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
   .body-mark-list { margin: 8px 0 0; padding: 0; list-style: none; }
   .body-mark-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 8px 10px; margin-bottom: 6px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; color: #0f172a; font-size: 0.78rem; }
+  .body-mark-list li.on { border-color: #2563eb; background: #eff6ff; }
   .body-mark-list button { width: auto; min-height: 36px; padding: 6px 10px; background: transparent; color: #dc2626; border: 0; font-size: 0.75rem; }
   .inv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 10px; min-width: 0; }
   @media (min-width: 480px) { .inv-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -2306,12 +2343,14 @@ function renderTallerFuelUi(intake) {
       return { x: 100 + Math.sin(rad) * r, y: 100 - Math.cos(rad) * r };
     }
     var reserveEnd = fuelArcPoint(12.5, 80);
+    var goodStart = fuelArcPoint(40, 80);
     var tickLabs = { 0: "E", 25: "1/4", 50: "1/2", 75: "3/4", 100: "F" };
     html += '<svg class="fuel-analog" viewBox="0 0 200 120" data-fuel-analog="1" role="slider" aria-valuemin="0" aria-valuemax="100"'
       + (pct == null ? "" : ' aria-valuenow="' + pct + '"')
       + ' aria-valuetext="' + esc(label) + '" aria-label="Nivel de combustible">'
-      + '<path d="M20 100 A80 80 0 0 0 180 100" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" opacity="0.28"/>'
-      + '<path d="M20 100 A80 80 0 0 0 ' + reserveEnd.x.toFixed(2) + " " + reserveEnd.y.toFixed(2) + '" fill="none" stroke="#dc2626" stroke-width="11" stroke-linecap="round" opacity="0.9"/>'
+      + '<path d="M20 100 A80 80 0 0 0 180 100" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" opacity="0.22"/>'
+      + '<path d="M20 100 A80 80 0 0 0 ' + reserveEnd.x.toFixed(2) + " " + reserveEnd.y.toFixed(2) + '" fill="none" stroke="#dc2626" stroke-width="11" stroke-linecap="round" opacity="0.85"/>'
+      + '<path d="M' + goodStart.x.toFixed(2) + " " + goodStart.y.toFixed(2) + ' A80 80 0 0 0 180 100" fill="none" stroke="#16a34a" stroke-width="11" stroke-linecap="round" opacity="0.55"/>'
       + [0, 25, 50, 75, 100].map(function (m) {
         var inner = fuelArcPoint(m, 66);
         var outer = fuelArcPoint(m, 80);
@@ -2338,13 +2377,6 @@ function renderTallerFuelUi(intake) {
   }
   html += '<div class="fuel-meta"><span class="lab">' + esc(label) + "</span>"
     + '<button type="button" data-fuel-clear="1"' + (pct == null ? ' class="on"' : "") + ">Sin indicar</button>"
-    + "</div>"
-    + '<div class="chip-row cols-4" style="margin-top:8px">'
-    + [0, 25, 50, 75, 100].map(function (v) {
-      var lab = tallerFuelLevelFromPct(v);
-      var on = pct != null && Math.abs(pct - v) < 3;
-      return '<button type="button" data-fuel-snap="' + v + '"' + (on ? ' class="on"' : "") + ">" + esc(lab) + "</button>";
-    }).join("")
     + "</div></div>";
   return html;
 }
@@ -2772,7 +2804,9 @@ function renderTallerBodyMapUi(marks) {
   if (marks.length) {
     html += '<div class="body-mark-counts">'
       + TALLER_BODY_KINDS.filter(function (k) { return counts[k.id]; }).map(function (k) {
-        return '<span style="color:' + k.color + '">' + k.glyph + ' ' + counts[k.id] + ' ' + esc(k.label.toLowerCase()) + (counts[k.id] > 1 ? 's' : '') + '</span>';
+        var n = counts[k.id];
+        var lab = k.id === "rayon" ? (n > 1 ? "rayones" : "rayón") : (k.label.toLowerCase() + (n > 1 ? "s" : ""));
+        return '<span style="color:' + k.color + '">' + k.glyph + ' ' + n + ' ' + esc(lab) + '</span>';
       }).join("")
       + "</div>";
   }
@@ -2806,12 +2840,14 @@ function renderTallerBodyMapUi(marks) {
         return '<button type="button" data-body-rekind="' + esc(selected.id) + '" data-v="' + k.id + '"' + (tallerCoerceBodyKind(selected.kind) === k.id ? ' class="on"' : "") + ">" + k.glyph + " " + esc(k.label) + "</button>";
       }).join("")
       + "</div></div>";
-  } else if (marks.length) {
+  }
+  if (marks.length) {
     html += '<ul class="body-mark-list">'
       + marks.map(function (m) {
         var viewLab = (TALLER_BODY_VIEWS.find(function (v) { return v.id === m.view; }) || {}).label || m.view;
         var meta = tallerBodyKindMeta(m.kind);
-        return '<li><button type="button" data-body-sel="' + esc(m.id) + '" style="flex:1;text-align:left;background:transparent;color:inherit;border:0;padding:0;min-height:0">'
+        var sel = selected && selected.id === m.id;
+        return '<li' + (sel ? ' class="on"' : "") + '><button type="button" data-body-sel="' + esc(m.id) + '" style="flex:1;text-align:left;background:transparent;color:inherit;border:0;padding:0;min-height:0">'
           + '<span style="color:' + meta.color + ';font-weight:800;margin-right:4px">' + meta.glyph + "</span>"
           + esc(viewLab) + " · " + esc(meta.label) + (m.note ? " — " + esc(m.note) : "")
           + "</button>"
@@ -3025,16 +3061,16 @@ function tallerPctWearLabel(n, badOn) {
 }
 function tallerPctField(id, label, value, badOn) {
   var n = value == null ? 100 : Number(value);
+  if (!isFinite(n)) n = 100;
+  n = Math.max(0, Math.min(100, Math.round(n)));
   var wear = tallerPctWearLabel(n, badOn);
   return '<div class="pct-block" data-pct="' + id + '">'
     + '<div class="pct-head"><span>' + esc(label) + '</span><span class="pct-val" id="' + id + 'Val">' + n + "%</span></div>"
     + '<div class="pct-fill' + tallerPctTone(n) + '" id="' + id + 'Fill"><i style="width:' + n + '%"></i></div>'
     + '<span class="pct-tone ' + wear.cls + '" id="' + id + 'Tone">' + esc(wear.text) + "</span>"
     + '<input type="hidden" id="' + id + '" value="' + n + '" />'
-    + '<div class="pct-chips" data-pct-chips="' + id + '">'
-    + TALLER_PCT_STEPS.map(function (s) {
-      return '<button type="button" data-pct-set="' + id + '" data-v="' + s + '"' + (s === n ? ' class="on"' : "") + ">" + s + "%</button>";
-    }).join("")
+    + '<div class="pct-slider-wrap">'
+    + '<input type="range" class="pct-slider" id="' + id + 'Range" data-pct-range="' + id + '" min="0" max="100" step="1" value="' + n + '" aria-label="' + esc(label) + ' desgaste" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + n + '" />'
     + "</div>"
     + '<label class="taller-chip" style="margin-top:8px"><input type="checkbox" id="' + id + 'Bad"' + (badOn ? " checked" : "") + ' /> En mal estado</label>'
     + "</div>";
@@ -3089,11 +3125,49 @@ function tallerToggleField(id, label, state) {
     + "</div></div>";
 }
 var tallerBodyMarkGuard = 0;
+function tallerPaintPctLive(id, n, badOn) {
+  n = Math.max(0, Math.min(100, Math.round(Number(n) || 0)));
+  var hidden = $(id);
+  var fill = $(id + "Fill");
+  var val = $(id + "Val");
+  var toneEl = $(id + "Tone");
+  var range = $(id + "Range");
+  if (hidden) hidden.value = String(n);
+  if (range && Number(range.value) !== n) range.value = String(n);
+  if (range) range.setAttribute("aria-valuenow", String(n));
+  if (fill) {
+    fill.className = "pct-fill" + tallerPctTone(n);
+    fill.innerHTML = '<i style="width:' + n + '%"></i>';
+  }
+  if (val) val.textContent = n + "%";
+  if (toneEl) {
+    var wear = tallerPctWearLabel(n, !!badOn);
+    toneEl.className = "pct-tone " + wear.cls;
+    toneEl.textContent = wear.text;
+  }
+}
 function bindTallerIngresoControls(root) {
   // Bind once on the stable #tallerIngresoBody node. Replacing innerHTML does NOT
   // clear listeners on the root — removing data-bound and re-binding caused N marks per tap.
   if (!root || root.getAttribute("data-bound") === "1") return;
   root.setAttribute("data-bound", "1");
+  root.addEventListener("input", function (ev) {
+    var t = ev.target;
+    if (!t || !t.getAttribute) return;
+    var pctRange = t.getAttribute("data-pct-range");
+    if (!pctRange) return;
+    var badEl = $(pctRange + "Bad");
+    tallerPaintPctLive(pctRange, t.value, !!(badEl && badEl.checked));
+  });
+  root.addEventListener("change", function (ev) {
+    var t = ev.target;
+    if (!t || t.id == null) return;
+    if (/Bad$/.test(t.id) && t.type === "checkbox") {
+      var base = t.id.replace(/Bad$/, "");
+      var hidden = $(base);
+      tallerPaintPctLive(base, hidden ? hidden.value : 100, !!t.checked);
+    }
+  });
   root.addEventListener("click", function (ev) {
     var t = ev.target.closest
       ? (ev.target.closest("[data-pct-set],[data-chip-set],[data-oil-set],[data-tog-set],[data-comp-btn],[data-comp-side],[data-fuel-set],[data-fuel-gauge],[data-fuel-clear],[data-fuel-snap],[data-work-set],[data-tire-pct],[data-tire-fault],[data-tire-spare],[data-body-kind],[data-body-view],[data-body-del],[data-body-sel],[data-body-close],[data-body-rekind],[data-mark-id],[data-inv-chip]") || ev.target)
@@ -3266,26 +3340,9 @@ function bindTallerIngresoControls(root) {
     }
     var pctSet = t.getAttribute("data-pct-set");
     if (pctSet) {
-      var hidden = $(pctSet);
       var n = Number(t.getAttribute("data-v") || "0");
-      if (hidden) hidden.value = String(n);
-      var fill = $(pctSet + "Fill");
-      var val = $(pctSet + "Val");
-      var toneEl = $(pctSet + "Tone");
       var badEl = $(pctSet + "Bad");
-      if (fill) {
-        fill.className = "pct-fill" + tallerPctTone(n);
-        fill.innerHTML = '<i style="width:' + n + '%"></i>';
-      }
-      if (val) val.textContent = n + "%";
-      if (toneEl) {
-        var wear = tallerPctWearLabel(n, !!(badEl && badEl.checked));
-        toneEl.className = "pct-tone " + wear.cls;
-        toneEl.textContent = wear.text;
-      }
-      root.querySelectorAll('[data-pct-set="' + pctSet + '"]').forEach(function (btn) {
-        btn.classList.toggle("on", Number(btn.getAttribute("data-v")) === n);
-      });
+      tallerPaintPctLive(pctSet, n, !!(badEl && badEl.checked));
       return;
     }
     var chipSet = t.getAttribute("data-chip-set");
@@ -3427,7 +3484,8 @@ function layoutTallerWizardChrome() {
   var actions = $("tallerWizardActions");
   var progress = $("tallerWizardProgress");
   var ingresoOn = $("tallerIngresoView") && !$("tallerIngresoView").classList.contains("hidden");
-  if (!tab) return;
+  document.body.classList.toggle("taller-wiz-active", !!ingresoOn);
+  if (!tab && !ingresoOn) return;
   var vv = window.visualViewport;
   var layoutH = window.innerHeight || 0;
   var visH = vv && vv.height ? vv.height : layoutH;
@@ -3435,13 +3493,18 @@ function layoutTallerWizardChrome() {
   var kbInset = Math.max(0, Math.round(layoutH - visH - (vv && vv.offsetTop ? vv.offsetTop : 0)));
   if (kbInset < 48) kbInset = 0;
   root.style.setProperty("--taller-kb-inset", kbInset + "px");
-  var tabTop = tab.getBoundingClientRect().top;
-  var tabStack = Math.max(56, Math.ceil((vv ? vv.height + (vv.offsetTop || 0) : layoutH) - tabTop));
-  if (kbInset > 0) {
-    /* Con teclado, priorizar el campo: no sumar tabbar fantasma bajo el teclado */
-    tabStack = Math.max(12, Math.min(tabStack, 28));
+  var tabStack;
+  if (ingresoOn) {
+    /* Tabbar oculta: solo safe-area + holgura */
+    tabStack = kbInset > 0 ? Math.max(8, Math.min(24, kbInset)) : 12;
+  } else if (tab) {
+    var tabTop = tab.getBoundingClientRect().top;
+    tabStack = Math.max(56, Math.ceil((vv ? vv.height + (vv.offsetTop || 0) : layoutH) - tabTop));
+    if (kbInset > 0) tabStack = Math.max(12, Math.min(tabStack, 28));
+  } else {
+    tabStack = 56;
   }
-  var actionsBottom = tabStack + 8;
+  var actionsBottom = tabStack + (ingresoOn ? 4 : 8);
   root.style.setProperty("--taller-tabbar-stack", actionsBottom + "px");
   if (progress && ingresoOn && !progress.classList.contains("hidden")) {
     var ph = Math.ceil(progress.getBoundingClientRect().height);
@@ -3461,8 +3524,8 @@ function layoutTallerWizardChrome() {
     } else {
       actions.style.bottom = actionsBottom + "px";
       var ah = Math.ceil(actions.getBoundingClientRect().height);
-      if (ah < 40) ah = 60;
-      root.style.setProperty("--taller-actions-h", (ah + 10) + "px");
+      if (ah < 40) ah = 52;
+      root.style.setProperty("--taller-actions-h", (ah + 8) + "px");
     }
   } else {
     root.style.setProperty("--taller-actions-h", "0px");
@@ -3735,59 +3798,59 @@ function renderTallerStepBody() {
       + '<label>Motivo</label><textarea id="tiMotivo" rows="2" placeholder="Ruidos, trabajo pedido…">' + esc(d.checklist.motivo) + '</textarea>'
       + '</div>';
   } else if (tallerWizStep === 2) {
-    html += '<p class="note">Bueno / Regular / Malo / Cambiar / No revisado. Desgaste en % con color.</p>'
-      + '<div class="tablero-group"><div class="ttl">Tren delantero y suspensión</div>'
-      + '<p class="sub">Amortiguadores y desgaste general</p>'
+    function renderCompCards(ids) {
+      var compsMap = d.checklist.components || {};
+      return '<div class="taller-chipgrid">' + ids.map(function (id) {
+        var meta = TALLER_COMPONENTS.find(function (c) { return c[0] === id; });
+        if (!meta) return "";
+        var izqOn = !!compsMap[id + "_izq"];
+        var derOn = !!compsMap[id + "_der"];
+        var legacyOn = !!compsMap[id] && !izqOn && !derOn;
+        if (TALLER_PAIRED_COMPONENTS[id]) {
+          var any = izqOn || derOn || legacyOn;
+          return '<div class="taller-comp-card' + (any ? " on" : "") + '" data-comp-card="' + id + '">'
+            + '<div class="comp-name">' + esc(meta[1]) + (legacyOn ? ' <span class="note">(sin lado)</span>' : "") + "</div>"
+            + '<div class="taller-comp-sides">'
+            + '<button type="button" class="taller-comp-side' + (izqOn ? " on" : "") + '" data-comp-side="izq"><input type="checkbox" data-comp="' + id + '_izq" data-comp-base="' + id + '"' + (izqOn ? " checked" : "") + ' tabindex="-1" /> Izquierda</button>'
+            + '<button type="button" class="taller-comp-side' + (derOn ? " on" : "") + '" data-comp-side="der"><input type="checkbox" data-comp="' + id + '_der" data-comp-base="' + id + '"' + (derOn ? " checked" : "") + ' tabindex="-1" /> Derecha</button>'
+            + "</div></div>";
+        }
+        var on = !!compsMap[id];
+        return '<button type="button" class="taller-chip' + (on ? " on" : "") + '" data-comp-btn data-comp="' + id + '"><input type="checkbox" data-comp="' + id + '"' + (on ? " checked" : "") + ' tabindex="-1" /> ' + esc(meta[1]) + "</button>";
+      }).join("") + "</div>";
+    }
+    var frontCompIds = ["rotulas", "bieletas", "cazoletas", "precaps", "extremos", "fuelle_homocinetica", "homocinetica_rueda", "maza_rueda"];
+    var rearCompIds = ["bujes_parrilla", "parrillas_suspension", "buje_barra_estabilizadora", "fuelle_transmision", "homocinetica_caja"];
+    html += '<div class="tablero-group"><div class="ttl">Tren delantero</div>'
+      + '<p class="sub">Desgaste general del eje delantero · mal estado por lado</p>'
       + tallerPctField("tiAmortDel", "Amortiguadores delanteros", d.checklist.pct.amortiguadores_del, d.checklist.bad.amortiguadores_del)
-      + tallerPctField("tiAmortTras", "Amortiguadores traseros", d.checklist.pct.amortiguadores_tras, d.checklist.bad.amortiguadores_tras)
+      + tallerChipField("tiResortes", "Resortes", TALLER_COND_UI, d.checklist.text.resortes || "")
+      + tallerChipField("tiRuleDel", "Rulemán delantero", TALLER_COND_UI, d.checklist.text.ruleman_del || "")
+      + tallerChipField("tiFuelleDir", "Fuelle de dirección", TALLER_COND_UI, d.checklist.text.fuelle_direccion || "")
+      + renderCompCards(frontCompIds)
       + "</div>"
       + '<div class="tablero-group"><div class="ttl">Frenos</div>'
-      + '<p class="sub">Discos y pastillas</p>'
+      + '<p class="sub">Desgaste de discos y pastillas</p>'
       + tallerPctField("tiDiscos", "Discos de freno", d.checklist.pct.discos_freno, d.checklist.bad.discos_freno)
       + tallerPctField("tiPastillas", "Pastillas de freno", d.checklist.pct.pastillas_freno, d.checklist.bad.pastillas_freno)
       + "</div>"
-      + '<div class="tablero-group"><div class="ttl">Estado de piezas</div>'
-      + '<p class="sub">Bueno · Regular · Malo · Cambiar · No revisado</p>'
-      + tallerChipField("tiResortes", "Resortes", TALLER_COND_UI, d.checklist.text.resortes || "")
-      + tallerChipField("tiRuleDel", "Rulemán delantero", TALLER_COND_UI, d.checklist.text.ruleman_del || "")
+      + '<div class="tablero-group"><div class="ttl">Tren trasero</div>'
+      + '<p class="sub">Desgaste general del eje trasero · mal estado por lado</p>'
+      + tallerPctField("tiAmortTras", "Amortiguadores traseros", d.checklist.pct.amortiguadores_tras, d.checklist.bad.amortiguadores_tras)
       + tallerChipField("tiRuleTras", "Rulemán trasero", TALLER_COND_UI, d.checklist.text.ruleman_tras || "")
-      + tallerChipField("tiFuelleDir", "Fuelle de dirección", TALLER_COND_UI, d.checklist.text.fuelle_direccion || "")
+      + renderCompCards(rearCompIds)
       + "</div>"
-      + '<div class="tablero-group"><div class="ttl">Componentes en mal estado</div>'
-      + '<p class="sub">Marcá izquierdo, derecho o ambos</p>'
-      + '<div class="taller-chipgrid">'
-      + TALLER_COMPONENTS.map(function (c) {
-        var compsMap = d.checklist.components || {};
-        var izqOn = !!compsMap[c[0] + "_izq"];
-        var derOn = !!compsMap[c[0] + "_der"];
-        var legacyOn = !!compsMap[c[0]] && !izqOn && !derOn;
-        if (TALLER_PAIRED_COMPONENTS[c[0]]) {
-          var any = izqOn || derOn || legacyOn;
-          return '<div class="taller-comp-card' + (any ? " on" : "") + '" data-comp-card="' + c[0] + '">'
-            + '<div class="comp-name">' + esc(c[1]) + (legacyOn ? ' <span class="note">(sin lado)</span>' : "") + "</div>"
-            + '<div class="taller-comp-sides">'
-            + '<button type="button" class="taller-comp-side' + (izqOn ? " on" : "") + '" data-comp-side="izq"><input type="checkbox" data-comp="' + c[0] + '_izq" data-comp-base="' + c[0] + '"' + (izqOn ? " checked" : "") + ' tabindex="-1" /> Izq</button>'
-            + '<button type="button" class="taller-comp-side' + (derOn ? " on" : "") + '" data-comp-side="der"><input type="checkbox" data-comp="' + c[0] + '_der" data-comp-base="' + c[0] + '"' + (derOn ? " checked" : "") + ' tabindex="-1" /> Der</button>'
-            + "</div></div>";
-        }
-        var on = !!compsMap[c[0]];
-        return '<button type="button" class="taller-chip' + (on ? " on" : "") + '" data-comp-btn data-comp="' + c[0] + '"><input type="checkbox" data-comp="' + c[0] + '"' + (on ? " checked" : "") + ' tabindex="-1" /> ' + esc(c[1]) + "</button>";
-      }).join("")
-      + "</div></div>"
       + tallerObsField("tiObsTren", "Observaciones del tren", "Ruidos, holguras, vibraciones…", d.intake.obs_tren || "");
   } else if (tallerWizStep === 3) {
-    html += '<p class="note">Swatches de color = estado del fluido. Marcá solo lo revisado.</p>'
-      + tallerOilField("tiAceiteMot", "Aceite de motor", d.checklist.text.aceite_motor || "")
+    html += tallerOilField("tiAceiteMot", "Aceite de motor", d.checklist.text.aceite_motor || "")
       + tallerOilField("tiAceiteTra", "Aceite de transmisión", d.checklist.text.aceite_transmision || "")
       + tallerOilField("tiAceiteDir", "Dirección hidráulica", d.checklist.text.aceite_direccion || "")
       + tallerObsField("tiObsFluidos", "Observaciones de fluidos", "Refrigerante, frenos, pérdidas, niveles…", d.intake.obs_fluidos || "");
   } else if (tallerWizStep === 4) {
     html += '<div class="tablero-group"><div class="ttl">ABS</div>'
-      + '<p class="sub">Estado del sistema</p>'
       + tallerChipField("tiAbs", "ABS", TALLER_ABS, d.checklist.text.abs || "")
       + "</div>"
-      + '<div class="tablero-group"><div class="ttl">Testigos y luces</div>'
-      + '<p class="sub">OK · Fallando · No revisado</p>';
+      + '<div class="tablero-group"><div class="ttl">Testigos y luces</div>';
     TALLER_TOGGLE_UI.forEach(function (t) {
       var st = "";
       if (d.checklist.toggles[t.id] === true) st = "fail";

@@ -1,0 +1,117 @@
+[
+  {
+    "name": "five_views",
+    "pass": true,
+    "detail": "front,top,rear,left,right"
+  },
+  {
+    "name": "user_croquis_images",
+    "pass": true,
+    "detail": "5"
+  },
+  {
+    "name": "no_placeholder_copy",
+    "pass": true,
+    "detail": "no pending"
+  },
+  {
+    "name": "fuel_analog",
+    "pass": true,
+    "detail": "analog"
+  },
+  {
+    "name": "fuel_needle",
+    "pass": true,
+    "detail": "needle class"
+  },
+  {
+    "name": "no_fuel_snap_chips",
+    "pass": true,
+    "detail": "snaps removed"
+  },
+  {
+    "name": "obs_fields",
+    "pass": true,
+    "detail": "3"
+  },
+  {
+    "name": "marks_list_visible",
+    "pass": true,
+    "detail": "2"
+  },
+  {
+    "name": "rayon_label",
+    "pass": true,
+    "detail": "Rayón"
+  },
+  {
+    "name": "fuel_digital",
+    "pass": true,
+    "detail": "digital"
+  },
+  {
+    "name": "fuel_pct_intermediate",
+    "pass": true,
+    "detail": "37"
+  },
+  {
+    "name": "fuel_sin_indicar",
+    "pass": true,
+    "detail": "null"
+  },
+  {
+    "name": "fuel_vacio",
+    "pass": true,
+    "detail": "0"
+  },
+  {
+    "name": "mark_add_on_croquis",
+    "pass": true,
+    "detail": "mark"
+  },
+  {
+    "name": "frenos_section",
+    "pass": true,
+    "detail": "Frenos title"
+  },
+  {
+    "name": "tren_section",
+    "pass": true,
+    "detail": "Tren title"
+  },
+  {
+    "name": "tren_trasero_section",
+    "pass": true,
+    "detail": "Tren trasero"
+  },
+  {
+    "name": "pct_sliders",
+    "pass": true,
+    "detail": "4"
+  },
+  {
+    "name": "side_labels",
+    "pass": true,
+    "detail": "L/R full"
+  },
+  {
+    "name": "chip_bueno",
+    "pass": true,
+    "detail": "Bueno chip"
+  },
+  {
+    "name": "tabbar_hidden_in_wiz",
+    "pass": true,
+    "detail": "wiz active"
+  },
+  {
+    "name": "no_actions_tabbar_overlap",
+    "pass": true,
+    "detail": "overlap"
+  },
+  {
+    "name": "tabbar_display_none",
+    "pass": true,
+    "detail": "none"
+  }
+]

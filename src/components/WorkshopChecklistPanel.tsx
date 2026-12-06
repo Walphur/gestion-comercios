@@ -8,7 +8,6 @@ import {
   CHECKLIST_OIL_LEVELS,
   CHECKLIST_PCT_KEYS,
   CHECKLIST_PCT_LABELS,
-  CHECKLIST_PCT_STEPS,
   CHECKLIST_TEXT_LABELS,
   CHECKLIST_TOGGLE_LABELS,
   clampChecklistPct,
@@ -167,23 +166,22 @@ function PctBar({
       </div>
       {!readOnly ? (
         <>
-          <div className="grid grid-cols-5 gap-1">
-            {CHECKLIST_PCT_STEPS.map((step) => (
-              <button
-                key={step}
-                type="button"
-                onClick={() => onPct(step)}
-                className={`min-h-9 rounded-lg border px-1 py-1.5 text-[0.7rem] font-semibold tabular-nums ${
-                  pct === step
-                    ? "border-brand-500 bg-brand-50 text-brand-800 dark:bg-brand-900/40 dark:text-brand-100"
-                    : "border-[var(--color-panel-border)] bg-[var(--color-panel)] text-ink-muted hover:text-ink"
-                }`}
-                aria-pressed={pct === step}
-              >
-                {step}%
-              </button>
-            ))}
-          </div>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={pct}
+            onChange={(e) => onPct(Number(e.target.value))}
+            className="h-7 w-full cursor-pointer accent-[var(--color-brand-600)]"
+            aria-label={`${label} desgaste`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={pct}
+          />
+          <p className="text-xs font-medium text-ink-muted">
+            {bad ? "Mal estado" : pct >= 75 ? "Buen desgaste" : pct >= 40 ? "Atención" : "Crítico"}
+          </p>
           <label className="flex items-center gap-2 text-xs text-ink-muted">
             <input
               type="checkbox"

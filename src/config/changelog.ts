@@ -39,6 +39,30 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.72",
+    date: "2026-12-05",
+    items: [
+      {
+        kind: "mejora",
+        text: "En el peritaje del celular, el menú inferior se oculta para dejar más espacio; el desgaste se marca con un deslizador y el combustible solo con el reloj o la barra.",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+      {
+        kind: "mejora",
+        text: "Tren delantero, frenos y tren trasero quedan separados, con lado izquierdo/derecho claro y el croquis de carrocería actualizado.",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+      {
+        kind: "arreglo",
+        text: "Al editar un daño en el croquis, la lista de marcas sigue visible y el texto dice Rayón (no «Rayons»).",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+    ],
+  },
+  {
     version: "1.3.71",
     date: "2026-12-05",
     items: [

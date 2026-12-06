@@ -325,7 +325,7 @@ export default function WorkshopBodyMapPanel({
         </div>
       ) : null}
 
-      {marks.length && !selected ? (
+      {marks.length ? (
         <ul className="min-w-0 space-y-1.5">
           {marks.map((m) => (
             <li key={m.id}>
@@ -333,7 +333,11 @@ export default function WorkshopBodyMapPanel({
                 type="button"
                 disabled={!editable}
                 onClick={() => setSelectedId(m.id)}
-                className="flex w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-[var(--color-panel-border)] px-2.5 py-2 text-left text-xs hover:bg-[var(--color-input-bg)]"
+                className={`flex w-full min-w-0 items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-xs hover:bg-[var(--color-input-bg)] ${
+                  selectedId === m.id
+                    ? "border-brand-500 bg-brand-50 dark:bg-brand-900/30"
+                    : "border-[var(--color-panel-border)]"
+                }`}
               >
                 <span className="min-w-0 truncate text-ink">
                   <span className={`mr-1 font-bold ${markToneClass(m.kind)}`} aria-hidden>

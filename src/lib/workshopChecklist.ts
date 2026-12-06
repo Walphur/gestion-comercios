@@ -642,7 +642,12 @@ export function formatBodyMarksLegacySummary(marks: WorkshopBodyMark[] | undefin
     const counts: Partial<Record<BodyMarkKind, number>> = {};
     for (const m of list) counts[m.kind] = (counts[m.kind] ?? 0) + 1;
     const bits = BODY_MARK_KINDS.filter((k) => counts[k])
-      .map((k) => `${counts[k]} ${BODY_MARK_KIND_LABELS[k].toLowerCase()}${counts[k]! > 1 ? "s" : ""}`)
+      .map((k) => {
+        const n = counts[k]!;
+        const lab =
+          k === "rayon" ? (n > 1 ? "rayones" : "rayón") : `${BODY_MARK_KIND_LABELS[k].toLowerCase()}${n > 1 ? "s" : ""}`;
+        return `${n} ${lab}`;
+      })
       .join(", ");
     parts.push(`${BODY_MARK_VIEW_LABELS[view]}: ${bits}`);
   }
