@@ -11,116 +11,104 @@ body {
   font-family: "DM Sans", system-ui, sans-serif;
   color: #f8fafc;
   background:
-    radial-gradient(ellipse 70% 55% at 78% 42%, rgba(14,165,233,0.22), transparent 58%),
-    radial-gradient(ellipse 45% 40% at 12% 18%, rgba(37,99,235,0.28), transparent 55%),
-    radial-gradient(ellipse 50% 35% at 90% 88%, rgba(56,189,248,0.12), transparent 50%),
-    linear-gradient(160deg, #070d18 0%, #0b1730 42%, #08101c 100%);
+    radial-gradient(ellipse 75% 60% at 72% 38%, rgba(14,165,233,0.28), transparent 58%),
+    radial-gradient(ellipse 50% 42% at 8% 12%, rgba(37,99,235,0.32), transparent 52%),
+    radial-gradient(ellipse 40% 30% at 92% 92%, rgba(56,189,248,0.14), transparent 50%),
+    linear-gradient(155deg, #060b16 0%, #0a1528 45%, #070f1c 100%);
   position: relative;
 }
 body::before {
-  content: "";
-  position: absolute; inset: 0;
+  content: ""; position: absolute; inset: 0; pointer-events: none;
   background:
-    linear-gradient(115deg, transparent 40%, rgba(56,189,248,0.07) 48%, transparent 56%),
-    linear-gradient(155deg, transparent 55%, rgba(37,99,235,0.1) 62%, transparent 70%);
-  pointer-events: none;
+    linear-gradient(118deg, transparent 38%, rgba(56,189,248,0.08) 50%, transparent 58%),
+    linear-gradient(160deg, transparent 50%, rgba(37,99,235,0.12) 62%, transparent 72%);
 }
-.frame { position: relative; z-index: 1; width: 1200px; height: 1200px; padding: 48px 52px 44px; }
-.top { display: flex; justify-content: space-between; align-items: flex-start; }
-.brand { display: flex; flex-direction: column; gap: 10px; }
-.brand-row { display: flex; align-items: center; gap: 14px; }
-.brand-row img.mark { width: 52px; height: 52px; }
-.brand-row img.word { height: 34px; width: auto; }
-.brand-tag {
-  font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase;
-  color: rgba(226,232,240,0.72); font-weight: 600;
-}
+.frame { position: relative; z-index: 1; width: 1200px; height: 1200px; padding: 36px 40px 32px; display: flex; flex-direction: column; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; flex-shrink: 0; }
+.brand-row { display: flex; align-items: center; gap: 12px; }
+.brand-row img.mark { width: 48px; height: 48px; }
+.brand-row img.word { height: 30px; width: auto; }
+.brand-tag { margin-top: 8px; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(226,232,240,0.7); font-weight: 600; }
 .rubro-pill {
-  display: inline-flex; align-items: center; gap: 10px;
-  padding: 12px 18px; border-radius: 999px;
-  background: linear-gradient(135deg, rgba(37,99,235,0.55), rgba(14,165,233,0.35));
-  border: 1px solid rgba(125,211,252,0.45);
-  box-shadow: 0 0 28px rgba(56,189,248,0.25);
-  font-weight: 700; font-size: 18px;
+  display: inline-flex; align-items: center; gap: 10px; padding: 11px 16px; border-radius: 999px;
+  background: linear-gradient(135deg, rgba(37,99,235,0.65), rgba(14,165,233,0.4));
+  border: 1px solid rgba(125,211,252,0.5); box-shadow: 0 0 24px rgba(56,189,248,0.28);
+  font-weight: 700; font-size: 17px;
 }
-.rubro-pill .dot {
-  width: 10px; height: 10px; border-radius: 50%;
-  background: #38bdf8; box-shadow: 0 0 10px #38bdf8;
+.rubro-pill .dot { width: 9px; height: 9px; border-radius: 50%; background: #38bdf8; box-shadow: 0 0 10px #38bdf8; }
+.main {
+  flex: 1; min-height: 0; margin-top: 18px;
+  display: grid; grid-template-columns: 0.78fr 1.32fr; gap: 10px; align-items: stretch;
 }
-.main { margin-top: 36px; display: grid; grid-template-columns: 1fr 1.15fr; gap: 24px; align-items: center; min-height: 620px; }
-.copy { padding-right: 8px; }
+.copy { display: flex; flex-direction: column; justify-content: flex-start; padding-top: 8px; gap: 0; }
 h1 {
   font-family: "Sora", sans-serif; font-weight: 800; font-style: italic;
-  font-size: 54px; line-height: 1.05; letter-spacing: -0.02em;
+  font-size: 44px; line-height: 1.05; letter-spacing: -0.02em;
 }
-h1 .hi { color: #38bdf8; font-style: italic; }
-.sub {
-  margin-top: 18px; font-size: 22px; line-height: 1.4; color: #cbd5e1; font-weight: 500; max-width: 460px;
-}
-.devices { position: relative; height: 620px; }
+h1 .hi { color: #38bdf8; }
+.sub { margin-top: 12px; font-size: 18px; line-height: 1.35; color: #cbd5e1; font-weight: 500; max-width: 420px; }
+.copy .benefits { margin-top: 22px; max-width: none; }
+.devices { position: relative; min-height: 560px; }
 .monitor {
-  position: absolute; right: 36px; top: 28px; width: 520px;
-  background: #0a1220; border-radius: 18px; padding: 14px 14px 18px;
-  box-shadow: 0 40px 80px -30px rgba(0,0,0,0.75), 0 0 0 1px rgba(148,163,184,0.25);
+  position: absolute; right: 20px; top: 0; width: 560px;
+  background: #0a1220; border-radius: 16px; padding: 11px 11px 12px;
+  box-shadow: 0 36px 70px -24px rgba(0,0,0,0.8), 0 0 0 1px rgba(148,163,184,0.28);
 }
-.monitor .bezel { border-radius: 8px; overflow: hidden; background: #fff; aspect-ratio: 16/10; }
+.monitor .bezel { border-radius: 7px; overflow: hidden; background: #fff; aspect-ratio: 16/10; }
 .monitor .bezel img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
-.monitor .stand {
-  width: 70px; height: 22px; margin: 8px auto 0;
-  background: linear-gradient(#334155, #1e293b); border-radius: 0 0 8px 8px;
-}
-.monitor .base {
-  width: 160px; height: 10px; margin: 0 auto;
-  background: #1e293b; border-radius: 6px;
-}
+.monitor .stand { width: 64px; height: 16px; margin: 5px auto 0; background: linear-gradient(#334155,#1e293b); border-radius: 0 0 7px 7px; }
+.monitor .base { width: 148px; height: 8px; margin: 0 auto; background: #1e293b; border-radius: 5px; }
 .tablet {
-  position: absolute; left: 28px; bottom: 78px; width: 300px;
-  background: #0a1220; border-radius: 22px; padding: 16px 12px;
-  box-shadow: 0 36px 60px -24px rgba(0,0,0,0.8), 0 0 0 1px rgba(148,163,184,0.3);
-  transform: rotate(-2deg);
+  position: absolute; left: -4px; bottom: 4px; width: 340px;
+  background: #0a1220; border-radius: 20px; padding: 13px 10px;
+  box-shadow: 0 32px 56px -20px rgba(0,0,0,0.85), 0 0 0 1px rgba(148,163,184,0.32);
+  transform: rotate(-2.5deg);
 }
-.tablet .screen { border-radius: 10px; overflow: hidden; background: #fff; aspect-ratio: 4/3; }
+.tablet .screen { border-radius: 9px; overflow: hidden; background: #fff; aspect-ratio: 4/3; }
 .tablet .screen img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
 .phone {
-  position: absolute; right: 8px; bottom: 40px; width: 148px;
-  background: #0a1220; border-radius: 28px; padding: 12px 8px 10px;
-  box-shadow: 0 30px 50px -20px rgba(0,0,0,0.85), 0 0 0 1px rgba(148,163,184,0.35);
-  transform: rotate(4deg);
+  position: absolute; right: -4px; bottom: 0; width: 178px;
+  background: #0a1220; border-radius: 26px; padding: 11px 8px 9px;
+  box-shadow: 0 28px 48px -16px rgba(0,0,0,0.9), 0 0 0 1px rgba(148,163,184,0.35);
+  transform: rotate(3.5deg);
 }
-.phone-notch {
-  width: 48px; height: 6px; border-radius: 4px; background: #1e293b; margin: 0 auto 8px;
-}
-.phone-screen { border-radius: 16px; overflow: hidden; background: #fff; aspect-ratio: 9/16; }
+.phone-notch { width: 52px; height: 5px; border-radius: 4px; background: #1e293b; margin: 0 auto 7px; }
+.phone-screen { border-radius: 15px; overflow: hidden; background: #fff; aspect-ratio: 9/16; }
 .phone-screen img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
 .bottom {
-  position: absolute; left: 52px; right: 52px; bottom: 44px;
-  display: flex; justify-content: space-between; align-items: flex-end; gap: 24px;
+  flex-shrink: 0; margin-top: 12px;
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  padding-top: 12px; border-top: 1px solid rgba(148,163,184,0.14);
 }
-.benefits { display: flex; gap: 14px; }
+.benefits {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+  width: 100%;
+}
 .benefit {
-  width: 150px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 11px; border-radius: 12px;
+  background: rgba(255,255,255,0.055); border: 1px solid rgba(148,163,184,0.24);
 }
 .benefit-icon {
-  width: 56px; height: 56px; border-radius: 14px;
-  display: grid; place-items: center;
-  background: rgba(255,255,255,0.06);
-  border: 1px solid rgba(148,163,184,0.28);
-  color: #e2e8f0;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+  width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+  display: grid; place-items: center; color: #e0f2fe;
+  background: linear-gradient(145deg, rgba(56,189,248,0.22), rgba(37,99,235,0.14));
+  border: 1px solid rgba(125,211,252,0.32);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.1);
 }
-.benefit-icon svg { width: 26px; height: 26px; }
-.benefit span { font-size: 15px; font-weight: 600; color: #e2e8f0; line-height: 1.25; }
-.mods-cta { display: flex; flex-direction: column; align-items: flex-end; gap: 16px; }
-.mods { display: flex; gap: 18px; }
-.mod { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; color: #cbd5e1; line-height: 1.2; }
-.mod small { font-size: 12px; font-weight: 500; color: #94a3b8; }
+.benefit-icon svg { width: 21px; height: 21px; }
+.benefit span { font-size: 13.5px; font-weight: 650; color: #f1f5f9; line-height: 1.15; }
+.mods-cta { display: contents; }
+.mods { display: flex; gap: 16px; }
+.mod { display: flex; align-items: center; gap: 8px; color: #cbd5e1; }
+.mod b { display: block; font-size: 14px; font-weight: 700; color: #e2e8f0; }
+.mod small { display: block; font-size: 11px; color: #94a3b8; font-weight: 500; }
 .mod-ico {
-  width: 36px; height: 36px; border-radius: 10px;
+  width: 34px; height: 34px; border-radius: 9px; position: relative;
   background: rgba(255,255,255,0.06); border: 1px solid rgba(148,163,184,0.25);
-  display: inline-block; position: relative;
 }
 .mod-ico.win::after {
-  content: ""; position: absolute; inset: 9px;
+  content: ""; position: absolute; inset: 8px;
   background:
     linear-gradient(#60a5fa,#60a5fa) 0 0/46% 46%,
     linear-gradient(#38bdf8,#38bdf8) 54% 0/46% 46%,
@@ -129,27 +117,31 @@ h1 .hi { color: #38bdf8; font-style: italic; }
   background-repeat: no-repeat;
 }
 .mod-ico.cloud::after {
-  content: ""; position: absolute; left: 8px; right: 8px; top: 12px; bottom: 10px;
-  border: 2px solid #7dd3fc; border-radius: 12px 12px 8px 8px;
-  box-shadow: 0 -4px 0 -1px #7dd3fc;
+  content: ""; position: absolute; left: 7px; right: 7px; top: 11px; bottom: 9px;
+  border: 2px solid #7dd3fc; border-radius: 10px 10px 7px 7px; box-shadow: 0 -3px 0 -1px #7dd3fc;
 }
 .cta {
-  display: inline-flex; align-items: center; gap: 10px;
-  padding: 14px 22px; border-radius: 999px;
-  background: linear-gradient(135deg, #22c55e, #16a34a);
-  color: #fff; font-weight: 700; font-size: 20px;
+  display: inline-flex; align-items: center; gap: 9px; padding: 13px 20px; border-radius: 999px;
+  background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; font-weight: 700; font-size: 18px;
   box-shadow: 0 12px 28px -8px rgba(34,197,94,0.55);
 }
 .cta .check {
-  width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,0.2);
-  display: grid; place-items: center; font-size: 14px;
+  width: 20px; height: 20px; border-radius: 50%; background: rgba(255,255,255,0.22);
+  display: grid; place-items: center; font-size: 12px;
 }
 </style>
 </head>
 <body>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop stop-color="#38bdf8"/><stop offset="1" stop-color="#2563eb"/>
+      </linearGradient>
+    </defs>
+  </svg>
   <div class="frame">
     <div class="top">
-      <div class="brand">
+      <div>
         <div class="brand-row">
           <img class="mark" src="file:///F:/Juan%20Archivos/Apps%20de%20gestion/Kiosco%20y%20comercios/docs/branding/walqo-mark.png" alt="" />
           <img class="word" src="file:///F:/Juan%20Archivos/Apps%20de%20gestion/Kiosco%20y%20comercios/docs/branding/walqo-wordmark-light.png" alt="WalQo" />
@@ -163,6 +155,7 @@ h1 .hi { color: #38bdf8; font-style: italic; }
       <div class="copy">
         <h1>Tu negocio,<br/><span class="hi">más simple y más rentable</span></h1>
         <p class="sub">Gestioná ventas, stock, clientes y tu operación diaria en un solo lugar.</p>
+        <div class="benefits"><div class="benefit"><div class="benefit-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="14" rx="3" fill="url(#g)" opacity=".2"/><rect x="3" y="4" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.75"/><path d="M7 9h10M7 13h6" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><circle cx="16.5" cy="13" r="1.25" fill="currentColor"/></svg></div><span>Punto de venta</span></div><div class="benefit"><div class="benefit-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 21 8v8l-9 5-9-5V8l9-5Z" fill="url(#g)" opacity=".2" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M12 12v9M3.5 8.5 12 13l8.5-4.5" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg></div><span>Stock e inventario</span></div><div class="benefit"><div class="benefit-icon"><svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.25" fill="url(#g)" opacity=".25" stroke="currentColor" stroke-width="1.75"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><circle cx="17" cy="9" r="2.5" stroke="currentColor" stroke-width="1.75"/><path d="M19.5 19a4 4 0 0 0-3-3.85" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></div><span>Clientes y cuentas</span></div><div class="benefit"><div class="benefit-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="12" width="4" height="8" rx="1.2" fill="url(#g)" opacity=".35" stroke="currentColor" stroke-width="1.5"/><rect x="10" y="7" width="4" height="13" rx="1.2" fill="url(#g)" opacity=".45" stroke="currentColor" stroke-width="1.5"/><rect x="16" y="3" width="4" height="17" rx="1.2" fill="url(#g)" opacity=".55" stroke="currentColor" stroke-width="1.5"/></svg></div><span>Reportes</span></div></div>
       </div>
       <div class="devices">
         <div class="monitor">
@@ -176,9 +169,8 @@ h1 .hi { color: #38bdf8; font-style: italic; }
     </div>
 
     <div class="bottom">
-      <div class="benefits"><div class="benefit"><div class="benefit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2l2.2 11h10.3l2-8H7"/></svg></div><span>Punto de venta</span></div><div class="benefit"><div class="benefit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></div><span>Stock e inventario</span></div><div class="benefit"><div class="benefit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><span>Clientes y cuentas</span></div><div class="benefit"><div class="benefit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-6"/><path d="M22 20V8"/></svg></div><span>Reportes</span></div></div>
       <div class="mods-cta">
-        <div class="mods"><div class="mod"><span class="mod-ico win"></span><span>Desktop<br/><small>con o sin internet</small></span></div><div class="mod"><span class="mod-ico cloud"></span><span>Web<br/><small>en la nube</small></span></div></div>
+        <div class="mods"><div class="mod"><span class="mod-ico win" aria-hidden="true"></span><div><b>Desktop</b><small>con o sin internet</small></div></div><div class="mod"><span class="mod-ico cloud" aria-hidden="true"></span><div><b>Web</b><small>en la nube</small></div></div></div>
         <div class="cta"><span class="check">✓</span> Prueba gratis 30 días</div>
       </div>
     </div>

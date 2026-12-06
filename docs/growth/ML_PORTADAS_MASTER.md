@@ -19,8 +19,10 @@
 | Pill `{RUBRO}` | `rubroLabel` |
 | Titular / highlight / sub | `headline`, `highlight`, `sub` |
 | Monitor / tablet / phone | `desktop`, `tablet`, `phone` |
-| 4 beneficios | `benefits[]` |
+| 6 beneficios (QR MP, ARCA, tickets, Tienda Nube, mesas, carta…) | `benefits[]` |
 | Desktop / Web | `modalities` |
+
+Layout v2.1: chips densos a la izquierda + dispositivos más grandes; íconos duotone premium.
 
 ## Rubros generados (PNG)
 
