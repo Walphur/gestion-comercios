@@ -26,7 +26,9 @@
 - Capturas de **Inicio/caja con Mercado Pago** en la foto 1 → mismo riesgo.
 - Fotos secundarias con titulares → a veces «no relacionadas».
 
-**Regla operativa:** `01-portada.jpg` y extras de `marketing/mercadolibre/<slug>/` siguen **sin marca ni texto** (solo laptop + captura). Las portadas con marca viven en `docs/growth/ml-portadas/` y como `00-portada-marca.jpg` (referencia / Facebook / WhatsApp). **No subir `00-portada-marca.jpg` como foto 1 de ML.**
+**Regla dura (foto 1 ML):** `01-portada.jpg` + extras `02–06` = laptop + captura, **sin** texto, logo WalQo, badges, ribbons ni precios en el canvas. Portadas branded (`00-portada-marca.jpg`, `00-portada-master.png`, `docs/growth/ml-portadas*`) = solo docs / Facebook / WhatsApp. **Nunca** como foto 1 de ML.
+
+Causa de pausas 2026-12-05: se subieron portadas branded (master/marca) como foto 1 → infracción «etiquetas o atributos». Mitigación: `build-mercadolibre.mjs` regenera galería ML-safe; `render-portadas-master.mjs` ya **no** pisa `01-portada.jpg`; `publish.mjs` bloquea upload de `00-portada-*`.
 
 ## 2. Benchmark de títulos (competidores)
 
@@ -123,7 +125,8 @@ Hecho vía API con credenciales locales (`%LOCALAPPDATA%\WalQo\mercadolibre\cred
 
 1. **Descripciones** — `node scripts/mercadolibre/publish.mjs --update-description` (12/12 OK).
 2. **Títulos** — User Products no acepta PUT `/items` con `title`/`family_name`. Se actualiza con `PUT /user-products-families/{family_id}` `{ family_name }`. `publish.mjs --update-title` ya usa ese endpoint. ML aplica Title Case (POS→Pos, ARCA→Arca, QR→Qr).
-3. **Fotos** — `publish.mjs --update-pictures` (12/12 OK). Solo `01–06` ML-safe; sin `00-portada-marca`.
+3. **Fotos** — `publish.mjs --update-pictures` (12/12 OK). Solo `01–06` ML-safe; sin `00-portada-marca` / `00-portada-master`.
+4. **Fix etiquetas (mismo día)** — se regeneró la galería ML-safe y se volvieron a subir las 12 activas. Avisos históricos de moderación en pet-shop / consultorio pueden seguir visibles un rato; el `status` de ítem quedó `active`.
 
 Verificar: `node scripts/mercadolibre/publish.mjs --status --verbose`
 

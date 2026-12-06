@@ -30,7 +30,20 @@ const republish = args.includes("--republish");
 const mode = args.includes("--publish") || republish ? "publish" : "validate";
 const only = args.filter((a) => !a.startsWith("--"));
 
+/** ML pausa por «etiquetas o atributos» si la foto 1 trae marca/texto/badges. */
+const BLOCKED_PICTURE_RE = /(?:^|[/\\])00-portada-(?:marca|master)\.(?:jpe?g|png)$/i;
+
+function assertMlSafePicture(relPath) {
+  const base = path.basename(relPath);
+  if (BLOCKED_PICTURE_RE.test(relPath.replace(/\\/g, "/")) || /^00-portada-/i.test(base)) {
+    throw new Error(
+      `Foto bloqueada (branded, no subir a ML): ${relPath}. Usá 01–06 ML-safe de build-mercadolibre.mjs.`,
+    );
+  }
+}
+
 async function uploadPicture(token, relPath) {
+  assertMlSafePicture(relPath);
   const buf = await readFile(path.join(ROOT, relPath));
   const form = new FormData();
   form.append("file", new Blob([buf], { type: "image/jpeg" }), path.basename(relPath));

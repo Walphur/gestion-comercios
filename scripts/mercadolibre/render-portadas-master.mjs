@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 /**
- * Genera portadas ML 1200×1200 (PNG + JPG) con la plantilla maestra por rubro.
+ * Genera portadas BRANDED 1200×1200 (PNG) con la plantilla maestra por rubro.
+ * Solo para docs / Facebook / WhatsApp. NUNCA pisa la foto 1 de ML.
  *
  *   node scripts/mercadolibre/render-portadas-master.mjs
  *   node scripts/mercadolibre/render-portadas-master.mjs kiosco-almacen
  *
  * Salida:
  *   docs/growth/ml-portadas-v2/<slug>-portada.png
- *   marketing/mercadolibre/<slug>/01-portada.jpg  (foto 1 ML)
  *   marketing/mercadolibre/<slug>/00-portada-master.png
+ *
+ * Foto 1 ML (`01-portada.jpg`) la genera `node scripts/build-mercadolibre.mjs`
+ * (laptop + captura, sin texto/logo/badges). No la toques desde aquí.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -49,12 +52,11 @@ try {
     const dir = path.join(OUT_ML, listing.slug);
     fs.mkdirSync(dir, { recursive: true });
     const pngLocal = path.join(dir, "00-portada-master.png");
-    const jpgMl = path.join(dir, "01-portada.jpg");
 
     await page.screenshot({ path: pngV2, type: "png" });
     fs.copyFileSync(pngV2, pngLocal);
-    await page.screenshot({ path: jpgMl, type: "jpeg", quality: 92 });
-    console.log("OK", listing.slug, "→", path.relative(ROOT, pngV2));
+    // Hard rule: never write branded covers to 01-portada.jpg (ML foto 1).
+    console.log("OK", listing.slug, "→", path.relative(ROOT, pngV2), "+ 00-portada-master.png");
   }
 
   // Plantilla editable con placeholders (referencia para nuevos rubros)
