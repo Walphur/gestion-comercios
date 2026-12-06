@@ -39,6 +39,18 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.73",
+    date: "2026-12-05",
+    items: [
+      {
+        kind: "arreglo",
+        text: "En el peritaje del celular, el deslizador de desgaste vuelve a responder al dedo y los lados se muestran como Izq/Der para que entren en pantalla.",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+    ],
+  },
+  {
     version: "1.3.72",
     date: "2026-12-05",
     items: [

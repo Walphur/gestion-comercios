@@ -92,7 +92,12 @@
   {
     "name": "side_labels",
     "pass": true,
-    "detail": "L/R full"
+    "detail": "Izq/Der"
+  },
+  {
+    "name": "pct_slider_visible",
+    "pass": true,
+    "detail": "slider visible"
   },
   {
     "name": "chip_bueno",

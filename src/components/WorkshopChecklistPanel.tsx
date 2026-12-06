@@ -173,7 +173,7 @@ function PctBar({
             step={1}
             value={pct}
             onChange={(e) => onPct(Number(e.target.value))}
-            className="h-7 w-full cursor-pointer accent-[var(--color-brand-600)]"
+            className="h-11 w-full cursor-pointer touch-none accent-[var(--color-brand-600)]"
             aria-label={`${label} desgaste`}
             aria-valuemin={0}
             aria-valuemax={100}

@@ -329,22 +329,31 @@ const _PHONE_PAGE = `<!DOCTYPE html>
   body.taller-wiz-active .taller-wiz-actions {
     bottom: calc(8px + env(safe-area-inset-bottom) + var(--taller-kb-inset));
   }
-  .pct-slider-wrap { margin-top: 10px; }
+  .pct-slider-wrap {
+    margin-top: 4px;
+    padding: 4px 0;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
   .pct-slider {
-    -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; margin: 0;
+    -webkit-appearance: none; appearance: none;
+    display: block; width: 100%; height: 44px; margin: 0; padding: 0;
+    background: transparent; cursor: pointer; touch-action: none;
   }
   .pct-slider:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
   .pct-slider::-webkit-slider-runnable-track {
-    height: 12px; border-radius: 999px; background: #e2e8f0;
+    height: 14px; border-radius: 999px; background: #e2e8f0;
   }
   .pct-slider::-webkit-slider-thumb {
-    -webkit-appearance: none; appearance: none; width: 28px; height: 28px; border-radius: 999px;
+    -webkit-appearance: none; appearance: none;
+    width: 32px; height: 32px; border-radius: 999px;
     background: #0f172a; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(15,23,42,.35);
-    margin-top: -8px; cursor: pointer;
+    margin-top: -9px; cursor: pointer;
   }
-  .pct-slider::-moz-range-track { height: 12px; border-radius: 999px; background: #e2e8f0; border: 0; }
+  .pct-slider::-moz-range-track { height: 14px; border-radius: 999px; background: #e2e8f0; border: 0; }
   .pct-slider::-moz-range-thumb {
-    width: 28px; height: 28px; border-radius: 999px; background: #0f172a; border: 3px solid #fff;
+    width: 32px; height: 32px; border-radius: 999px; background: #0f172a; border: 3px solid #fff;
     box-shadow: 0 1px 4px rgba(15,23,42,.35); cursor: pointer;
   }
   @media (prefers-color-scheme: dark) {
@@ -557,6 +566,11 @@ const _PHONE_PAGE = `<!DOCTYPE html>
   .badge-work { background: #334155; color: #e2e8f0; }
   .badge-wait { background: #7c2d12; color: #fed7aa; }
   .taller-chipgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  /* Una columna en celular: cada pieza ocupa el ancho y Izq/Der entran cómodos */
+  .taller-comp-grid { display: grid; grid-template-columns: 1fr; gap: 8px; min-width: 0; }
+  @media (min-width: 640px) {
+    .taller-comp-grid { grid-template-columns: 1fr 1fr; }
+  }
   .taller-chip {
     display: flex; align-items: center; gap: 8px; min-height: 44px;
     background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
@@ -572,10 +586,10 @@ const _PHONE_PAGE = `<!DOCTYPE html>
   }
   .taller-comp-card.on { border-color: #fca5a5; background: #fef2f2; color: #b91c1c; }
   .taller-comp-card .comp-name { font-size: 0.82rem; font-weight: 700; }
-  .taller-comp-sides { display: flex; gap: 6px; min-width: 0; }
+  .taller-comp-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; min-width: 0; }
   .taller-comp-side {
-    flex: 1; min-height: 40px; border-radius: 10px; border: 1px solid #e2e8f0;
-    background: #fff; color: #64748b; font-size: 0.78rem; font-weight: 700;
+    min-width: 0; min-height: 44px; padding: 8px 6px; border-radius: 10px; border: 1px solid #e2e8f0;
+    background: #fff; color: #64748b; font-size: 0.8rem; font-weight: 750; line-height: 1.1;
   }
   .taller-comp-side.on { border-color: #fca5a5; background: #fee2e2; color: #b91c1c; }
   .taller-comp-side input { display: none; }
@@ -855,7 +869,7 @@ const _PHONE_PAGE = `<!DOCTYPE html>
     background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
     border-radius: 12px; padding: 10px 12px; font-size: 0.82rem; margin-bottom: 10px;
   }
-  .pct-block input[type=range] { display: none; }
+  /* Los sliders de desgaste (.pct-slider) deben verse y responder al dedo */
   .tire-block { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 12px; margin-bottom: 10px; min-width: 0; box-shadow: 0 1px 2px rgba(15,23,42,.04); color: var(--ink); }
   .tire-block .ttl { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #0f172a; font-weight: 700; font-size: 0.9rem; }
   .tire-block .sub { color: #64748b; font-size: 0.72rem; font-weight: 500; }
@@ -3800,7 +3814,7 @@ function renderTallerStepBody() {
   } else if (tallerWizStep === 2) {
     function renderCompCards(ids) {
       var compsMap = d.checklist.components || {};
-      return '<div class="taller-chipgrid">' + ids.map(function (id) {
+      return '<div class="taller-comp-grid">' + ids.map(function (id) {
         var meta = TALLER_COMPONENTS.find(function (c) { return c[0] === id; });
         if (!meta) return "";
         var izqOn = !!compsMap[id + "_izq"];
@@ -3811,8 +3825,8 @@ function renderTallerStepBody() {
           return '<div class="taller-comp-card' + (any ? " on" : "") + '" data-comp-card="' + id + '">'
             + '<div class="comp-name">' + esc(meta[1]) + (legacyOn ? ' <span class="note">(sin lado)</span>' : "") + "</div>"
             + '<div class="taller-comp-sides">'
-            + '<button type="button" class="taller-comp-side' + (izqOn ? " on" : "") + '" data-comp-side="izq"><input type="checkbox" data-comp="' + id + '_izq" data-comp-base="' + id + '"' + (izqOn ? " checked" : "") + ' tabindex="-1" /> Izquierda</button>'
-            + '<button type="button" class="taller-comp-side' + (derOn ? " on" : "") + '" data-comp-side="der"><input type="checkbox" data-comp="' + id + '_der" data-comp-base="' + id + '"' + (derOn ? " checked" : "") + ' tabindex="-1" /> Derecha</button>'
+            + '<button type="button" class="taller-comp-side' + (izqOn ? " on" : "") + '" data-comp-side="izq" aria-label="Izquierda"><input type="checkbox" data-comp="' + id + '_izq" data-comp-base="' + id + '"' + (izqOn ? " checked" : "") + ' tabindex="-1" /> Izq</button>'
+            + '<button type="button" class="taller-comp-side' + (derOn ? " on" : "") + '" data-comp-side="der" aria-label="Derecha"><input type="checkbox" data-comp="' + id + '_der" data-comp-base="' + id + '"' + (derOn ? " checked" : "") + ' tabindex="-1" /> Der</button>'
             + "</div></div>";
         }
         var on = !!compsMap[id];

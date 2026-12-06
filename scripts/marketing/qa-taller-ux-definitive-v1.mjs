@@ -274,7 +274,19 @@ window.__qaSmoke = function () {
   ok("tren_section", /Tren delantero/.test(document.body.innerText), "Tren title");
   ok("tren_trasero_section", /Tren trasero/.test(document.body.innerText), "Tren trasero");
   ok("pct_sliders", document.querySelectorAll("[data-pct-range]").length >= 4, String(document.querySelectorAll("[data-pct-range]").length));
-  ok("side_labels", /Izquierda/.test(document.body.innerText) && /Derecha/.test(document.body.innerText), "L/R full");
+  ok("side_labels", (function () {
+    var sides = Array.from(document.querySelectorAll("[data-comp-side]"));
+    var hasIzq = sides.some(function (b) { return /Izq/.test(b.textContent || ""); });
+    var hasDer = sides.some(function (b) { return /Der/.test(b.textContent || ""); });
+    var noFull = !sides.some(function (b) { return /Izquierda|Derecha/.test(b.textContent || ""); });
+    return hasIzq && hasDer && noFull;
+  })(), "Izq/Der");
+  ok("pct_slider_visible", (function () {
+    var el = document.querySelector("[data-pct-range]");
+    if (!el) return false;
+    var st = getComputedStyle(el);
+    return st.display !== "none" && st.visibility !== "hidden" && el.getBoundingClientRect().height >= 28;
+  })(), "slider visible");
   ok("chip_bueno", /Bueno/.test(document.body.innerText), "Bueno chip");
   ok("tabbar_hidden_in_wiz", document.body.classList.contains("taller-wiz-active"), "wiz active");
   var actions = document.getElementById("tallerWizardActions");
