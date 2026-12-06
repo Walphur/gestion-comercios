@@ -32,7 +32,7 @@
   {
     "name": "obs_fields",
     "pass": true,
-    "detail": "3"
+    "detail": "4"
   },
   {
     "name": "marks_list_visible",
@@ -103,6 +103,41 @@
     "name": "chip_bueno",
     "pass": true,
     "detail": "Bueno chip"
+  },
+  {
+    "name": "fluidos_title",
+    "pass": true,
+    "detail": "Fluidos"
+  },
+  {
+    "name": "oil_blocks",
+    "pass": true,
+    "detail": "3"
+  },
+  {
+    "name": "oil_buttons_tall",
+    "pass": true,
+    "detail": "oil hit"
+  },
+  {
+    "name": "tablero_abs",
+    "pass": true,
+    "detail": "ABS"
+  },
+  {
+    "name": "tablero_toggles",
+    "pass": true,
+    "detail": "3"
+  },
+  {
+    "name": "resumen_vehicle",
+    "pass": true,
+    "detail": "Vehículo"
+  },
+  {
+    "name": "resumen_cta",
+    "pass": true,
+    "detail": "cta"
   },
   {
     "name": "tabbar_hidden_in_wiz",

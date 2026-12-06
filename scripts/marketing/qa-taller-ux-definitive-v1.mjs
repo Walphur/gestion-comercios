@@ -35,6 +35,8 @@ const VIEWPORTS = [
 
 const STEPS = [
   { id: 2, slug: "tren" },
+  { id: 3, slug: "fluidos" },
+  { id: 4, slug: "tablero" },
   { id: 5, slug: "general" },
   { id: 6, slug: "resumen" },
 ];
@@ -288,6 +290,19 @@ window.__qaSmoke = function () {
     return st.display !== "none" && st.visibility !== "hidden" && el.getBoundingClientRect().height >= 28;
   })(), "slider visible");
   ok("chip_bueno", /Bueno/.test(document.body.innerText), "Bueno chip");
+  __qaShowStep(3);
+  ok("fluidos_title", /Fluidos/.test(document.body.innerText), "Fluidos");
+  ok("oil_blocks", document.querySelectorAll(".oil-block").length >= 3, String(document.querySelectorAll(".oil-block").length));
+  ok("oil_buttons_tall", (function () {
+    var b = document.querySelector(".oil-grid button");
+    return !!(b && b.getBoundingClientRect().height >= 44);
+  })(), "oil hit");
+  __qaShowStep(4);
+  ok("tablero_abs", /ABS/.test(document.body.innerText), "ABS");
+  ok("tablero_toggles", document.querySelectorAll("[data-tog]").length >= 3, String(document.querySelectorAll("[data-tog]").length));
+  __qaShowStep(6);
+  ok("resumen_vehicle", /Vehículo/.test(document.body.innerText), "Vehículo");
+  ok("resumen_cta", !!document.querySelector(".sum-cta"), "cta");
   ok("tabbar_hidden_in_wiz", document.body.classList.contains("taller-wiz-active"), "wiz active");
   var actions = document.getElementById("tallerWizardActions");
   var tabbar = document.getElementById("tabbar");

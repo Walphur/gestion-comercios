@@ -676,16 +676,20 @@ const _PHONE_PAGE = `<!DOCTYPE html>
   .pct-fill > i { display: block; height: 100%; border-radius: 999px; background: #22c55e; }
   .pct-fill.warn > i { background: #f59e0b; }
   .pct-fill.bad > i { background: #ef4444; }
-  .pct-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
-  .pct-chips button { min-height: 36px; padding: 6px 2px; border-radius: 10px; font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums; background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; }
+  .pct-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+  .pct-chips button {
+    min-height: 44px; padding: 8px 2px; border-radius: 10px; font-size: 0.78rem; font-weight: 750;
+    font-variant-numeric: tabular-nums; background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0;
+    touch-action: manipulation;
+  }
   .pct-chips button.on { background: #0f172a; color: #fff; border-color: #0f172a; }
   .pct-block input[type=range] { width: 100%; accent-color: #22c55e; }
   .chip-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
   @media (min-width: 420px) { .chip-row.cols-4, .chip-row.cols-5 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .chip-row.flex-wrap { display: flex; flex-wrap: wrap; }
   .chip-row button {
-    width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 650;
-    background: #f8fafc; color: #475569; border: 1px solid #e2e8f0;
+    width: 100%; min-height: 44px; padding: 10px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 700;
+    background: #f8fafc; color: #475569; border: 1px solid #e2e8f0; touch-action: manipulation;
   }
   .chip-row.flex-wrap button { width: auto; }
   .chip-row button.on { background: #0f172a; color: #fff; border-color: #0f172a; box-shadow: none; }
@@ -700,11 +704,16 @@ const _PHONE_PAGE = `<!DOCTYPE html>
   .oil-block .val { color: #64748b; font-size: 0.78rem; margin-top: 4px; }
   .oil-track { height: 12px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin: 10px 0; }
   .oil-track > i { display: block; height: 100%; border-radius: 999px; }
-  .oil-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .oil-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+  }
+  @media (min-width: 480px) {
+    .oil-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  }
   .oil-grid button {
-    display: flex; flex-direction: column; align-items: center; gap: 6px;
-    min-height: 52px; padding: 8px 4px; border-radius: 12px; font-size: 0.68rem; color: #475569; font-weight: 650;
-    background: #f8fafc; border: 1px solid #e2e8f0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    min-height: 56px; padding: 10px 4px; border-radius: 12px; font-size: 0.72rem; color: #475569; font-weight: 700;
+    background: #f8fafc; border: 1px solid #e2e8f0; touch-action: manipulation;
   }
   .oil-grid button.on { border-color: #0f172a; box-shadow: 0 0 0 2px rgba(15,23,42,.12); background: #fff; }
   .oil-swatch { width: 100%; max-width: 28px; height: 18px; border-radius: 6px; border: 1px solid rgba(0,0,0,.35); }
@@ -852,8 +861,20 @@ const _PHONE_PAGE = `<!DOCTYPE html>
     background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px;
     padding: 12px; margin-bottom: 10px; color: var(--ink); box-shadow: 0 1px 2px rgba(15,23,42,.04);
   }
-  .wiz-card .ttl { font-weight: 700; font-size: 0.92rem; margin-bottom: 8px; }
+  .wiz-card .ttl { font-weight: 750; font-size: 0.92rem; margin-bottom: 8px; line-height: 1.25; }
   .wiz-card .hint { color: var(--muted); font-size: 0.78rem; margin-top: 6px; }
+  .wiz-card .chip-row { grid-template-columns: 1fr; }
+  @media (min-width: 380px) {
+    .wiz-card .chip-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  .sum-cta {
+    margin: 12px 0 4px; padding: 12px 14px; border-radius: 14px;
+    background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a;
+    font-size: 0.84rem; font-weight: 650; line-height: 1.4;
+  }
+  @media (prefers-color-scheme: dark) {
+    .sum-cta { background: #1e3a8a; border-color: #1d4ed8; color: #dbeafe; }
+  }
   .sum-pill {
     display: inline-flex; align-items: center; gap: 6px;
     border-radius: 999px; padding: 4px 10px; font-size: 0.75rem; font-weight: 700;
@@ -2341,7 +2362,6 @@ function renderTallerFuelUi(intake) {
   var gauge = fuel.gauge;
   var label = pct == null ? "Sin indicar" : (tallerFuelLevelFromPct(pct) + " (" + pct + "%)");
   var html = '<div class="fuel-gauge-wrap">'
-    + '<label>Combustible</label>'
     + '<input type="hidden" id="tiFuel" value="' + esc(fuel.level || "") + '" />'
     + '<input type="hidden" id="tiFuelPct" value="' + (pct == null ? "" : String(pct)) + '" />'
     + '<input type="hidden" id="tiFuelGauge" value="' + esc(gauge) + '" />'
@@ -2749,7 +2769,7 @@ function tallerBodyMarkGlyph(kind, x, y, id) {
 function renderTallerTiresUi(tires) {
   var showSpare = !!(tires && tires.spare);
   var list = TALLER_TIRE_POS.filter(function (p) { return p.id !== "spare" || showSpare; });
-  var html = '<div class="taller-section">Neumáticos por rueda</div>'
+  var html = '<div class="taller-section" style="margin-top:4px">Neumáticos por rueda</div>'
     + '<div class="chip-row flex-wrap" style="margin-bottom:8px">'
     + '<button type="button" data-tire-spare="' + (showSpare ? "0" : "1") + '">' + (showSpare ? "Quitar auxilio" : "Sumar auxilio") + "</button>"
     + "</div>";
@@ -2758,9 +2778,9 @@ function renderTallerTiresUi(tires) {
     var pct = tallerSnapPct(e.pct);
     var faults = e.faults || [];
     html += '<div class="tire-block" data-tire="' + p.id + '">'
-      + '<div class="ttl"><span>' + esc(p.short) + ' <span class="sub">' + esc(p.label) + "</span></span><span>" + pct + "%</span></div>"
+      + '<div class="ttl"><span>' + esc(p.short) + ' · ' + esc(p.label) + '</span><span class="tabular">' + pct + "%</span></div>"
       + '<div class="pct-fill' + tallerPctTone(pct) + '"><i style="width:' + pct + '%"></i></div>'
-      + '<div class="pct-chips">'
+      + '<div class="pct-chips" role="group" aria-label="Desgaste ' + esc(p.label) + '">'
       + TALLER_PCT_STEPS.map(function (s) {
         return '<button type="button" data-tire-pct="' + p.id + '" data-v="' + s + '"' + (s === pct ? ' class="on"' : "") + ">" + s + "%</button>";
       }).join("")
@@ -2814,7 +2834,7 @@ function renderTallerBodyMapUi(marks) {
     ? marks.find(function (m) { return m.id === tallerBodyMarkSelected; })
     : null;
   if (tallerBodyMarkSelected && !selected) tallerBodyMarkSelected = null;
-  var html = '<div class="taller-section">Croquis de carrocería<span class="sub">Tipo → tocá la vista para marcar</span></div>';
+  var html = '<div class="taller-section" style="margin-top:4px">Croquis de carrocería<span class="sub">Tipo → tocá la vista para marcar</span></div>';
   if (marks.length) {
     html += '<div class="body-mark-counts">'
       + TALLER_BODY_KINDS.filter(function (k) { return counts[k.id]; }).map(function (k) {
@@ -2832,7 +2852,6 @@ function renderTallerBodyMapUi(marks) {
     + '<div class="body-map-grid">';
   TALLER_BODY_VIEWS.forEach(function (v) {
     var viewMarks = marks.filter(function (m) { return m.view === v.id; });
-    /* TODO(user-assets): croquis real del usuario por vista (sin dibujos inventados) */
     html += '<div class="body-map-card"><div class="lab">' + esc(v.label) + "</div>"
       + '<svg viewBox="0 0 120 100" data-body-view="' + v.id + '" role="img" aria-label="Croquis ' + esc(v.label) + '">'
       + tallerBodySvg(v.id)
@@ -2868,14 +2887,14 @@ function renderTallerBodyMapUi(marks) {
           + '<button type="button" data-body-del="' + esc(m.id) + '">Quitar</button></li>';
       }).join("")
       + "</ul>";
+  } else {
+    html += '<p class="note" style="margin-top:8px">Todavía no hay marcas. Elegí un tipo y tocá el croquis.</p>';
   }
   return html;
 }
 function renderTallerInventoryUi(inv) {
   inv = inv || { items: [], missing: [], notes: "" };
-  return '<div class="taller-section">Inventario</div>'
-    + '<p class="note" style="margin-top:0">Presente → Faltante → Sin revisar</p>'
-    + '<div class="inv-grid">'
+  return '<div class="inv-grid">'
     + TALLER_INV_CHIPS.map(function (chip) {
       var st = tallerInvState(inv, chip.id);
       var lab = st === "presente" ? "Presente" : (st === "faltante" ? "Faltante" : "—");
@@ -2885,7 +2904,7 @@ function renderTallerInventoryUi(inv) {
         + '<span class="st">' + lab + "</span></button>";
     }).join("")
     + "</div>"
-    + '<label>Notas inventario</label><textarea id="tiInvNotes" rows="2" placeholder="Detalle…">' + esc(inv.notes || "") + "</textarea>";
+    + tallerObsField("tiInvNotes", "Notas inventario", "Detalle del inventario…", inv.notes || "");
 }
 function captureTallerStepFields() {
   function val(id) { return (($(id) && $(id).value) || "").trim(); }
@@ -3654,8 +3673,19 @@ function renderTallerSummary() {
     else if (pct >= 40) warn.push(lab);
     else bad.push(lab);
   });
+  var textLabs = {
+    resortes: "Resortes",
+    ruleman_del: "Rulemán del.",
+    ruleman_tras: "Rulemán tras.",
+    fuelle_direccion: "Fuelle dirección",
+    llantas: "Llantas",
+    abs: "ABS",
+    aceite_motor: "Aceite motor",
+    aceite_transmision: "Aceite transmisión",
+    aceite_direccion: "Dir. hidráulica"
+  };
   ["resortes", "ruleman_del", "ruleman_tras", "fuelle_direccion", "llantas", "abs", "aceite_motor", "aceite_transmision", "aceite_direccion"].forEach(function (k) {
-    pushCond(k.replace(/_/g, " "), (ck.text && ck.text[k]) || "");
+    pushCond(textLabs[k] || k, (ck.text && ck.text[k]) || "");
   });
   Object.keys(ck.components || {}).forEach(function (k) {
     if (!ck.components[k]) return;
@@ -3664,11 +3694,11 @@ function renderTallerSummary() {
       if (ck.components[k + "_izq"] || ck.components[k + "_der"]) return;
     }
     if (/_izq$/.test(k)) {
-      bad.push(k.replace(/_izq$/, "").replace(/_/g, " ") + " izquierda");
+      bad.push(k.replace(/_izq$/, "").replace(/_/g, " ") + " izq");
       return;
     }
     if (/_der$/.test(k)) {
-      bad.push(k.replace(/_der$/, "").replace(/_/g, " ") + " derecha");
+      bad.push(k.replace(/_der$/, "").replace(/_/g, " ") + " der");
       return;
     }
     bad.push(k.replace(/_/g, " "));
@@ -3740,7 +3770,7 @@ function renderTallerSummary() {
         return '<div class="sum-sub">' + esc(n) + "</div>";
       }).join("") + "</div>"
       : "")
-    + '<p class="note">Al finalizar se envía el peritaje a la PC y se genera la OT de ingreso cuando WalQo esté abierto. Sin fotos en esta etapa.</p>';
+    + '<div class="sum-cta">Al finalizar se envía el peritaje a la PC y se genera la OT de ingreso cuando WalQo esté abierto. Sin fotos en esta etapa.</div>';
 }
 function renderTallerStepBody() {
   var box = $("tallerIngresoBody");
@@ -3856,15 +3886,20 @@ function renderTallerStepBody() {
       + "</div>"
       + tallerObsField("tiObsTren", "Observaciones del tren", "Ruidos, holguras, vibraciones…", d.intake.obs_tren || "");
   } else if (tallerWizStep === 3) {
-    html += tallerOilField("tiAceiteMot", "Aceite de motor", d.checklist.text.aceite_motor || "")
+    html += '<div class="tablero-group"><div class="ttl">Fluidos</div>'
+      + '<p class="sub">Color y estado del aceite · tocá una muestra</p>'
+      + tallerOilField("tiAceiteMot", "Aceite de motor", d.checklist.text.aceite_motor || "")
       + tallerOilField("tiAceiteTra", "Aceite de transmisión", d.checklist.text.aceite_transmision || "")
       + tallerOilField("tiAceiteDir", "Dirección hidráulica", d.checklist.text.aceite_direccion || "")
+      + "</div>"
       + tallerObsField("tiObsFluidos", "Observaciones de fluidos", "Refrigerante, frenos, pérdidas, niveles…", d.intake.obs_fluidos || "");
   } else if (tallerWizStep === 4) {
     html += '<div class="tablero-group"><div class="ttl">ABS</div>'
+      + '<p class="sub">Estado del sistema antibloqueo</p>'
       + tallerChipField("tiAbs", "ABS", TALLER_ABS, d.checklist.text.abs || "")
       + "</div>"
-      + '<div class="tablero-group"><div class="ttl">Testigos y luces</div>';
+      + '<div class="tablero-group"><div class="ttl">Testigos y luces</div>'
+      + '<p class="sub">Correcto · Con falla · No revisado</p>';
     TALLER_TOGGLE_UI.forEach(function (t) {
       var st = "";
       if (d.checklist.toggles[t.id] === true) st = "fail";
@@ -3874,13 +3909,25 @@ function renderTallerStepBody() {
     html += "</div>"
       + tallerObsField("tiObsTablero", "Observaciones del tablero", "Testigos, temperatura, airbag…", d.intake.obs_tablero || "");
   } else if (tallerWizStep === 5) {
-    html += tallerChipField("tiLlantas", "Llantas", TALLER_COND_UI, d.checklist.text.llantas || "")
+    html += '<div class="tablero-group"><div class="ttl">Ruedas y llantas</div>'
+      + '<p class="sub">Estado general y desgaste por posición</p>'
+      + tallerChipField("tiLlantas", "Llantas", TALLER_COND_UI, d.checklist.text.llantas || "")
       + renderTallerTiresUi(d.checklist.tires || {})
+      + "</div>"
+      + '<div class="tablero-group"><div class="ttl">Combustible</div>'
+      + '<p class="sub">Reloj o barra · Sin indicar no es Vacío</p>'
       + renderTallerFuelUi(d.intake || {})
+      + "</div>"
+      + '<div class="tablero-group"><div class="ttl">Carrocería</div>'
+      + '<p class="sub">Marcá daños sobre el croquis</p>'
       + renderTallerBodyMapUi(d.checklist.body_marks || [])
       + tallerObsField("tiDamages", "Cristales / daños", "Parabrisas, ópticas, espejos…", d.intake.damages || "")
       + tallerObsField("tiInterior", "Interior", "Tapizados, olor, tablero…", d.intake.interior || "")
+      + "</div>"
+      + '<div class="tablero-group"><div class="ttl">Inventario</div>'
+      + '<p class="sub">Presente → Faltante → Sin revisar</p>'
       + renderTallerInventoryUi(d.checklist.inventory || { items: [], missing: [], notes: "" })
+      + "</div>"
       + tallerObsField("tiObsGeneral", "Observaciones generales", "Notas del ingreso, pendientes…", d.intake.obs_general || "");
   } else {
     html += renderTallerSummary();

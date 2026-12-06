@@ -39,6 +39,18 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.74",
+    date: "2026-12-06",
+    items: [
+      {
+        kind: "mejora",
+        text: "En el peritaje del celular, Fluidos, Tablero, Estado general y Resumen quedan más claros y cómodos al tacto.",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+    ],
+  },
+  {
     version: "1.3.73",
     date: "2026-12-05",
     items: [
