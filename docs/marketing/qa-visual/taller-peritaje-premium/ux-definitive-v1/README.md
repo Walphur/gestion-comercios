@@ -7,7 +7,7 @@ Alcance: tabbar oculta en wizard, sliders desgaste, fuel sin snaps, croquis orig
 
 | Check | Resultado |
 | --- | --- |
-| Smoke funcional | **Pass** (34/34) |
+| Smoke funcional | **Pass** (39/39) |
 | Visual viewports × light/dark | **Pass** (60/60) |
 | Croquis usuario (5 image) | Pass |
 | Tabbar oculto en wizard | Pass |

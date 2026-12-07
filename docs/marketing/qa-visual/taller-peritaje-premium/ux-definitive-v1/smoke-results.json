@@ -45,6 +45,31 @@
     "detail": "Rayón"
   },
   {
+    "name": "llantas_grid",
+    "pass": true,
+    "detail": "llantas grid"
+  },
+  {
+    "name": "inv_segments",
+    "pass": true,
+    "detail": "10"
+  },
+  {
+    "name": "tire_fault_grid",
+    "pass": true,
+    "detail": "fault grid"
+  },
+  {
+    "name": "body_side_short",
+    "pass": true,
+    "detail": "Izq/Der"
+  },
+  {
+    "name": "inv_seg_fit",
+    "pass": true,
+    "detail": "inv seg fit"
+  },
+  {
     "name": "fuel_digital",
     "pass": true,
     "detail": "digital"

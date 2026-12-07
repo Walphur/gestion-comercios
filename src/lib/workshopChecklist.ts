@@ -316,19 +316,30 @@ export function cycleInventoryItem(
   inventory: WorkshopInventory | undefined,
   chip: string,
 ): WorkshopInventory {
+  const state = inventoryItemState(inventory, chip);
+  if (state === "no_revisado") return setInventoryItemState(inventory, chip, "presente");
+  if (state === "presente") return setInventoryItemState(inventory, chip, "faltante");
+  return setInventoryItemState(inventory, chip, "no_revisado");
+}
+
+/** Fija el estado de un ítem de inventario sin ciclar. */
+export function setInventoryItemState(
+  inventory: WorkshopInventory | undefined,
+  chip: string,
+  state: InventoryItemState,
+): WorkshopInventory {
   const items = [...(inventory?.items ?? [])];
   const missing = [...(inventory?.missing ?? [])];
   const notes = inventory?.notes;
-  const state = inventoryItemState(inventory, chip);
   const without = (arr: string[]) => arr.filter((x) => x !== chip);
-  if (state === "no_revisado") {
+  if (state === "presente") {
     return {
       items: [...without(items), chip],
       missing: without(missing),
       ...(notes ? { notes } : {}),
     };
   }
-  if (state === "presente") {
+  if (state === "faltante") {
     return {
       items: without(items),
       missing: [...without(missing), chip],

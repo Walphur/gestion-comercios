@@ -12,8 +12,8 @@ import {
 } from "lucide-react";
 import {
   INVENTORY_CHIP_OPTIONS,
-  cycleInventoryItem,
   inventoryItemState,
+  setInventoryItemState,
   type InventoryItemState,
   type WorkshopChecklist,
   type WorkshopInventory,
@@ -44,17 +44,18 @@ function InvIcon({ name }: { name: string }) {
 function stateLabel(s: InventoryItemState): string {
   if (s === "presente") return "Presente";
   if (s === "faltante") return "Faltante";
-  return "No revisado";
+  return "Sin revisar";
 }
 
-function stateClass(s: InventoryItemState): string {
-  if (s === "presente") {
-    return "border-[var(--color-success)]/40 bg-[var(--color-success-bg)] text-[var(--color-success)]";
+function selectedTone(state: InventoryItemState, opt: InventoryItemState): string {
+  if (state !== opt) return "text-ink-muted hover:text-ink";
+  if (opt === "presente") {
+    return "bg-[var(--color-success-bg)] text-[var(--color-success)]";
   }
-  if (s === "faltante") {
-    return "border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] text-[var(--color-danger)]";
+  if (opt === "faltante") {
+    return "bg-[var(--color-danger-bg)] text-[var(--color-danger)]";
   }
-  return "border-[var(--color-panel-border)] bg-[var(--color-input-bg)] text-ink-muted";
+  return "bg-[var(--color-input-bg)] text-ink";
 }
 
 export default function WorkshopInventoryPanel({
@@ -92,26 +93,53 @@ export default function WorkshopInventoryPanel({
     <div className={`min-w-0 space-y-3 ${className}`}>
       <div className="min-w-0">
         <h4 className="font-display text-sm font-semibold text-ink">Inventario</h4>
-        <p className="text-xs text-ink-muted">Tocá para ciclar: Presente → Faltante → No revisado</p>
+        <p className="text-xs text-ink-muted">Presente · Falta · sin revisar (—)</p>
       </div>
-      <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="min-w-0 space-y-0">
         {INVENTORY_CHIP_OPTIONS.map((chip) => {
           const state = inventoryItemState(inventory, chip);
           return (
-            <button
+            <div
               key={chip}
-              type="button"
-              disabled={!editable}
-              onClick={() => patch(cycleInventoryItem(inventory, chip))}
-              aria-pressed={state !== "no_revisado"}
-              className={`flex min-h-[4.25rem] min-w-0 flex-col items-start gap-1 rounded-xl border px-2.5 py-2 text-left transition-colors ${stateClass(state)}`}
+              className="min-w-0 border-t border-[var(--color-panel-border)] py-3 first:border-t-0 first:pt-0"
             >
-              <span className="opacity-80">
-                <InvIcon name={chip} />
-              </span>
-              <span className="min-w-0 text-xs font-semibold leading-tight text-ink">{chip}</span>
-              <span className="text-[0.65rem] font-medium opacity-90">{stateLabel(state)}</span>
-            </button>
+              <div className="mb-2 flex min-w-0 items-center gap-2">
+                <span className="text-ink-muted">
+                  <InvIcon name={chip} />
+                </span>
+                <p className="min-w-0 text-sm font-medium text-ink">{chip}</p>
+              </div>
+              {editable ? (
+                <div
+                  className="grid min-w-0 grid-cols-3 overflow-hidden rounded-xl border border-[var(--color-panel-border)] bg-[var(--color-input-bg)]"
+                  role="group"
+                  aria-label={chip}
+                >
+                  {(
+                    [
+                      ["presente", "Presente", "Presente"],
+                      ["faltante", "Falta", "Faltante"],
+                      ["no_revisado", "—", "Sin revisar"],
+                    ] as const
+                  ).map(([opt, short, full], idx) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => patch(setInventoryItemState(inventory, chip, opt))}
+                      aria-pressed={state === opt}
+                      aria-label={full}
+                      className={`min-h-12 min-w-0 px-2 py-2 text-xs font-semibold ${
+                        idx < 2 ? "border-r border-[var(--color-panel-border)]" : ""
+                      } ${selectedTone(state, opt)}`}
+                    >
+                      {short}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-ink-muted">{stateLabel(state)}</p>
+              )}
+            </div>
           );
         })}
       </div>

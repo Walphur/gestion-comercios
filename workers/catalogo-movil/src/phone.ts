@@ -896,6 +896,37 @@ const _PHONE_PAGE = `<!DOCTYPE html>
   .taller-abs-grid button.on.warn { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
   .taller-abs-grid button.on.bad { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
   .taller-abs-grid button.span2 { grid-column: 1 / -1; }
+  .taller-llantas { margin-bottom: 10px; min-width: 0; }
+  .taller-llantas .lab { font-weight: 750; font-size: 0.88rem; color: var(--ink); margin: 0 0 8px; }
+  .tablero-group .tire-block {
+    background: transparent; border: 0; border-top: 1px solid var(--panel-border);
+    border-radius: 0; box-shadow: none; padding: 12px 0; margin: 0;
+  }
+  .tablero-group .tire-block:first-of-type { border-top: 0; padding-top: 4px; }
+  .tire-fault-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; min-width: 0;
+  }
+  .tire-fault-grid button {
+    min-height: 44px; padding: 8px 6px; border-radius: 12px; font-size: 0.74rem; font-weight: 700;
+    background: #f8fafc; color: #475569; border: 1px solid #e2e8f0; touch-action: manipulation;
+  }
+  .tire-fault-grid button.on { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .tire-fault-grid button.on.bad { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+  .taller-spare-btn {
+    min-height: 44px; width: 100%; margin: 0 0 8px; padding: 10px 12px; border-radius: 12px;
+    border: 1px dashed #cbd5e1; background: #f8fafc; color: #334155; font-weight: 700; font-size: 0.82rem;
+  }
+  .taller-spare-btn.on { border-style: solid; border-color: #0f172a; background: #0f172a; color: #fff; }
+  .taller-inv-list { display: grid; gap: 0; min-width: 0; }
+  .taller-inv-row {
+    padding: 12px 0; border-top: 1px solid var(--panel-border); min-width: 0;
+  }
+  .taller-inv-row:first-child { border-top: 0; padding-top: 2px; }
+  .taller-inv-row .lab {
+    display: flex; align-items: center; gap: 8px; font-weight: 750; font-size: 0.88rem;
+    color: var(--ink); margin: 0 0 8px; line-height: 1.25; min-width: 0;
+  }
+  .taller-inv-row .lab svg { width: 18px; height: 18px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }
   @media (prefers-color-scheme: dark) {
     .taller-seg { background: #0f172a; border-color: #334155; }
     .taller-seg button { color: #94a3b8; border-right-color: #334155; }
@@ -907,6 +938,11 @@ const _PHONE_PAGE = `<!DOCTYPE html>
     .taller-abs-grid button.on.ok { background: #14532d; color: #bbf7d0; border-color: #166534; }
     .taller-abs-grid button.on.warn { background: #78350f; color: #fde68a; border-color: #92400e; }
     .taller-abs-grid button.on.bad { background: #7f1d1d; color: #fecaca; border-color: #991b1b; }
+    .tire-fault-grid button { background: #0f172a; border-color: #334155; color: #94a3b8; }
+    .tire-fault-grid button.on { background: #f8fafc; color: #0f172a; border-color: #f8fafc; }
+    .tire-fault-grid button.on.bad { background: #7f1d1d; color: #fecaca; border-color: #991b1b; }
+    .taller-spare-btn { background: #0f172a; border-color: #475569; color: #94a3b8; }
+    .taller-spare-btn.on { background: #f8fafc; color: #0f172a; border-color: #f8fafc; }
   }
   .sum-cta {
     margin: 12px 0 4px; padding: 12px 14px; border-radius: 14px;
@@ -2572,10 +2608,10 @@ var TALLER_TIRE_FAULTS = [
 ];
 var TALLER_BODY_VIEWS = [
   { id: "front", label: "Frente" },
-  { id: "top", label: "Superior" },
+  { id: "top", label: "Arriba" },
   { id: "rear", label: "Trasera" },
-  { id: "left", label: "Lateral izquierdo" },
-  { id: "right", label: "Lateral derecho" }
+  { id: "left", label: "Izq" },
+  { id: "right", label: "Der" }
 ];
 var TALLER_BODY_KINDS = [
   { id: "rayon", label: "Rayón", glyph: "×", color: "#d97706" },
@@ -2816,10 +2852,9 @@ function tallerBodyMarkGlyph(kind, x, y, id) {
 function renderTallerTiresUi(tires) {
   var showSpare = !!(tires && tires.spare);
   var list = TALLER_TIRE_POS.filter(function (p) { return p.id !== "spare" || showSpare; });
-  var html = '<div class="taller-section" style="margin-top:4px">Neumáticos por rueda</div>'
-    + '<div class="chip-row flex-wrap" style="margin-bottom:8px">'
-    + '<button type="button" data-tire-spare="' + (showSpare ? "0" : "1") + '">' + (showSpare ? "Quitar auxilio" : "Sumar auxilio") + "</button>"
-    + "</div>";
+  var html = '<button type="button" class="taller-spare-btn' + (showSpare ? " on" : "") + '" data-tire-spare="' + (showSpare ? "0" : "1") + '" aria-pressed="' + (showSpare ? "true" : "false") + '">'
+    + (showSpare ? "Quitar rueda de auxilio" : "Sumar rueda de auxilio")
+    + "</button>";
   list.forEach(function (p) {
     var e = (tires && tires[p.id]) || { pct: 100, faults: [] };
     var pct = tallerSnapPct(e.pct);
@@ -2832,10 +2867,10 @@ function renderTallerTiresUi(tires) {
         return '<button type="button" data-tire-pct="' + p.id + '" data-v="' + s + '"' + (s === pct ? ' class="on"' : "") + ">" + s + "%</button>";
       }).join("")
       + "</div>"
-      + '<div class="tire-faults"><div class="lab">Fallas</div><div class="chip-row">'
+      + '<div class="tire-faults"><div class="lab">Fallas</div><div class="tire-fault-grid" role="group" aria-label="Fallas ' + esc(p.label) + '">'
       + TALLER_TIRE_FAULTS.map(function (f) {
         var on = faults.indexOf(f.id) >= 0;
-        return '<button type="button" data-tire-fault="' + p.id + '" data-v="' + f.id + '"' + (on ? ' class="on bad"' : "") + ">" + esc(f.label) + "</button>";
+        return '<button type="button" data-tire-fault="' + p.id + '" data-v="' + f.id + '"' + (on ? ' class="on bad"' : "") + ' aria-pressed="' + (on ? "true" : "false") + '">' + esc(f.label) + "</button>";
       }).join("")
       + "</div></div></div>";
   });
@@ -2861,13 +2896,18 @@ function tallerInvState(inv, chip) {
   return "no_revisado";
 }
 function tallerCycleInv(inv, chip) {
+  var st = tallerInvState(inv, chip);
+  if (st === "no_revisado") return tallerSetInv(inv, chip, "presente");
+  if (st === "presente") return tallerSetInv(inv, chip, "faltante");
+  return tallerSetInv(inv, chip, "no_revisado");
+}
+function tallerSetInv(inv, chip, state) {
   inv = inv || { items: [], missing: [], notes: "" };
   var items = (inv.items || []).slice();
   var missing = (inv.missing || []).slice();
-  var st = tallerInvState(inv, chip);
   function without(arr) { return arr.filter(function (x) { return x !== chip; }); }
-  if (st === "no_revisado") return { items: without(items).concat([chip]), missing: without(missing), notes: inv.notes || "" };
-  if (st === "presente") return { items: without(items), missing: without(missing).concat([chip]), notes: inv.notes || "" };
+  if (state === "presente") return { items: without(items).concat([chip]), missing: without(missing), notes: inv.notes || "" };
+  if (state === "faltante") return { items: without(items), missing: without(missing).concat([chip]), notes: inv.notes || "" };
   return { items: without(items), missing: without(missing), notes: inv.notes || "" };
 }
 function renderTallerBodyMapUi(marks) {
@@ -2881,7 +2921,7 @@ function renderTallerBodyMapUi(marks) {
     ? marks.find(function (m) { return m.id === tallerBodyMarkSelected; })
     : null;
   if (tallerBodyMarkSelected && !selected) tallerBodyMarkSelected = null;
-  var html = '<div class="taller-section" style="margin-top:4px">Croquis de carrocería<span class="sub">Tipo → tocá la vista para marcar</span></div>';
+  var html = "";
   if (marks.length) {
     html += '<div class="body-mark-counts">'
       + TALLER_BODY_KINDS.filter(function (k) { return counts[k.id]; }).map(function (k) {
@@ -2941,17 +2981,32 @@ function renderTallerBodyMapUi(marks) {
 }
 function renderTallerInventoryUi(inv) {
   inv = inv || { items: [], missing: [], notes: "" };
-  return '<div class="inv-grid">'
+  return '<div class="taller-inv-list">'
     + TALLER_INV_CHIPS.map(function (chip) {
       var st = tallerInvState(inv, chip.id);
-      var lab = st === "presente" ? "Presente" : (st === "faltante" ? "Faltante" : "—");
-      return '<button type="button" class="inv-card ' + st + '" data-inv-chip="' + esc(chip.id) + '">'
-        + tallerInvIcon(chip.icon)
-        + '<span class="name">' + esc(chip.id) + "</span>"
-        + '<span class="st">' + lab + "</span></button>";
+      return '<div class="taller-inv-row" data-inv="' + esc(chip.id) + '">'
+        + '<div class="lab">' + tallerInvIcon(chip.icon) + '<span>' + esc(chip.id) + "</span></div>"
+        + '<div class="taller-seg" role="group" aria-label="' + esc(chip.id) + '">'
+        + '<button type="button" data-inv-set="' + esc(chip.id) + '" data-v="presente"' + (st === "presente" ? ' class="on ok"' : "") + ' aria-pressed="' + (st === "presente" ? "true" : "false") + '">Presente</button>'
+        + '<button type="button" data-inv-set="' + esc(chip.id) + '" data-v="faltante"' + (st === "faltante" ? ' class="on bad"' : "") + ' aria-pressed="' + (st === "faltante" ? "true" : "false") + '" aria-label="Faltante">Falta</button>'
+        + '<button type="button" data-inv-set="' + esc(chip.id) + '" data-v=""' + (st === "no_revisado" ? ' class="on"' : "") + ' aria-pressed="' + (st === "no_revisado" ? "true" : "false") + '" aria-label="Sin revisar">—</button>'
+        + "</div></div>";
     }).join("")
     + "</div>"
     + tallerObsField("tiInvNotes", "Notas inventario", "Detalle del inventario…", inv.notes || "");
+}
+function tallerLlantasField(id, value) {
+  return '<div class="taller-llantas" data-chip-field="' + id + '">'
+    + '<div class="lab">Llantas</div>'
+    + '<input type="hidden" id="' + id + '" value="' + esc(value || "") + '" />'
+    + '<div class="taller-abs-grid" role="group" aria-label="Llantas">'
+    + TALLER_COND_UI.map(function (opt) {
+      var tone = tallerChipTone(opt.label);
+      var cls = value === opt.v ? (' class="on' + (tone ? " " + tone : "") + '"') : "";
+      return '<button type="button" data-chip-set="' + id + '" data-v="' + esc(opt.v) + '"' + cls + ">" + esc(opt.label) + "</button>";
+    }).join("")
+    + '<button type="button" class="span2' + (!value ? " on" : "") + '" data-chip-set="' + id + '" data-v="">Sin revisar</button>'
+    + "</div></div>";
 }
 function captureTallerStepFields() {
   function val(id) { return (($(id) && $(id).value) || "").trim(); }
@@ -3262,7 +3317,7 @@ function bindTallerIngresoControls(root) {
   });
   root.addEventListener("click", function (ev) {
     var t = ev.target.closest
-      ? (ev.target.closest("[data-pct-set],[data-chip-set],[data-oil-set],[data-tog-set],[data-comp-btn],[data-comp-side],[data-fuel-set],[data-fuel-gauge],[data-fuel-clear],[data-fuel-snap],[data-work-set],[data-tire-pct],[data-tire-fault],[data-tire-spare],[data-body-kind],[data-body-view],[data-body-del],[data-body-sel],[data-body-close],[data-body-rekind],[data-mark-id],[data-inv-chip]") || ev.target)
+      ? (ev.target.closest("[data-pct-set],[data-chip-set],[data-oil-set],[data-tog-set],[data-comp-btn],[data-comp-side],[data-fuel-set],[data-fuel-gauge],[data-fuel-clear],[data-fuel-snap],[data-work-set],[data-tire-pct],[data-tire-fault],[data-tire-spare],[data-body-kind],[data-body-view],[data-body-del],[data-body-sel],[data-body-close],[data-body-rekind],[data-mark-id],[data-inv-chip],[data-inv-set]") || ev.target)
       : ev.target;
     if (!t || !t.getAttribute) return;
     function stashStep5Text() {
@@ -3420,6 +3475,26 @@ function bindTallerIngresoControls(root) {
       });
       tallerBodyMarkSelected = newId;
       renderTallerIngresoForm({ keepScroll: true });
+      return;
+    }
+    var invSet = t.getAttribute("data-inv-set");
+    if (invSet != null) {
+      ev.preventDefault();
+      stashStep5Text();
+      var invNext = t.getAttribute("data-v") || "";
+      var invState = invNext === "presente" || invNext === "faltante" ? invNext : "no_revisado";
+      tallerDraft.checklist.inventory = tallerSetInv(tallerDraft.checklist.inventory, invSet, invState);
+      var invRow = t.closest("[data-inv]") || t.parentNode;
+      if (invRow && invRow.querySelectorAll) {
+        invRow.querySelectorAll("[data-inv-set]").forEach(function (btn) {
+          var v = btn.getAttribute("data-v") || "";
+          var active = v === invNext;
+          btn.classList.toggle("on", active);
+          btn.classList.toggle("ok", active && v === "presente");
+          btn.classList.toggle("bad", active && v === "faltante");
+          btn.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+      }
       return;
     }
     var invChip = t.getAttribute("data-inv-chip");
@@ -3971,8 +4046,8 @@ function renderTallerStepBody() {
       + tallerObsField("tiObsTablero", "Observaciones del tablero", "Testigos, temperatura, airbag, batería…", d.intake.obs_tablero || "");
   } else if (tallerWizStep === 5) {
     html += '<div class="tablero-group"><div class="ttl">Ruedas y llantas</div>'
-      + '<p class="sub">Estado general y desgaste por posición</p>'
-      + tallerChipField("tiLlantas", "Llantas", TALLER_COND_UI, d.checklist.text.llantas || "")
+      + '<p class="sub">Estado de llantas y desgaste por rueda</p>'
+      + tallerLlantasField("tiLlantas", d.checklist.text.llantas || "")
       + renderTallerTiresUi(d.checklist.tires || {})
       + "</div>"
       + '<div class="tablero-group"><div class="ttl">Combustible</div>'
@@ -3980,13 +4055,13 @@ function renderTallerStepBody() {
       + renderTallerFuelUi(d.intake || {})
       + "</div>"
       + '<div class="tablero-group"><div class="ttl">Carrocería</div>'
-      + '<p class="sub">Marcá daños sobre el croquis</p>'
+      + '<p class="sub">Elegí el tipo y tocá el croquis</p>'
       + renderTallerBodyMapUi(d.checklist.body_marks || [])
       + tallerObsField("tiDamages", "Cristales / daños", "Parabrisas, ópticas, espejos…", d.intake.damages || "")
       + tallerObsField("tiInterior", "Interior", "Tapizados, olor, tablero…", d.intake.interior || "")
       + "</div>"
       + '<div class="tablero-group"><div class="ttl">Inventario</div>'
-      + '<p class="sub">Presente → Faltante → Sin revisar</p>'
+      + '<p class="sub">Presente · Falta · sin revisar (—)</p>'
       + renderTallerInventoryUi(d.checklist.inventory || { items: [], missing: [], notes: "" })
       + "</div>"
       + tallerObsField("tiObsGeneral", "Observaciones generales", "Notas del ingreso, pendientes…", d.intake.obs_general || "");

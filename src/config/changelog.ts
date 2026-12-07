@@ -39,6 +39,18 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.76",
+    date: "2026-12-07",
+    items: [
+      {
+        kind: "mejora",
+        text: "En el paso Estado general del peritaje, el inventario, las llantas y las fallas de neumático se marcan con botones claros al tacto.",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+    ],
+  },
+  {
     version: "1.3.75",
     date: "2026-12-06",
     items: [

@@ -258,6 +258,16 @@ window.__qaSmoke = function () {
   ok("obs_fields", document.querySelectorAll(".obs-field").length >= 1, String(document.querySelectorAll(".obs-field").length));
   ok("marks_list_visible", document.querySelectorAll(".body-mark-list li").length >= 2, String(document.querySelectorAll(".body-mark-list li").length));
   ok("rayon_label", /Rayón|rayón/.test(document.body.innerText) && !/Rayons/.test(document.body.innerText), "Rayón");
+  ok("llantas_grid", !!document.querySelector(".taller-llantas .taller-abs-grid"), "llantas grid");
+  ok("inv_segments", document.querySelectorAll(".taller-inv-row .taller-seg").length >= 8, String(document.querySelectorAll(".taller-inv-row .taller-seg").length));
+  ok("tire_fault_grid", !!document.querySelector(".tire-fault-grid"), "fault grid");
+  ok("body_side_short", /Izq/.test(document.body.innerText) && /Der/.test(document.body.innerText), "Izq/Der");
+  ok("inv_seg_fit", (function () {
+    var seg = document.querySelector(".taller-inv-row .taller-seg");
+    if (!seg) return false;
+    var r = seg.getBoundingClientRect();
+    return r.width <= (document.documentElement.clientWidth + 1) && r.height >= 44;
+  })(), "inv seg fit");
   __qaSetFuel(37, "digital");
   ok("fuel_digital", !!document.querySelector("[data-fuel-digital]"), "digital");
   ok("fuel_pct_intermediate", tallerDraft.intake.fuel_pct === 37, String(tallerDraft.intake.fuel_pct));
