@@ -122,12 +122,27 @@
   {
     "name": "tablero_abs",
     "pass": true,
-    "detail": "ABS"
+    "detail": "ABS grid"
   },
   {
     "name": "tablero_toggles",
     "pass": true,
     "detail": "3"
+  },
+  {
+    "name": "tablero_segments",
+    "pass": true,
+    "detail": "3"
+  },
+  {
+    "name": "tablero_seg_fit",
+    "pass": true,
+    "detail": "seg fit"
+  },
+  {
+    "name": "tablero_no_dup_abs_label",
+    "pass": true,
+    "detail": "no dup"
   },
   {
     "name": "resumen_vehicle",

@@ -298,8 +298,16 @@ window.__qaSmoke = function () {
     return !!(b && b.getBoundingClientRect().height >= 44);
   })(), "oil hit");
   __qaShowStep(4);
-  ok("tablero_abs", /ABS/.test(document.body.innerText), "ABS");
+  ok("tablero_abs", /ABS/.test(document.body.innerText) && !!document.querySelector(".taller-abs-grid"), "ABS grid");
   ok("tablero_toggles", document.querySelectorAll("[data-tog]").length >= 3, String(document.querySelectorAll("[data-tog]").length));
+  ok("tablero_segments", document.querySelectorAll(".taller-seg").length >= 3, String(document.querySelectorAll(".taller-seg").length));
+  ok("tablero_seg_fit", (function () {
+    var seg = document.querySelector(".taller-seg");
+    if (!seg) return false;
+    var r = seg.getBoundingClientRect();
+    return r.width <= (document.documentElement.clientWidth + 1) && r.height >= 44;
+  })(), "seg fit");
+  ok("tablero_no_dup_abs_label", document.querySelectorAll(".cond-card .lab").length === 0 || !/^\s*ABS\s*$/.test((document.querySelector(".cond-card .lab") || {}).textContent || ""), "no dup");
   __qaShowStep(6);
   ok("resumen_vehicle", /Vehículo/.test(document.body.innerText), "Vehículo");
   ok("resumen_cta", !!document.querySelector(".sum-cta"), "cta");

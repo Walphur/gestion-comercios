@@ -528,38 +528,42 @@ export default function WorkshopChecklistPanel({
               const current =
                 value.toggles[key] === true ? "fail" : value.toggles[key] === false ? "ok" : "";
               return (
-                <div
-                  key={key}
-                  className="min-w-0 rounded-xl border border-[var(--color-panel-border)] bg-[var(--color-input-bg)] px-3 py-3"
-                >
+                <div key={key} className="min-w-0 border-t border-[var(--color-panel-border)] py-3 first:border-t-0 first:pt-0">
                   <p className="mb-2 text-sm font-medium text-ink">{CHECKLIST_TOGGLE_LABELS[key]}</p>
                   {editable ? (
-                    <div className="flex min-w-0 flex-wrap gap-1.5" role="group" aria-label={CHECKLIST_TOGGLE_LABELS[key]}>
+                    <div
+                      className="grid min-w-0 grid-cols-3 overflow-hidden rounded-xl border border-[var(--color-panel-border)] bg-[var(--color-input-bg)]"
+                      role="group"
+                      aria-label={CHECKLIST_TOGGLE_LABELS[key]}
+                    >
                       {(
                         [
-                          ["ok", "Correcto"],
-                          ["fail", "Con falla"],
-                          ["", "No revisado"],
+                          ["ok", "OK", "Correcto", "ok"],
+                          ["fail", "Falla", "Con falla", "bad"],
+                          ["", "—", "Sin revisar", ""],
                         ] as const
-                      ).map(([state, label]) => (
+                      ).map(([state, short, full, tone], idx) => (
                         <button
-                          key={label}
+                          key={full}
                           type="button"
                           onClick={() => setToggle(key, state)}
                           aria-pressed={current === state}
-                          className={`min-h-10 rounded-full border px-3 py-2 text-xs font-medium ${
+                          aria-label={full}
+                          className={`min-h-12 min-w-0 px-2 py-2 text-xs font-semibold ${
+                            idx < 2 ? "border-r border-[var(--color-panel-border)]" : ""
+                          } ${
                             current === state
-                              ? selectedChipClass(conditionChipTone(label))
-                              : "border-[var(--color-panel-border)] text-ink-muted hover:text-ink"
+                              ? selectedChipClass(tone === "ok" ? "Bueno" : tone === "bad" ? "Malo" : "")
+                              : "text-ink-muted hover:text-ink"
                           }`}
                         >
-                          {label}
+                          {short}
                         </button>
                       ))}
                     </div>
                   ) : (
                     <p className="text-sm text-ink-muted">
-                      {current === "fail" ? "Con falla" : current === "ok" ? "Correcto" : "No revisado"}
+                      {current === "fail" ? "Con falla" : current === "ok" ? "Correcto" : "Sin revisar"}
                     </p>
                   )}
                 </div>

@@ -39,6 +39,18 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.75",
+    date: "2026-12-06",
+    items: [
+      {
+        kind: "mejora",
+        text: "En el paso Tablero del peritaje, el ABS y los testigos se marcan con botones grandes que caben en el celular.",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+    ],
+  },
+  {
     version: "1.3.74",
     date: "2026-12-06",
     items: [

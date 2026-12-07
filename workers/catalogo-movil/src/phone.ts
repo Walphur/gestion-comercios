@@ -863,9 +863,50 @@ const _PHONE_PAGE = `<!DOCTYPE html>
   }
   .wiz-card .ttl { font-weight: 750; font-size: 0.92rem; margin-bottom: 8px; line-height: 1.25; }
   .wiz-card .hint { color: var(--muted); font-size: 0.78rem; margin-top: 6px; }
-  .wiz-card .chip-row { grid-template-columns: 1fr; }
-  @media (min-width: 380px) {
-    .wiz-card .chip-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .taller-tog-list { display: grid; gap: 0; min-width: 0; }
+  .taller-tog-row {
+    padding: 12px 0; border-top: 1px solid var(--panel-border); min-width: 0;
+  }
+  .taller-tog-row:first-child { border-top: 0; padding-top: 2px; }
+  .taller-tog-row .lab {
+    font-weight: 750; font-size: 0.88rem; color: var(--ink); margin: 0 0 8px; line-height: 1.25;
+  }
+  .taller-seg {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; min-width: 0;
+    border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background: #f1f5f9;
+  }
+  .taller-seg button {
+    min-height: 48px; min-width: 0; margin: 0; padding: 8px 4px; border: 0; border-radius: 0;
+    border-right: 1px solid #e2e8f0; background: transparent; color: #64748b;
+    font-size: 0.78rem; font-weight: 750; line-height: 1.15; touch-action: manipulation;
+  }
+  .taller-seg button:last-child { border-right: 0; }
+  .taller-seg button.on { background: #0f172a; color: #fff; }
+  .taller-seg button.on.ok { background: #dcfce7; color: #166534; }
+  .taller-seg button.on.bad { background: #fee2e2; color: #991b1b; }
+  .taller-abs-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-width: 0;
+  }
+  .taller-abs-grid button {
+    min-height: 48px; padding: 10px 8px; border-radius: 12px; font-size: 0.84rem; font-weight: 750;
+    background: #f8fafc; color: #475569; border: 1px solid #e2e8f0; touch-action: manipulation;
+  }
+  .taller-abs-grid button.on { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .taller-abs-grid button.on.ok { background: #dcfce7; color: #166534; border-color: #86efac; }
+  .taller-abs-grid button.on.warn { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+  .taller-abs-grid button.on.bad { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+  .taller-abs-grid button.span2 { grid-column: 1 / -1; }
+  @media (prefers-color-scheme: dark) {
+    .taller-seg { background: #0f172a; border-color: #334155; }
+    .taller-seg button { color: #94a3b8; border-right-color: #334155; }
+    .taller-seg button.on { background: #f8fafc; color: #0f172a; }
+    .taller-seg button.on.ok { background: #14532d; color: #bbf7d0; }
+    .taller-seg button.on.bad { background: #7f1d1d; color: #fecaca; }
+    .taller-abs-grid button { background: #0f172a; border-color: #334155; color: #94a3b8; }
+    .taller-abs-grid button.on { background: #f8fafc; color: #0f172a; border-color: #f8fafc; }
+    .taller-abs-grid button.on.ok { background: #14532d; color: #bbf7d0; border-color: #166534; }
+    .taller-abs-grid button.on.warn { background: #78350f; color: #fde68a; border-color: #92400e; }
+    .taller-abs-grid button.on.bad { background: #7f1d1d; color: #fecaca; border-color: #991b1b; }
   }
   .sum-cta {
     margin: 12px 0 4px; padding: 12px 14px; border-radius: 14px;
@@ -2290,6 +2331,12 @@ var TALLER_PAIRED_COMPONENTS = {
 var TALLER_PCT_STEPS = [100, 75, 50, 25, 0];
 var TALLER_COND = ["OK", "Revisar", "Mal", "Cambiar"];
 var TALLER_ABS = ["OK", "Testigo", "Fallo", "Sin ABS"];
+var TALLER_ABS_UI = [
+  { v: "OK", label: "OK", tone: "ok" },
+  { v: "Testigo", label: "Testigo", tone: "warn" },
+  { v: "Fallo", label: "Fallo", tone: "bad" },
+  { v: "Sin ABS", label: "Sin ABS", tone: "" }
+];
 var TALLER_OIL = [
   { id: "nuevo", label: "Nuevo", color: "#f5c518" },
   { id: "claro", label: "Claro", color: "#c9a227" },
@@ -3146,15 +3193,27 @@ function tallerOilField(id, label, value) {
     }).join("")
     + "</div></div>";
 }
+function tallerAbsField(id, value) {
+  return '<div class="taller-abs" data-chip-field="' + id + '">'
+    + '<input type="hidden" id="' + id + '" value="' + esc(value || "") + '" />'
+    + '<div class="taller-abs-grid" role="group" aria-label="ABS">'
+    + TALLER_ABS_UI.map(function (opt) {
+      var on = value === opt.v;
+      var cls = on ? (' class="on' + (opt.tone ? " " + opt.tone : "") + '"') : "";
+      return '<button type="button" data-chip-set="' + id + '" data-v="' + esc(opt.v) + '"' + cls + ">" + esc(opt.label) + "</button>";
+    }).join("")
+    + '<button type="button" class="span2' + (!value ? " on" : "") + '" data-chip-set="' + id + '" data-v="">Sin revisar</button>'
+    + "</div></div>";
+}
 function tallerToggleField(id, label, state) {
-  // state: "" | "ok" | "fail"
-  return '<div class="wiz-card" data-tog="' + id + '">'
-    + '<div class="ttl">' + esc(label) + "</div>"
+  // state: "" | "ok" | "fail" — segmento táctil de 3 opciones (cabe en 360px)
+  return '<div class="taller-tog-row" data-tog="' + id + '">'
+    + '<div class="lab">' + esc(label) + "</div>"
     + '<input type="hidden" id="tiTog_' + id + '" value="' + esc(state || "") + '" />'
-    + '<div class="chip-row">'
-    + '<button type="button" data-tog-set="' + id + '" data-v="ok"' + (state === "ok" ? ' class="on ok"' : "") + ">Correcto</button>"
-    + '<button type="button" data-tog-set="' + id + '" data-v="fail"' + (state === "fail" ? ' class="on bad"' : "") + ">Con falla</button>"
-    + '<button type="button" data-tog-set="' + id + '" data-v=""' + (!state ? ' class="on"' : "") + ">No revisado</button>"
+    + '<div class="taller-seg" role="group" aria-label="' + esc(label) + '">'
+    + '<button type="button" data-tog-set="' + id + '" data-v="ok"' + (state === "ok" ? ' class="on ok"' : "") + ' aria-pressed="' + (state === "ok" ? "true" : "false") + '">OK</button>'
+    + '<button type="button" data-tog-set="' + id + '" data-v="fail"' + (state === "fail" ? ' class="on bad"' : "") + ' aria-pressed="' + (state === "fail" ? "true" : "false") + '" aria-label="Con falla">Falla</button>'
+    + '<button type="button" data-tog-set="' + id + '" data-v=""' + (!state ? ' class="on"' : "") + ' aria-pressed="' + (!state ? "true" : "false") + '" aria-label="Sin revisar">—</button>'
     + "</div></div>";
 }
 var tallerBodyMarkGuard = 0;
@@ -3430,6 +3489,7 @@ function bindTallerIngresoControls(root) {
           btn.classList.toggle("ok", active && v === "ok");
           btn.classList.toggle("bad", active && v === "fail");
           btn.classList.remove("warn");
+          btn.setAttribute("aria-pressed", active ? "true" : "false");
         });
       }
       return;
@@ -3895,19 +3955,20 @@ function renderTallerStepBody() {
       + tallerObsField("tiObsFluidos", "Observaciones de fluidos", "Refrigerante, frenos, pérdidas, niveles…", d.intake.obs_fluidos || "");
   } else if (tallerWizStep === 4) {
     html += '<div class="tablero-group"><div class="ttl">ABS</div>'
-      + '<p class="sub">Estado del sistema antibloqueo</p>'
-      + tallerChipField("tiAbs", "ABS", TALLER_ABS, d.checklist.text.abs || "")
+      + '<p class="sub">Tocá el estado del antibloqueo</p>'
+      + tallerAbsField("tiAbs", d.checklist.text.abs || "")
       + "</div>"
       + '<div class="tablero-group"><div class="ttl">Testigos y luces</div>'
-      + '<p class="sub">Correcto · Con falla · No revisado</p>';
+      + '<p class="sub">OK · Falla · sin revisar (—)</p>'
+      + '<div class="taller-tog-list">';
     TALLER_TOGGLE_UI.forEach(function (t) {
       var st = "";
       if (d.checklist.toggles[t.id] === true) st = "fail";
       else if (d.checklist.toggles[t.id] === false) st = "ok";
       html += tallerToggleField(t.id, t.label, st);
     });
-    html += "</div>"
-      + tallerObsField("tiObsTablero", "Observaciones del tablero", "Testigos, temperatura, airbag…", d.intake.obs_tablero || "");
+    html += "</div></div>"
+      + tallerObsField("tiObsTablero", "Observaciones del tablero", "Testigos, temperatura, airbag, batería…", d.intake.obs_tablero || "");
   } else if (tallerWizStep === 5) {
     html += '<div class="tablero-group"><div class="ttl">Ruedas y llantas</div>'
       + '<p class="sub">Estado general y desgaste por posición</p>'
