@@ -553,7 +553,7 @@ export default function WorkshopChecklistPanel({
                             idx < 2 ? "border-r border-[var(--color-panel-border)]" : ""
                           } ${
                             current === state
-                              ? selectedChipClass(tone === "ok" ? "Bueno" : tone === "bad" ? "Malo" : "")
+                              ? selectedChipClass(tone === "ok" ? "ok" : tone === "bad" ? "bad" : "mute")
                               : "text-ink-muted hover:text-ink"
                           }`}
                         >
