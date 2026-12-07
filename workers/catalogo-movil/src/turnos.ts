@@ -331,6 +331,9 @@ export async function ensureTurnosSchema(env: Env) {
   if (!(await columnExists(env, "tenants", "rubro"))) {
     await env.DB.prepare("ALTER TABLE tenants ADD COLUMN rubro TEXT NOT NULL DEFAULT ''").run();
   }
+  if (!(await columnExists(env, "tenants", "peritaje_sections"))) {
+    await env.DB.prepare("ALTER TABLE tenants ADD COLUMN peritaje_sections TEXT").run();
+  }
   if (!(await columnExists(env, "tenants", "booking_hours"))) {
     await env.DB.prepare("ALTER TABLE tenants ADD COLUMN booking_hours TEXT").run();
   }

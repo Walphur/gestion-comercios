@@ -56,6 +56,7 @@ import AdminWhatsAppPanel from "../components/admin/AdminWhatsAppPanel";
 import AdminLanSyncPanel from "../components/admin/AdminLanSyncPanel";
 import AdminOwnerPortalPanel from "../components/admin/AdminOwnerPortalPanel";
 import AdminWorkshopPortalPanel from "../components/admin/AdminWorkshopPortalPanel";
+import AdminPeritajeSectionsPanel from "../components/admin/AdminPeritajeSectionsPanel";
 import AdminMenuPortalPanel from "../components/admin/AdminMenuPortalPanel";
 import AdminClinicAppsPanel from "../components/admin/AdminClinicAppsPanel";
 import { rubroUsesAppointmentResources, rubroUsesWorkshopFlow } from "../config/workshop";
@@ -400,7 +401,12 @@ export default function Admin() {
           {section === "features" && (
             <div className="space-y-4">
               <AdminModulesPanel onFlash={flash} />
-              {rubroUsesWorkshopFlow(cfg.rubro) && <AdminWorkshopSyncPanel onFlash={flash} />}
+              {rubroUsesWorkshopFlow(cfg.rubro) && (
+                <>
+                  <AdminPeritajeSectionsPanel onFlash={flash} />
+                  <AdminWorkshopSyncPanel onFlash={flash} />
+                </>
+              )}
               <AdminAdvancedPanel embedded />
             </div>
           )}

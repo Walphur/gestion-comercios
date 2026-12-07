@@ -4,7 +4,9 @@ export type ChecklistPctKey =
   | "amortiguadores_del"
   | "amortiguadores_tras"
   | "discos_freno"
-  | "pastillas_freno";
+  | "pastillas_freno"
+  | "discos_freno_tras"
+  | "pastillas_freno_tras";
 
 export type ChecklistTextKey =
   | "resortes"
@@ -34,6 +36,12 @@ export const CHECKLIST_COMPONENT_FLAGS = [
   "homocinetica_caja",
   "maza_rueda",
   "buje_barra_estabilizadora",
+  // Piezas nuevas (al final; no reordenar lo existente)
+  "cremallera_direccion",
+  "portamaza",
+  "cubrecazoletas",
+  "tope_suspension",
+  "soporte_motor",
 ] as const;
 
 export type ChecklistComponentFlag = (typeof CHECKLIST_COMPONENT_FLAGS)[number];
@@ -53,7 +61,35 @@ export const CHECKLIST_PAIRED_COMPONENTS = [
   "homocinetica_caja",
   "maza_rueda",
   "buje_barra_estabilizadora",
+  "portamaza",
+  "cubrecazoletas",
+  "tope_suspension",
+  "soporte_motor",
 ] as const satisfies readonly ChecklistComponentFlag[];
+
+/** Flags tipificados por pieza (hallazgos ricos). */
+export const PART_FINDING_FLAG_OPTIONS = {
+  cremallera_direccion: ["perdida", "rotura"],
+} as const;
+
+export type PartFindingFlag = "perdida" | "rotura";
+
+export const PART_FINDING_FLAG_LABELS: Record<PartFindingFlag, string> = {
+  perdida: "Pérdida",
+  rotura: "Rotura",
+};
+
+/** Detalle por pieza (paralelo a components; no rompe peritajes viejos). */
+export type PartFinding = {
+  izq?: boolean;
+  der?: boolean;
+  pct?: number;
+  flags?: string[];
+  cond?: string;
+  note?: string;
+};
+
+export type WorkshopFindings = Partial<Record<string, PartFinding>>;
 
 export type ChecklistPairedComponent = (typeof CHECKLIST_PAIRED_COMPONENTS)[number];
 export type ChecklistComponentSide = "izq" | "der";
@@ -361,6 +397,8 @@ export interface WorkshopChecklist {
   components: Partial<Record<ChecklistComponentKey, boolean>>;
   toggles: Partial<Record<ChecklistToggleKey, boolean>>;
   motivo: string;
+  /** Hallazgos ricos por pieza (lado / % / flags / obs). */
+  findings?: WorkshopFindings;
   /** Opcional: datos del wizard celular; parse tipado los conserva al re-guardar. */
   intake?: WorkshopIntakeExtras;
   /** Neumáticos por rueda (celular / PC). */
@@ -373,11 +411,23 @@ export interface WorkshopChecklist {
   [extra: string]: unknown;
 }
 
-export const CHECKLIST_PCT_KEYS = [
+/** % del tren (sin frenos). */
+export const CHECKLIST_TREN_PCT_KEYS = [
   "amortiguadores_del",
   "amortiguadores_tras",
+] as const satisfies readonly ChecklistPctKey[];
+
+/** % de frenos (delanteros + traseros). */
+export const CHECKLIST_FRENOS_PCT_KEYS = [
   "discos_freno",
   "pastillas_freno",
+  "discos_freno_tras",
+  "pastillas_freno_tras",
+] as const satisfies readonly ChecklistPctKey[];
+
+export const CHECKLIST_PCT_KEYS = [
+  ...CHECKLIST_TREN_PCT_KEYS,
+  ...CHECKLIST_FRENOS_PCT_KEYS,
 ] as const satisfies readonly ChecklistPctKey[];
 
 export const CHECKLIST_PCT_STEPS = [100, 75, 50, 25, 0] as const;
@@ -385,9 +435,45 @@ export const CHECKLIST_PCT_STEPS = [100, 75, 50, 25, 0] as const;
 export const CHECKLIST_PCT_LABELS: Record<ChecklistPctKey, string> = {
   amortiguadores_del: "Amortiguadores delanteros",
   amortiguadores_tras: "Amortiguadores traseros",
-  discos_freno: "Discos de freno",
-  pastillas_freno: "Pastillas de freno",
+  discos_freno: "Discos de freno delanteros",
+  pastillas_freno: "Pastillas de freno delanteras",
+  discos_freno_tras: "Discos de freno traseros",
+  pastillas_freno_tras: "Pastillas de freno traseras",
 };
+
+/** Condiciones de texto del tren (sin llantas/neumáticos). */
+export const CHECKLIST_TREN_CONDITION_KEYS = [
+  "resortes",
+  "ruleman_del",
+  "ruleman_tras",
+  "fuelle_direccion",
+] as const satisfies readonly ChecklistTextKey[];
+
+/** Piezas del tren delantero (orden fijo; nuevas al final). */
+export const CHECKLIST_FRONT_COMPONENT_FLAGS = [
+  "rotulas",
+  "bieletas",
+  "cazoletas",
+  "precaps",
+  "extremos",
+  "fuelle_homocinetica",
+  "homocinetica_rueda",
+  "maza_rueda",
+  "portamaza",
+  "cubrecazoletas",
+  "tope_suspension",
+  "soporte_motor",
+  "cremallera_direccion",
+] as const satisfies readonly ChecklistComponentFlag[];
+
+/** Piezas del tren trasero / transmisión. */
+export const CHECKLIST_REAR_COMPONENT_FLAGS = [
+  "bujes_parrilla",
+  "parrillas_suspension",
+  "buje_barra_estabilizadora",
+  "fuelle_transmision",
+  "homocinetica_caja",
+] as const satisfies readonly ChecklistComponentFlag[];
 
 /** Estado mecánico por chips (se guarda en checklist.text). */
 export const CHECKLIST_CONDITION_OPTIONS = ["OK", "Revisar", "Mal", "Cambiar"] as const;
@@ -445,14 +531,19 @@ export const CHECKLIST_COMPONENT_LABELS: Record<ChecklistComponentFlag, string> 
   fuelle_homocinetica: "Fuelle homocinética",
   bieletas: "Bieletas",
   rotulas: "Rótulas",
-  homocinetica_rueda: "Homocinética L/rueda",
+  homocinetica_rueda: "Semieje lado rueda",
   fuelle_transmision: "Fuelle transmisión",
   bujes_parrilla: "Bujes de parrilla",
   parrillas_suspension: "Parrillas de suspensión",
   extremos: "Extremos",
-  homocinetica_caja: "Homocinética L/caja",
+  homocinetica_caja: "Semieje lado caja",
   maza_rueda: "Maza de rueda",
   buje_barra_estabilizadora: "Buje barra estabilizadora",
+  cremallera_direccion: "Cremallera de dirección",
+  portamaza: "Portamaza",
+  cubrecazoletas: "Cubrecazoletas",
+  tope_suspension: "Tope de suspensión",
+  soporte_motor: "Soporte de motor",
 };
 
 /** Etiqueta legible con lado (para hallazgos / resumen). */
@@ -506,11 +597,180 @@ const KNOWN_CHECKLIST_KEYS = new Set([
   "components",
   "toggles",
   "motivo",
+  "findings",
   "intake",
   "tires",
   "body_marks",
   "inventory",
 ]);
+
+const KNOWN_FINDING_PART_KEYS = new Set<string>([
+  ...(CHECKLIST_COMPONENT_FLAGS as readonly string[]),
+  "resortes",
+  "cremallera_direccion",
+]);
+
+function isPartFindingFlag(v: unknown): v is string {
+  return typeof v === "string" && v.trim().length > 0 && v.trim().length <= 40;
+}
+
+export function normalizeWorkshopFindings(raw: unknown): WorkshopFindings | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const out: WorkshopFindings = {};
+  let any = false;
+  for (const [key, entry] of Object.entries(raw as Record<string, unknown>)) {
+    if (!KNOWN_FINDING_PART_KEYS.has(key) || !entry || typeof entry !== "object") continue;
+    const e = entry as {
+      izq?: unknown;
+      der?: unknown;
+      pct?: unknown;
+      flags?: unknown;
+      cond?: unknown;
+      note?: unknown;
+    };
+    const finding: PartFinding = {};
+    if (e.izq === true) finding.izq = true;
+    if (e.der === true) finding.der = true;
+    if (e.pct != null && Number.isFinite(Number(e.pct))) {
+      finding.pct = clampChecklistPct(Number(e.pct));
+    }
+    if (Array.isArray(e.flags)) {
+      const flags = e.flags.filter(isPartFindingFlag).map((f) => f.trim());
+      if (flags.length) finding.flags = flags;
+    }
+    if (typeof e.cond === "string" && e.cond.trim()) finding.cond = e.cond.trim();
+    if (typeof e.note === "string" && e.note.trim()) finding.note = e.note.trim();
+    if (
+      finding.izq ||
+      finding.der ||
+      finding.pct != null ||
+      finding.flags?.length ||
+      finding.cond ||
+      finding.note
+    ) {
+      out[key] = finding;
+      any = true;
+    }
+  }
+  return any ? out : undefined;
+}
+
+/**
+ * Sincroniza `components` booleanos desde lados de un finding
+ * (compatibilidad con resumen / lecturas viejas).
+ */
+export function syncComponentsFromFinding(
+  components: Partial<Record<ChecklistComponentKey, boolean>>,
+  partKey: string,
+  finding: PartFinding | undefined,
+): Partial<Record<ChecklistComponentKey, boolean>> {
+  if (!(CHECKLIST_COMPONENT_FLAGS as readonly string[]).includes(partKey)) {
+    return components;
+  }
+  const flag = partKey as ChecklistComponentFlag;
+  if (isPairedComponent(flag)) {
+    return withComponentSides(components, flag, {
+      izq: !!finding?.izq,
+      der: !!finding?.der,
+    });
+  }
+  const next = { ...components };
+  const on = !!(
+    finding?.izq ||
+    finding?.der ||
+    finding?.flags?.length ||
+    finding?.note ||
+    finding?.cond ||
+    (finding?.pct != null && finding.pct < 100)
+  );
+  if (on) next[flag] = true;
+  else delete next[flag];
+  return next;
+}
+
+export function upsertPartFinding(
+  checklist: WorkshopChecklist,
+  partKey: string,
+  patch: Partial<PartFinding> | null,
+): WorkshopChecklist {
+  const prev = { ...(checklist.findings?.[partKey] ?? {}) };
+  let nextFinding: PartFinding | undefined;
+  if (patch == null) {
+    nextFinding = undefined;
+  } else {
+    nextFinding = { ...prev };
+    if ("izq" in patch) {
+      if (patch.izq) nextFinding.izq = true;
+      else delete nextFinding.izq;
+    }
+    if ("der" in patch) {
+      if (patch.der) nextFinding.der = true;
+      else delete nextFinding.der;
+    }
+    if ("pct" in patch) {
+      if (patch.pct == null) delete nextFinding.pct;
+      else nextFinding.pct = clampChecklistPct(patch.pct);
+    }
+    if ("flags" in patch) {
+      if (!patch.flags?.length) delete nextFinding.flags;
+      else nextFinding.flags = [...patch.flags];
+    }
+    if ("cond" in patch) {
+      if (!patch.cond?.trim()) delete nextFinding.cond;
+      else nextFinding.cond = patch.cond.trim();
+    }
+    if ("note" in patch) {
+      if (!patch.note?.trim()) delete nextFinding.note;
+      else nextFinding.note = patch.note.trim();
+    }
+    const empty =
+      !nextFinding.izq &&
+      !nextFinding.der &&
+      nextFinding.pct == null &&
+      !nextFinding.flags?.length &&
+      !nextFinding.cond &&
+      !nextFinding.note;
+    if (empty) nextFinding = undefined;
+  }
+  const findings: WorkshopFindings = { ...(checklist.findings ?? {}) };
+  if (nextFinding) findings[partKey] = nextFinding;
+  else delete findings[partKey];
+  const components = syncComponentsFromFinding(checklist.components, partKey, nextFinding);
+  return {
+    ...checklist,
+    findings: Object.keys(findings).length ? findings : undefined,
+    components,
+  };
+}
+
+export function formatFindingsSummaryLines(findings: WorkshopFindings | undefined): string[] {
+  if (!findings) return [];
+  const lines: string[] = [];
+  for (const [key, f] of Object.entries(findings)) {
+    if (!f) continue;
+    const label =
+      (CHECKLIST_COMPONENT_LABELS as Record<string, string>)[key] ??
+      (CHECKLIST_TEXT_LABELS as Record<string, string>)[key] ??
+      key;
+    const bits: string[] = [];
+    if (f.izq && f.der) bits.push("ambos lados");
+    else if (f.izq) bits.push("izq");
+    else if (f.der) bits.push("der");
+    if (f.pct != null) bits.push(`${clampChecklistPct(f.pct)}%`);
+    if (f.cond) bits.push(f.cond);
+    if (f.flags?.length) {
+      bits.push(
+        f.flags
+          .map((flag) => PART_FINDING_FLAG_LABELS[flag as PartFindingFlag] ?? flag)
+          .join(", "),
+      );
+    }
+    if (f.note?.trim()) bits.push(f.note.trim());
+    if (!bits.length) continue;
+    lines.push(`${label}: ${bits.join(" · ")}`);
+  }
+  return lines;
+}
 
 function snapTirePct(value: unknown): TirePct {
   const n = typeof value === "number" ? value : Number(value);
@@ -614,6 +874,8 @@ export function emptyWorkshopChecklist(): WorkshopChecklist {
       amortiguadores_tras: 100,
       discos_freno: 100,
       pastillas_freno: 100,
+      discos_freno_tras: 100,
+      pastillas_freno_tras: 100,
     },
     bad: {},
     text: {},
@@ -772,6 +1034,8 @@ export function parseWorkshopChecklist(raw: string | null | undefined): Workshop
     if (marks) parsed.body_marks = marks;
     const inventory = normalizeInventory(data.inventory);
     if (inventory) parsed.inventory = inventory;
+    const findings = normalizeWorkshopFindings(data.findings);
+    if (findings) parsed.findings = findings;
 
     // Conservar claves desconocidas (versiones futuras / extras).
     for (const [key, value] of Object.entries(data)) {
@@ -856,6 +1120,7 @@ export function checklistSummaryLines(checklist: WorkshopChecklist): string[] {
   lines.push(...inventorySummaryLines(checklist.inventory));
   const comps = listFlaggedComponentEntries(checklist.components).map((e) => e.label);
   if (comps.length) lines.push(`Componentes en mal estado: ${comps.join(", ")}`);
+  lines.push(...formatFindingsSummaryLines(checklist.findings));
   for (const key of Object.keys(CHECKLIST_TOGGLE_LABELS) as ChecklistToggleKey[]) {
     if (checklist.toggles[key] != null) {
       lines.push(`${CHECKLIST_TOGGLE_LABELS[key]}: ${checklist.toggles[key] ? "sí" : "no"}`);

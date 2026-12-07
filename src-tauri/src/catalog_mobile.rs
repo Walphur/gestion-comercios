@@ -1900,6 +1900,11 @@ pub fn run_catalog_mobile_sync_once() -> Result<CatalogMobileStatus, String> {
         body["agenda"] = collect_agenda(&conn);
         body["workshop"] = collect_workshop(&conn);
         body["owner_key"] = json!(owner_key(&conn));
+        if let Some(sections) = read_setting(&conn, "workshop_peritaje_sections").filter(|s| !s.trim().is_empty()) {
+            if let Ok(parsed) = serde_json::from_str::<Value>(&sections) {
+                body["peritaje_sections"] = parsed;
+            }
+        }
         body["product_limit"] = if free_plan {
             let (max, room) = crate::import_products::free_plan_product_room(&conn)?;
             json!({ "room": room, "max": max })
@@ -2131,18 +2136,24 @@ pub fn pair_catalog_mobile() -> Result<CatalogMobileStatus, String> {
     if mobile_app_blocked() {
         return Err(MOBILE_APP_BLOCKED.into());
     }
-    let (token, business, rubro, owner) = {
+    let (token, business, rubro, owner, peritaje_sections) = {
         let conn = open_exclusive()?;
         let business = read_setting(&conn, "business_name").unwrap_or_else(|| "Mi comercio".into());
         let rubro = read_setting(&conn, "rubro").unwrap_or_default();
-        (read_token(&conn), business, rubro, owner_key(&conn))
+        let peritaje_sections = read_setting(&conn, "workshop_peritaje_sections");
+        (read_token(&conn), business, rubro, owner_key(&conn), peritaje_sections)
     };
-    let body = json!({
+    let mut body = json!({
         "business_name": business,
         "api_token": token,
         "rubro": rubro,
         "owner_key": owner,
     });
+    if let Some(sections) = peritaje_sections.filter(|s| !s.trim().is_empty()) {
+        if let Ok(parsed) = serde_json::from_str::<Value>(&sections) {
+            body["peritaje_sections"] = parsed;
+        }
+    }
     let res: PairResponse = post_json("/v1/pair", &body, None)?;
     if !res.ok {
         return Err(res.error.unwrap_or_else(|| "No se pudo generar el código.".into()));

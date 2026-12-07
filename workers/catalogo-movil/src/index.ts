@@ -202,11 +202,38 @@ async function tenantByToken(env: Env, token: string) {
 async function tenantByPhone(env: Env, token: string) {
   if (!token) return null;
   return env.DB.prepare(
-    `SELECT t.id, t.business_name, COALESCE(t.rubro, '') AS rubro FROM phone_sessions s
+    `SELECT t.id, t.business_name, COALESCE(t.rubro, '') AS rubro,
+            COALESCE(t.peritaje_sections, '') AS peritaje_sections
+     FROM phone_sessions s
      JOIN tenants t ON t.id = s.tenant_id WHERE s.token = ?1`,
   )
     .bind(token)
-    .first<{ id: string; business_name: string; rubro: string }>();
+    .first<{ id: string; business_name: string; rubro: string; peritaje_sections: string }>();
+}
+
+function normalizePeritajeSectionsJson(raw: unknown): string | null {
+  if (raw == null) return null;
+  if (typeof raw === "string") {
+    const t = raw.trim();
+    if (!t) return null;
+    try {
+      const parsed = JSON.parse(t) as Record<string, unknown>;
+      if (!parsed || typeof parsed !== "object") return null;
+      return JSON.stringify({
+        tren: parsed.tren !== false,
+        frenos: parsed.frenos !== false,
+        fluidos: parsed.fluidos !== false,
+        tablero: parsed.tablero !== false,
+        estado: parsed.estado !== false,
+      });
+    } catch {
+      return null;
+    }
+  }
+  if (typeof raw === "object") {
+    return normalizePeritajeSectionsJson(JSON.stringify(raw));
+  }
+  return null;
 }
 
 async function openDeltas(env: Env, tenantId: string) {
@@ -230,9 +257,11 @@ async function handlePair(request: Request, env: Env) {
     api_token?: string;
     rubro?: string;
     owner_key?: string;
+    peritaje_sections?: unknown;
   };
   const business = text(body.business_name, 80) || "Mi comercio";
   const rubro = text(body.rubro, 40);
+  const peritajeSections = normalizePeritajeSectionsJson(body.peritaje_sections);
   const ownerKey = cleanOwnerKey(body.owner_key);
   const code = pairCode();
   const expires = new Date(Date.now() + 20 * 60 * 1000).toISOString();
@@ -253,6 +282,11 @@ async function handlePair(request: Request, env: Env) {
         `UPDATE tenants SET business_name = ?1, pair_code = ?2, pair_expires_at = ?3, updated_at = ?4 WHERE id = ?5`,
       )
         .bind(business, code, expires, nowIso(), existing.id)
+        .run();
+    }
+    if (peritajeSections) {
+      await env.DB.prepare("UPDATE tenants SET peritaje_sections = ?1 WHERE id = ?2")
+        .bind(peritajeSections, existing.id)
         .run();
     }
     await rememberOwnerKey(env, existing.id, ownerKey);
@@ -279,6 +313,11 @@ async function handlePair(request: Request, env: Env) {
     .run();
   if (rubro) {
     await env.DB.prepare("UPDATE tenants SET rubro = ?1 WHERE id = ?2").bind(rubro, id).run();
+  }
+  if (peritajeSections) {
+    await env.DB.prepare("UPDATE tenants SET peritaje_sections = ?1 WHERE id = ?2")
+      .bind(peritajeSections, id)
+      .run();
   }
   await rememberOwnerKey(env, id, ownerKey);
   const publicCode = await ensurePublicCode(env, id, rubro);
@@ -642,7 +681,14 @@ async function handleDesktopSync(request: Request, env: Env, tenantId: string) {
     workshop?: unknown;
     owner_key?: string;
     product_limit?: { room?: number; max?: number } | null;
+    peritaje_sections?: unknown;
   };
+  const peritajeSections = normalizePeritajeSectionsJson(body.peritaje_sections);
+  if (peritajeSections) {
+    await env.DB.prepare("UPDATE tenants SET peritaje_sections = ?1 WHERE id = ?2")
+      .bind(peritajeSections, tenantId)
+      .run();
+  }
   if (body.product_limit !== undefined) {
     const limit = body.product_limit;
     const room = limit ? Math.max(0, Math.floor(num(limit.room))) : null;
@@ -1184,10 +1230,19 @@ export default {
         }
         if (url.pathname === "/v1/catalog" && request.method === "GET") {
           const catalog = await catalogForPhone(env, tenant.id);
+          let peritajeSections: Record<string, boolean> | null = null;
+          if (tenant.peritaje_sections) {
+            try {
+              peritajeSections = JSON.parse(tenant.peritaje_sections) as Record<string, boolean>;
+            } catch {
+              peritajeSections = null;
+            }
+          }
           return json({
             ok: true,
             business_name: tenant.business_name,
             rubro: tenant.rubro || "",
+            peritaje_sections: peritajeSections,
             ...catalog,
           });
         }

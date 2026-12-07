@@ -1,31 +1,48 @@
 import {
   CHECKLIST_ABS_OPTIONS,
-  CHECKLIST_COMPONENT_FLAGS,
   CHECKLIST_COMPONENT_LABELS,
-  CHECKLIST_CONDITION_KEYS,
   CHECKLIST_CONDITION_OPTIONS,
+  CHECKLIST_FRENOS_PCT_KEYS,
+  CHECKLIST_FRONT_COMPONENT_FLAGS,
   CHECKLIST_OIL_KEYS,
   CHECKLIST_OIL_LEVELS,
-  CHECKLIST_PCT_KEYS,
   CHECKLIST_PCT_LABELS,
+  CHECKLIST_REAR_COMPONENT_FLAGS,
   CHECKLIST_TEXT_LABELS,
   CHECKLIST_TOGGLE_LABELS,
+  CHECKLIST_TREN_CONDITION_KEYS,
+  CHECKLIST_TREN_PCT_KEYS,
+  PART_FINDING_FLAG_LABELS,
+  PART_FINDING_FLAG_OPTIONS,
   clampChecklistPct,
   getComponentSides,
   isPairedComponent,
   oilLevelColor,
   oilLevelLabel,
   pctFillColor,
-  withComponentSides,
+  upsertPartFinding,
   type ChecklistComponentFlag,
   type ChecklistPairedComponent,
   type ChecklistPctKey,
   type ChecklistTextKey,
   type ChecklistToggleKey,
+  type PartFinding,
+  type PartFindingFlag,
   type WorkshopChecklist,
 } from "../lib/workshopChecklist";
+import {
+  DEFAULT_PERITAJE_SECTIONS,
+  type PeritajeSectionsConfig,
+} from "../lib/workshopPeritajeSections";
 
-export type WorkshopChecklistSection = "full" | "tren" | "fluidos" | "tablero" | "motivo";
+export type WorkshopChecklistSection =
+  | "full"
+  | "tren"
+  | "frenos"
+  | "mecanica"
+  | "fluidos"
+  | "tablero"
+  | "motivo";
 
 interface Props {
   value: WorkshopChecklist;
@@ -36,6 +53,11 @@ interface Props {
   title?: string;
   /** Mostrar solo una sección (asistente por pasos). */
   section?: WorkshopChecklistSection;
+  /**
+   * En `full` / `mecanica` / `tren`: qué bloques mostrar.
+   * Default: todo on (compat).
+   */
+  enabledSections?: Partial<PeritajeSectionsConfig>;
   /** Etiquetas amigables Bueno/Regular/Malo (valores OK/Revisar/Mal). */
   friendlyConditionLabels?: boolean;
 }
@@ -52,6 +74,7 @@ function patchChecklist(
     components: { ...current.components, ...(patch.components ?? {}) },
     toggles: { ...current.toggles, ...(patch.toggles ?? {}) },
     motivo: patch.motivo ?? current.motivo,
+    findings: patch.findings !== undefined ? patch.findings : current.findings,
     intake: patch.intake ?? current.intake,
     tires: patch.tires ?? current.tires,
     body_marks: patch.body_marks ?? current.body_marks,
@@ -274,12 +297,29 @@ export default function WorkshopChecklistPanel({
   className = "",
   title = "Checklist de ingreso / peritaje",
   section = "full",
+  enabledSections,
   friendlyConditionLabels = false,
 }: Props) {
   const editable = !readOnly && Boolean(onChange);
-  const showTren = section === "full" || section === "tren";
-  const showFluidos = section === "full" || section === "fluidos";
-  const showTablero = section === "full" || section === "tablero";
+  const sections: PeritajeSectionsConfig = {
+    ...DEFAULT_PERITAJE_SECTIONS,
+    ...enabledSections,
+  };
+  const mecanicaSection =
+    section === "full" || section === "tren" || section === "frenos" || section === "mecanica";
+  const showTrenBlock =
+    mecanicaSection &&
+    sections.tren &&
+    (section === "full" || section === "tren" || section === "mecanica");
+  const showFrenosBlock =
+    mecanicaSection &&
+    sections.frenos &&
+    (section === "full" || section === "frenos" || section === "mecanica" || section === "tren");
+  // section "tren" legacy incluía frenos; con enabledSections se puede ocultar.
+  const showFluidos =
+    (section === "full" || section === "fluidos") && (section !== "full" || sections.fluidos);
+  const showTablero =
+    (section === "full" || section === "tablero") && (section !== "full" || sections.tablero);
   const showMotivo = section === "full" || section === "motivo";
   const conditionOptions = friendlyConditionLabels
     ? CHECKLIST_CONDITION_OPTIONS.map((opt) => CONDITION_FRIENDLY[opt] ?? opt)
@@ -305,29 +345,46 @@ export default function WorkshopChecklistPanel({
     onChange(patchChecklist(value, { text: { [key]: text } }));
   }
 
-  function toggleComponent(flag: ChecklistComponentFlag) {
+  function patchFinding(partKey: string, patch: Partial<PartFinding> | null) {
     if (!onChange) return;
-    const sides = getComponentSides(value.components, flag);
-    const on = sides.legacy || sides.izq || sides.der || !!value.components[flag];
-    const next = { ...value.components };
-    delete next[flag];
-    if (isPairedComponent(flag)) {
-      delete next[`${flag}_izq`];
-      delete next[`${flag}_der`];
-    }
-    if (!on) next[flag] = true;
-    onChange(patchChecklist(value, { components: next }));
+    onChange(upsertPartFinding(value, partKey, patch));
   }
 
   function toggleComponentSide(flag: ChecklistPairedComponent, side: "izq" | "der") {
     if (!onChange) return;
+    const finding = value.findings?.[flag];
     const sides = getComponentSides(value.components, flag);
-    const nextSide = side === "izq" ? !sides.izq : !sides.der;
+    const currentIzq = finding?.izq ?? sides.izq;
+    const currentDer = finding?.der ?? sides.der;
+    const nextIzq = side === "izq" ? !currentIzq : currentIzq;
+    const nextDer = side === "der" ? !currentDer : currentDer;
+    patchFinding(flag, { izq: nextIzq, der: nextDer });
+  }
+
+  function toggleComponent(flag: ChecklistComponentFlag) {
+    if (!onChange) return;
+    const sides = getComponentSides(value.components, flag);
+    const finding = value.findings?.[flag];
+    const on =
+      sides.legacy ||
+      sides.izq ||
+      sides.der ||
+      !!value.components[flag] ||
+      !!finding?.flags?.length ||
+      !!finding?.note;
+    if (on) {
+      onChange(upsertPartFinding(value, flag, null));
+      return;
+    }
+    if (isPairedComponent(flag)) {
+      onChange(upsertPartFinding(value, flag, { izq: true, der: true }));
+      return;
+    }
+    // Pieza sin lado: marcar mal estado vía components + finding vacío con note placeholder no;
+    // usamos flag base en components (syncComponentsFromFinding con finding mínimo).
     onChange(
-      patchChecklist(value, {
-        components: withComponentSides(value.components, flag, {
-          [side]: nextSide,
-        }),
+      upsertPartFinding(value, flag, {
+        flags: finding?.flags?.length ? finding.flags : ["revisar"],
       }),
     );
   }
@@ -337,7 +394,6 @@ export default function WorkshopChecklistPanel({
     const next = { ...value.toggles };
     if (state === "") delete next[key];
     else next[key] = state === "fail";
-    // Reemplazo completo: el merge superficial no puede borrar claves.
     onChange({ ...value, toggles: next });
   }
 
@@ -356,6 +412,133 @@ export default function WorkshopChecklistPanel({
     setText(key, value.text[key] === stored ? "" : stored);
   }
 
+  function renderPartCard(flag: ChecklistComponentFlag) {
+    const sides = getComponentSides(value.components, flag);
+    const finding = value.findings?.[flag];
+    const izq = finding?.izq ?? sides.izq;
+    const der = finding?.der ?? sides.der;
+    const on =
+      sides.legacy ||
+      izq ||
+      der ||
+      !!value.components[flag] ||
+      !!finding?.flags?.length ||
+      !!finding?.note;
+    const paired = isPairedComponent(flag);
+    const flagOpts =
+      flag in PART_FINDING_FLAG_OPTIONS
+        ? PART_FINDING_FLAG_OPTIONS[flag as keyof typeof PART_FINDING_FLAG_OPTIONS]
+        : null;
+    const noteWorthy = flag === "cremallera_direccion" || flag === "soporte_motor";
+
+    if (!paired && !flagOpts && !noteWorthy) {
+      return (
+        <button
+          key={flag}
+          type="button"
+          disabled={!editable}
+          onClick={() => toggleComponent(flag)}
+          className={`min-h-11 rounded-xl border px-2.5 py-2.5 text-left text-xs font-medium ${
+            on
+              ? "border-[var(--color-danger)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]"
+              : "border-[var(--color-panel-border)] text-ink-muted"
+          }`}
+          aria-pressed={on}
+        >
+          {CHECKLIST_COMPONENT_LABELS[flag]}
+        </button>
+      );
+    }
+
+    const sideBtn = (side: "izq" | "der", label: string, active: boolean) => (
+      <button
+        key={side}
+        type="button"
+        disabled={!editable}
+        onClick={() => toggleComponentSide(flag as ChecklistPairedComponent, side)}
+        aria-pressed={active}
+        className={`min-h-10 flex-1 rounded-lg border px-2 py-1.5 text-xs font-semibold ${
+          active
+            ? "border-[var(--color-danger)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]"
+            : "border-[var(--color-panel-border)] text-ink-muted"
+        }`}
+      >
+        {label}
+      </button>
+    );
+
+    return (
+      <div
+        key={flag}
+        className={`min-w-0 space-y-2 rounded-xl border px-2.5 py-2.5 ${
+          on
+            ? "border-[var(--color-danger)]/50 bg-[var(--color-danger-bg)]/40"
+            : "border-[var(--color-panel-border)]"
+        }`}
+      >
+        <p
+          className={`text-xs font-medium ${
+            on ? "text-[var(--color-danger)]" : "text-ink-muted"
+          }`}
+        >
+          {CHECKLIST_COMPONENT_LABELS[flag]}
+          {sides.legacy && !izq && !der ? (
+            <span className="ml-1 font-normal text-ink-muted">(sin lado)</span>
+          ) : null}
+        </p>
+        {paired ? (
+          <div
+            className="flex min-w-0 gap-1.5"
+            role="group"
+            aria-label={`${CHECKLIST_COMPONENT_LABELS[flag]} lado`}
+          >
+            {sideBtn("izq", "Izq", izq)}
+            {sideBtn("der", "Der", der)}
+          </div>
+        ) : null}
+        {flagOpts ? (
+          <div className="flex min-w-0 flex-wrap gap-1.5" role="group" aria-label="Tipo de falla">
+            {flagOpts.map((f) => {
+              const active = !!finding?.flags?.includes(f);
+              return (
+                <button
+                  key={f}
+                  type="button"
+                  disabled={!editable}
+                  aria-pressed={active}
+                  onClick={() => {
+                    const cur = new Set(finding?.flags ?? []);
+                    if (cur.has(f)) cur.delete(f);
+                    else cur.add(f);
+                    patchFinding(flag, { flags: [...cur] });
+                  }}
+                  className={`min-h-10 rounded-lg border px-2.5 text-xs font-semibold ${
+                    active
+                      ? "border-[var(--color-danger)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]"
+                      : "border-[var(--color-panel-border)] text-ink-muted"
+                  }`}
+                >
+                  {PART_FINDING_FLAG_LABELS[f as PartFindingFlag] ?? f}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+        {noteWorthy && editable ? (
+          <input
+            type="text"
+            value={finding?.note ?? ""}
+            onChange={(e) => patchFinding(flag, { note: e.target.value })}
+            placeholder="Observación corta"
+            className="wt-field w-full min-w-0 rounded-lg border border-[var(--color-panel-border)] bg-[var(--color-input-bg)] px-2.5 py-2 text-xs"
+          />
+        ) : noteWorthy && finding?.note ? (
+          <p className="text-xs text-ink-muted">{finding.note}</p>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div className={`min-w-0 space-y-4 ${className}`}>
       {section === "full" ? (
@@ -364,14 +547,14 @@ export default function WorkshopChecklistPanel({
         </div>
       ) : null}
 
-      {showTren ? (
+      {showTrenBlock ? (
         <>
           <section className="space-y-3">
-            {section === "full" ? (
-              <h4 className="font-display text-sm font-semibold text-ink">Tren de rodaje y frenos</h4>
+            {section === "full" || section === "mecanica" ? (
+              <h4 className="font-display text-sm font-semibold text-ink">Tren de rodaje</h4>
             ) : null}
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {CHECKLIST_PCT_KEYS.map((key) => (
+              {CHECKLIST_TREN_PCT_KEYS.map((key) => (
                 <PctBar
                   key={key}
                   label={CHECKLIST_PCT_LABELS[key]}
@@ -384,14 +567,19 @@ export default function WorkshopChecklistPanel({
               ))}
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {CHECKLIST_CONDITION_KEYS.filter(
-                (key) => key !== "llantas" && key !== "neumaticos",
-              ).map((key) => (
+              {CHECKLIST_TREN_CONDITION_KEYS.map((key) => (
                 <div
                   key={key}
                   className="min-w-0 space-y-2 rounded-xl border border-[var(--color-panel-border)] bg-[var(--color-input-bg)] px-3 py-2.5"
                 >
-                  <p className="text-sm font-medium text-ink">{CHECKLIST_TEXT_LABELS[key]}</p>
+                  <p className="text-sm font-medium text-ink">
+                    {CHECKLIST_TEXT_LABELS[key]}
+                    {key === "resortes" ? (
+                      <span className="ml-1 text-xs font-normal text-ink-muted">
+                        (estado / altura)
+                      </span>
+                    ) : null}
+                  </p>
                   {editable ? (
                     <ChipRow
                       semantic
@@ -416,76 +604,41 @@ export default function WorkshopChecklistPanel({
           </section>
 
           <section className="space-y-2">
-            <h4 className="font-display text-sm font-semibold text-ink">Componentes en mal estado</h4>
+            <h4 className="font-display text-sm font-semibold text-ink">Tren delantero</h4>
             <p className="text-xs text-ink-muted">Marcá izquierdo, derecho o ambos cuando aplique.</p>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {CHECKLIST_COMPONENT_FLAGS.map((flag) => {
-                const sides = getComponentSides(value.components, flag);
-                const on = sides.legacy || sides.izq || sides.der || !!value.components[flag];
-                const paired = isPairedComponent(flag);
-                if (!paired) {
-                  return (
-                    <button
-                      key={flag}
-                      type="button"
-                      disabled={!editable}
-                      onClick={() => toggleComponent(flag)}
-                      className={`min-h-11 rounded-xl border px-2.5 py-2.5 text-left text-xs font-medium ${
-                        on
-                          ? "border-[var(--color-danger)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]"
-                          : "border-[var(--color-panel-border)] text-ink-muted"
-                      }`}
-                      aria-pressed={on}
-                    >
-                      {CHECKLIST_COMPONENT_LABELS[flag]}
-                    </button>
-                  );
-                }
-                const sideBtn = (side: "izq" | "der", label: string, active: boolean) => (
-                  <button
-                    key={side}
-                    type="button"
-                    disabled={!editable}
-                    onClick={() => toggleComponentSide(flag, side)}
-                    aria-pressed={active}
-                    className={`min-h-9 flex-1 rounded-lg border px-2 py-1.5 text-xs font-semibold ${
-                      active
-                        ? "border-[var(--color-danger)] bg-[var(--color-danger-bg)] text-[var(--color-danger)]"
-                        : "border-[var(--color-panel-border)] text-ink-muted"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-                return (
-                  <div
-                    key={flag}
-                    className={`min-w-0 rounded-xl border px-2.5 py-2 ${
-                      on
-                        ? "border-[var(--color-danger)]/50 bg-[var(--color-danger-bg)]/40"
-                        : "border-[var(--color-panel-border)]"
-                    }`}
-                  >
-                    <p
-                      className={`mb-1.5 text-xs font-medium ${
-                        on ? "text-[var(--color-danger)]" : "text-ink-muted"
-                      }`}
-                    >
-                      {CHECKLIST_COMPONENT_LABELS[flag]}
-                      {sides.legacy ? (
-                        <span className="ml-1 font-normal text-ink-muted">(sin lado)</span>
-                      ) : null}
-                    </p>
-                    <div className="flex min-w-0 gap-1.5" role="group" aria-label={`${CHECKLIST_COMPONENT_LABELS[flag]} lado`}>
-                      {sideBtn("izq", "Izq", sides.izq)}
-                      {sideBtn("der", "Der", sides.der)}
-                    </div>
-                  </div>
-                );
-              })}
+              {CHECKLIST_FRONT_COMPONENT_FLAGS.map((flag) => renderPartCard(flag))}
+            </div>
+          </section>
+
+          <section className="space-y-2">
+            <h4 className="font-display text-sm font-semibold text-ink">Tren trasero</h4>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {CHECKLIST_REAR_COMPONENT_FLAGS.map((flag) => renderPartCard(flag))}
             </div>
           </section>
         </>
+      ) : null}
+
+      {showFrenosBlock ? (
+        <section className="space-y-3">
+          {section === "full" || section === "mecanica" || section === "tren" ? (
+            <h4 className="font-display text-sm font-semibold text-ink">Frenos</h4>
+          ) : null}
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {CHECKLIST_FRENOS_PCT_KEYS.map((key) => (
+              <PctBar
+                key={key}
+                label={CHECKLIST_PCT_LABELS[key]}
+                value={value.pct[key] ?? 100}
+                bad={value.bad[key]}
+                readOnly={!editable}
+                onPct={(n) => setPct(key, n)}
+                onBad={(v) => setBad(key, v)}
+              />
+            ))}
+          </div>
+        </section>
       ) : null}
 
       {showFluidos ? (

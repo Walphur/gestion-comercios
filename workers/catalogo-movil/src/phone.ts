@@ -1320,6 +1320,49 @@ function apiBase() {
 var token = localStorage.getItem(TOKEN_KEY) || "";
 var catalog = [];
 var shopRubro = "";
+var shopPeritajeSections = { tren: true, frenos: true, fluidos: true, tablero: true, estado: true };
+function parsePeritajeSections(raw) {
+  var out = { tren: true, frenos: true, fluidos: true, tablero: true, estado: true };
+  if (!raw || typeof raw !== "object") return out;
+  ["tren", "frenos", "fluidos", "tablero", "estado"].forEach(function (k) {
+    if (typeof raw[k] === "boolean") out[k] = raw[k];
+  });
+  return out;
+}
+function tallerStepEnabled(id) {
+  if (id === 1 || id === 6) return true;
+  if (id === 2) return !!(shopPeritajeSections.tren || shopPeritajeSections.frenos);
+  if (id === 3) return !!shopPeritajeSections.fluidos;
+  if (id === 4) return !!shopPeritajeSections.tablero;
+  if (id === 5) return !!shopPeritajeSections.estado;
+  return true;
+}
+function tallerActiveWizSteps() {
+  return TALLER_WIZ_STEPS.filter(function (s) { return tallerStepEnabled(s.id); }).map(function (s) {
+    if (s.id !== 2) return s;
+    var tren = shopPeritajeSections.tren;
+    var frenos = shopPeritajeSections.frenos;
+    if (tren && frenos) return { id: 2, short: "Tren", title: "Tren de rodaje y frenos" };
+    if (tren) return { id: 2, short: "Tren", title: "Tren de rodaje" };
+    return { id: 2, short: "Frenos", title: "Frenos" };
+  });
+}
+function tallerNextStep(from, dir) {
+  var active = tallerActiveWizSteps();
+  var idx = -1;
+  for (var i = 0; i < active.length; i++) {
+    if (active[i].id === from) { idx = i; break; }
+  }
+  if (idx < 0) return active[0] ? active[0].id : 1;
+  var next = active[idx + dir];
+  return next ? next.id : from;
+}
+function tallerClampStep(step) {
+  var n = Math.min(6, Math.max(1, Number(step) || 1));
+  if (tallerStepEnabled(n)) return n;
+  var active = tallerActiveWizSteps();
+  return active[0] ? active[0].id : 1;
+}
 var turnosDate = "";
 function $(id) { return document.getElementById(id); }
 function money(n) {
@@ -1520,6 +1563,7 @@ async function load() {
   var data = await api("/v1/catalog");
   catalog = data.products || [];
   shopRubro = data.rubro || "";
+  shopPeritajeSections = parsePeritajeSections(data.peritaje_sections);
   var showTurnos = shopRubro === "estetica" || shopRubro === "clinica" || shopRubro === "taller";
   var showTaller = shopRubro === "taller";
   $("drawerTurnos").classList.toggle("hidden", !showTurnos);
@@ -2387,14 +2431,19 @@ var TALLER_COMPONENTS = [
   ["fuelle_homocinetica", "Fuelle homocinética"],
   ["bieletas", "Bieletas"],
   ["rotulas", "Rótulas"],
-  ["homocinetica_rueda", "Homocinética L/rueda"],
+  ["homocinetica_rueda", "Semieje lado rueda"],
   ["fuelle_transmision", "Fuelle transmisión"],
   ["bujes_parrilla", "Bujes de parrilla"],
   ["parrillas_suspension", "Parrillas de suspensión"],
   ["extremos", "Extremos"],
-  ["homocinetica_caja", "Homocinética L/caja"],
+  ["homocinetica_caja", "Semieje lado caja"],
   ["maza_rueda", "Maza de rueda"],
-  ["buje_barra_estabilizadora", "Buje barra estabilizadora"]
+  ["buje_barra_estabilizadora", "Buje barra estabilizadora"],
+  ["cremallera_direccion", "Cremallera de dirección"],
+  ["portamaza", "Portamaza"],
+  ["cubrecazoletas", "Cubrecazoletas"],
+  ["tope_suspension", "Tope de suspensión"],
+  ["soporte_motor", "Soporte de motor"]
 ];
 var TALLER_PAIRED_COMPONENTS = {
   cazoletas: 1,
@@ -2409,8 +2458,16 @@ var TALLER_PAIRED_COMPONENTS = {
   extremos: 1,
   homocinetica_caja: 1,
   maza_rueda: 1,
-  buje_barra_estabilizadora: 1
+  buje_barra_estabilizadora: 1,
+  portamaza: 1,
+  cubrecazoletas: 1,
+  tope_suspension: 1,
+  soporte_motor: 1
 };
+var TALLER_FINDING_FLAGS = {
+  cremallera_direccion: [["perdida", "Pérdida"], ["rotura", "Rotura"]]
+};
+var TALLER_NOTE_PARTS = { cremallera_direccion: 1, soporte_motor: 1 };
 var TALLER_PCT_STEPS = [100, 75, 50, 25, 0];
 var TALLER_COND = ["OK", "Revisar", "Mal", "Cambiar"];
 var TALLER_ABS = ["OK", "Testigo", "Fallo", "Sin ABS"];
@@ -2698,10 +2755,18 @@ function emptyTallerDraft() {
     customer: { first_name: "", last_name: "", phone: "", document: "" },
     vehicle: { plate: "", brand: "", model: "", year: "", odometer_km: "" },
     checklist: {
-      pct: { amortiguadores_del: 100, amortiguadores_tras: 100, discos_freno: 100, pastillas_freno: 100 },
+      pct: {
+        amortiguadores_del: 100,
+        amortiguadores_tras: 100,
+        discos_freno: 100,
+        pastillas_freno: 100,
+        discos_freno_tras: 100,
+        pastillas_freno_tras: 100
+      },
       bad: {},
       text: {},
       components: {},
+      findings: {},
       toggles: {},
       motivo: "",
       tires: {},
@@ -2760,7 +2825,7 @@ function clearTallerDraftStorage() {
 function mergeTallerDraft(base, stored) {
   var d = emptyTallerDraft();
   if (!stored) return d;
-  d.step = Math.min(6, Math.max(1, Number(stored.step) || 1));
+  d.step = tallerClampStep(stored.step);
   if (stored.customer) {
     d.customer.first_name = stored.customer.first_name || "";
     d.customer.last_name = stored.customer.last_name || "";
@@ -2779,6 +2844,7 @@ function mergeTallerDraft(base, stored) {
     d.checklist.bad = Object.assign({}, stored.checklist.bad || {});
     d.checklist.text = Object.assign({}, stored.checklist.text || {});
     d.checklist.components = Object.assign({}, stored.checklist.components || {});
+    d.checklist.findings = Object.assign({}, stored.checklist.findings || {});
     d.checklist.toggles = Object.assign({}, stored.checklist.toggles || {});
     d.checklist.motivo = stored.checklist.motivo || "";
     d.checklist.tires = Object.assign({}, stored.checklist.tires || {});
@@ -3071,18 +3137,26 @@ function captureTallerStepFields() {
     tallerDraft.intake.work_type = val("tiWorkType");
     tallerDraft.checklist.motivo = val("tiMotivo");
   } else if (tallerWizStep === 2) {
-    ["tiAmortDel", "tiAmortTras", "tiDiscos", "tiPastillas"].forEach(function (id) {
-      var map = { tiAmortDel: "amortiguadores_del", tiAmortTras: "amortiguadores_tras", tiDiscos: "discos_freno", tiPastillas: "pastillas_freno" };
+    ["tiAmortDel", "tiAmortTras", "tiDiscos", "tiPastillas", "tiDiscosTras", "tiPastillasTras"].forEach(function (id) {
+      var map = {
+        tiAmortDel: "amortiguadores_del",
+        tiAmortTras: "amortiguadores_tras",
+        tiDiscos: "discos_freno",
+        tiPastillas: "pastillas_freno",
+        tiDiscosTras: "discos_freno_tras",
+        tiPastillasTras: "pastillas_freno_tras"
+      };
       var key = map[id];
       var el = $(id);
       if (el) tallerDraft.checklist.pct[key] = Number(el.value || 100);
-      tallerDraft.checklist.bad[key] = !!( $(id + "Bad") && $(id + "Bad").checked );
+      if ($(id + "Bad")) tallerDraft.checklist.bad[key] = !!$(id + "Bad").checked;
     });
     ["tiResortes", "tiRuleDel", "tiRuleTras", "tiFuelleDir"].forEach(function (id) {
       var map = { tiResortes: "resortes", tiRuleDel: "ruleman_del", tiRuleTras: "ruleman_tras", tiFuelleDir: "fuelle_direccion" };
       tallerDraft.checklist.text[map[id]] = val(id);
     });
     var comps = {};
+    var findings = {};
     document.querySelectorAll("#tallerIngresoBody input[data-comp]").forEach(function (node) {
       if (!node.checked) return;
       var key = node.getAttribute("data-comp");
@@ -3091,7 +3165,26 @@ function captureTallerStepFields() {
       var base = node.getAttribute("data-comp-base");
       if (base) comps[base] = true;
     });
+    document.querySelectorAll("#tallerIngresoBody [data-finding-part]").forEach(function (card) {
+      var part = card.getAttribute("data-finding-part");
+      if (!part) return;
+      var finding = {};
+      var izq = card.querySelector('input[data-comp-side="izq"]');
+      var der = card.querySelector('input[data-comp-side="der"]');
+      if (izq && izq.checked) finding.izq = true;
+      if (der && der.checked) finding.der = true;
+      var flags = [];
+      card.querySelectorAll("button[data-finding-flag].on").forEach(function (btn) {
+        var f = btn.getAttribute("data-finding-flag");
+        if (f) flags.push(f);
+      });
+      if (flags.length) finding.flags = flags;
+      var noteEl = card.querySelector("[data-finding-note]");
+      if (noteEl && String(noteEl.value || "").trim()) finding.note = String(noteEl.value).trim();
+      if (finding.izq || finding.der || finding.flags || finding.note) findings[part] = finding;
+    });
     tallerDraft.checklist.components = comps;
+    tallerDraft.checklist.findings = findings;
     tallerDraft.intake.obs_tren = val("tiObsTren");
   } else if (tallerWizStep === 3) {
     tallerDraft.checklist.text.aceite_motor = val("tiAceiteMot");
@@ -3170,6 +3263,7 @@ function buildTallerChecklistPayload() {
     bad: Object.assign({}, tallerDraft.checklist.bad),
     text: text,
     components: Object.assign({}, tallerDraft.checklist.components),
+    findings: Object.assign({}, tallerDraft.checklist.findings || {}),
     toggles: Object.assign({}, tallerDraft.checklist.toggles),
     motivo: (tallerDraft.checklist.motivo || "").trim(),
     tires: tires,
@@ -3656,15 +3750,29 @@ function bindTallerIngresoControls(root) {
       }
       return;
     }
+    var findingFlag = t.closest && t.closest("[data-finding-flag]");
+    if (findingFlag) {
+      findingFlag.classList.toggle("on");
+      var findingCard = findingFlag.closest("[data-finding-part]");
+      if (findingCard) {
+        var anyFlag = !!findingCard.querySelector("[data-finding-flag].on");
+        var anySide = !!findingCard.querySelector(".taller-comp-side.on");
+        var noteInput = findingCard.querySelector("[data-finding-note]");
+        var hasNote = !!(noteInput && String(noteInput.value || "").trim());
+        findingCard.classList.toggle("on", anyFlag || anySide || hasNote);
+      }
+      return;
+    }
     var sideBtn = t.closest && t.closest("[data-comp-side]");
     if (sideBtn) {
       sideBtn.classList.toggle("on");
       var sideCheck = sideBtn.querySelector("input");
       if (sideCheck) sideCheck.checked = sideBtn.classList.contains("on");
-      var card = sideBtn.closest(".taller-comp-card");
+      var card = sideBtn.closest(".taller-comp-card") || sideBtn.closest("[data-finding-part]");
       if (card) {
         var anyOn = !!card.querySelector(".taller-comp-side.on");
-        card.classList.toggle("on", anyOn);
+        var anyFlagOn = !!card.querySelector("[data-finding-flag].on");
+        card.classList.toggle("on", anyOn || anyFlagOn);
       }
       return;
     }
@@ -3679,18 +3787,28 @@ function bindTallerIngresoControls(root) {
 function renderTallerWizardProgress() {
   var box = $("tallerWizardProgress");
   if (!box) return;
-  var cur = TALLER_WIZ_STEPS[tallerWizStep - 1] || TALLER_WIZ_STEPS[0];
+  var active = tallerActiveWizSteps();
+  var cur = null;
+  var displayIdx = 1;
+  for (var i = 0; i < active.length; i++) {
+    if (active[i].id === tallerWizStep) {
+      cur = active[i];
+      displayIdx = i + 1;
+      break;
+    }
+  }
+  if (!cur) cur = active[0] || TALLER_WIZ_STEPS[0];
   var track = "";
-  TALLER_WIZ_STEPS.forEach(function (s, idx) {
-    var cls = s.id === tallerWizStep ? "on" : (s.id < tallerWizStep ? "done" : "");
-    var mark = (s.id < tallerWizStep && s.id !== tallerWizStep) ? "✓" : String(s.id);
-    track += '<button type="button" data-wiz-goto="' + s.id + '" class="' + cls + '" aria-label="Paso ' + s.id + ": " + esc(s.short) + '" aria-current="' + (s.id === tallerWizStep ? "step" : "false") + '">'
+  active.forEach(function (s, idx) {
+    var cls = s.id === tallerWizStep ? "on" : (displayIdx > idx + 1 ? "done" : "");
+    var mark = (displayIdx > idx + 1 && s.id !== tallerWizStep) ? "✓" : String(idx + 1);
+    track += '<button type="button" data-wiz-goto="' + s.id + '" class="' + cls + '" aria-label="Paso ' + (idx + 1) + ": " + esc(s.short) + '" aria-current="' + (s.id === tallerWizStep ? "step" : "false") + '">'
       + '<span class="n">' + mark + "</span></button>";
-    if (idx < TALLER_WIZ_STEPS.length - 1) {
-      track += '<span class="wiz-seg' + (s.id < tallerWizStep ? " done" : "") + '" aria-hidden="true"></span>';
+    if (idx < active.length - 1) {
+      track += '<span class="wiz-seg' + (displayIdx > idx + 1 ? " done" : "") + '" aria-hidden="true"></span>';
     }
   });
-  box.innerHTML = '<div class="wiz-meta"><strong>' + esc(cur.title) + "</strong><span>" + tallerWizStep + " / 6</span></div>"
+  box.innerHTML = '<div class="wiz-meta"><strong>' + esc(cur.title) + "</strong><span>" + displayIdx + " / " + active.length + "</span></div>"
     + '<div class="wiz-track">' + track + "</div>";
 }
 function layoutTallerWizardChrome() {
@@ -3754,12 +3872,16 @@ function renderTallerWizardActions() {
     ? '<button type="button" class="ghost" id="tallerWizBack">Atrás</button>'
     : '<button type="button" class="ghost" id="tallerWizCancel">Cancelar</button>';
   var draft = '<button type="button" class="ghost" id="tallerWizDraft">Guardar</button>';
-  var next = tallerWizStep < 6
+  var next = tallerWizStep !== 6
     ? '<button type="button" class="primary" id="tallerWizNext">Siguiente</button>'
     : '<button type="button" class="primary" id="tallerWizFinish">Finalizar</button>';
   box.innerHTML = back + draft + next;
   var backBtn = $("tallerWizBack");
-  if (backBtn) backBtn.onclick = function () { captureTallerStepFields(); tallerWizStep -= 1; renderTallerIngresoForm(); };
+  if (backBtn) backBtn.onclick = function () {
+    captureTallerStepFields();
+    tallerWizStep = tallerNextStep(tallerWizStep, -1);
+    renderTallerIngresoForm();
+  };
   var cancelBtn = $("tallerWizCancel");
   if (cancelBtn) cancelBtn.onclick = function () { showScreen("home"); };
   var draftBtn = $("tallerWizDraft");
@@ -3774,7 +3896,7 @@ function renderTallerWizardActions() {
   if (nextBtn) nextBtn.onclick = function () {
     captureTallerStepFields();
     if (tallerWizStep === 1 && !validateTallerStep1(false)) return;
-    tallerWizStep += 1;
+    tallerWizStep = tallerNextStep(tallerWizStep, 1);
     renderTallerIngresoForm();
   };
   var finishBtn = $("tallerWizFinish");
@@ -3867,7 +3989,14 @@ function renderTallerSummary() {
     bucket.push({ label: label, step: step || 0 });
   }
   Object.keys(ck.pct || {}).forEach(function (k) {
-    var labels = { amortiguadores_del: "Amort. del.", amortiguadores_tras: "Amort. tras.", discos_freno: "Discos", pastillas_freno: "Pastillas" };
+    var labels = {
+      amortiguadores_del: "Amort. del.",
+      amortiguadores_tras: "Amort. tras.",
+      discos_freno: "Discos del.",
+      pastillas_freno: "Pastillas del.",
+      discos_freno_tras: "Discos tras.",
+      pastillas_freno_tras: "Pastillas tras."
+    };
     var pct = ck.pct[k];
     var lab = (labels[k] || k) + " " + pct + "%";
     if (ck.bad && ck.bad[k]) pushItem(bad, lab + " · mal estado", 2);
@@ -3901,6 +4030,18 @@ function renderTallerSummary() {
       if (ck.components[k + "_izq"] || ck.components[k + "_der"]) return;
     }
     pushItem(bad, tallerCompSummaryLabel(k), 2);
+  });
+  Object.keys(ck.findings || {}).forEach(function (k) {
+    var f = ck.findings[k];
+    if (!f) return;
+    var bits = [];
+    if (f.izq && f.der) bits.push("ambos");
+    else if (f.izq) bits.push("izq");
+    else if (f.der) bits.push("der");
+    if (f.flags && f.flags.length) bits.push(f.flags.join(", "));
+    if (f.note) bits.push(f.note);
+    if (!bits.length) return;
+    pushItem(bad, tallerCompSummaryLabel(k) + ": " + bits.join(" · "), 2);
   });
   TALLER_TOGGLE_UI.forEach(function (t) {
     if (ck.toggles[t.id] === true) pushItem(bad, t.label + ": falla", 4);
@@ -3984,8 +4125,19 @@ function renderTallerSummary() {
 function renderTallerStepBody() {
   var box = $("tallerIngresoBody");
   if (!box) return;
-  var step = TALLER_WIZ_STEPS[tallerWizStep - 1];
-  var head = '<div class="taller-wiz-head"><strong>' + esc(step.title) + '</strong><span>Paso ' + tallerWizStep + " de 6</span></div>";
+  tallerWizStep = tallerClampStep(tallerWizStep);
+  var active = tallerActiveWizSteps();
+  var step = null;
+  var displayIdx = 1;
+  for (var si = 0; si < active.length; si++) {
+    if (active[si].id === tallerWizStep) {
+      step = active[si];
+      displayIdx = si + 1;
+      break;
+    }
+  }
+  if (!step) step = active[0] || TALLER_WIZ_STEPS[0];
+  var head = '<div class="taller-wiz-head"><strong>' + esc(step.title) + '</strong><span>Paso ' + displayIdx + " de " + active.length + "</span></div>";
   var html = head;
   var d = tallerDraft;
   if (tallerWizStep === 1) {
@@ -4053,47 +4205,75 @@ function renderTallerStepBody() {
   } else if (tallerWizStep === 2) {
     function renderCompCards(ids) {
       var compsMap = d.checklist.components || {};
+      var findingsMap = d.checklist.findings || {};
       return '<div class="taller-comp-grid">' + ids.map(function (id) {
         var meta = TALLER_COMPONENTS.find(function (c) { return c[0] === id; });
         if (!meta) return "";
-        var izqOn = !!compsMap[id + "_izq"];
-        var derOn = !!compsMap[id + "_der"];
+        var finding = findingsMap[id] || {};
+        var izqOn = !!(finding.izq || compsMap[id + "_izq"]);
+        var derOn = !!(finding.der || compsMap[id + "_der"]);
         var legacyOn = !!compsMap[id] && !izqOn && !derOn;
-        if (TALLER_PAIRED_COMPONENTS[id]) {
-          var any = izqOn || derOn || legacyOn;
-          return '<div class="taller-comp-card' + (any ? " on" : "") + '" data-comp-card="' + id + '">'
+        var flagOpts = TALLER_FINDING_FLAGS[id] || null;
+        var wantsNote = !!TALLER_NOTE_PARTS[id];
+        var flagsOn = finding.flags || [];
+        var anyExtra = flagsOn.length > 0 || !!(finding.note && String(finding.note).trim());
+        if (TALLER_PAIRED_COMPONENTS[id] || flagOpts || wantsNote) {
+          var any = izqOn || derOn || legacyOn || anyExtra;
+          var flagsHtml = "";
+          if (flagOpts) {
+            flagsHtml = '<div class="chip-row" style="margin-top:6px">' + flagOpts.map(function (pair) {
+              var onF = flagsOn.indexOf(pair[0]) >= 0;
+              return '<button type="button" data-finding-flag="' + esc(pair[0]) + '" class="' + (onF ? "on" : "") + '">' + esc(pair[1]) + "</button>";
+            }).join("") + "</div>";
+          }
+          var noteHtml = wantsNote
+            ? '<input type="text" data-finding-note placeholder="Observación corta" value="' + esc(finding.note || "") + '" style="margin-top:6px" />'
+            : "";
+          var sidesHtml = TALLER_PAIRED_COMPONENTS[id]
+            ? '<div class="taller-comp-sides">'
+              + '<button type="button" class="taller-comp-side' + (izqOn ? " on" : "") + '" data-comp-side="izq" aria-label="Izquierda"><input type="checkbox" data-comp="' + id + '_izq" data-comp-base="' + id + '" data-comp-side="izq"' + (izqOn ? " checked" : "") + ' tabindex="-1" /> Izq</button>'
+              + '<button type="button" class="taller-comp-side' + (derOn ? " on" : "") + '" data-comp-side="der" aria-label="Derecha"><input type="checkbox" data-comp="' + id + '_der" data-comp-base="' + id + '" data-comp-side="der"' + (derOn ? " checked" : "") + ' tabindex="-1" /> Der</button>'
+              + "</div>"
+            : "";
+          return '<div class="taller-comp-card' + (any ? " on" : "") + '" data-finding-part="' + id + '" data-comp-card="' + id + '">'
             + '<div class="comp-name">' + esc(meta[1]) + (legacyOn ? ' <span class="note">(sin lado)</span>' : "") + "</div>"
-            + '<div class="taller-comp-sides">'
-            + '<button type="button" class="taller-comp-side' + (izqOn ? " on" : "") + '" data-comp-side="izq" aria-label="Izquierda"><input type="checkbox" data-comp="' + id + '_izq" data-comp-base="' + id + '"' + (izqOn ? " checked" : "") + ' tabindex="-1" /> Izq</button>'
-            + '<button type="button" class="taller-comp-side' + (derOn ? " on" : "") + '" data-comp-side="der" aria-label="Derecha"><input type="checkbox" data-comp="' + id + '_der" data-comp-base="' + id + '"' + (derOn ? " checked" : "") + ' tabindex="-1" /> Der</button>'
-            + "</div></div>";
+            + sidesHtml + flagsHtml + noteHtml
+            + "</div>";
         }
         var on = !!compsMap[id];
         return '<button type="button" class="taller-chip' + (on ? " on" : "") + '" data-comp-btn data-comp="' + id + '"><input type="checkbox" data-comp="' + id + '"' + (on ? " checked" : "") + ' tabindex="-1" /> ' + esc(meta[1]) + "</button>";
       }).join("") + "</div>";
     }
-    var frontCompIds = ["rotulas", "bieletas", "cazoletas", "precaps", "extremos", "fuelle_homocinetica", "homocinetica_rueda", "maza_rueda"];
+    var frontCompIds = ["rotulas", "bieletas", "cazoletas", "precaps", "extremos", "fuelle_homocinetica", "homocinetica_rueda", "maza_rueda", "portamaza", "cubrecazoletas", "tope_suspension", "soporte_motor", "cremallera_direccion"];
     var rearCompIds = ["bujes_parrilla", "parrillas_suspension", "buje_barra_estabilizadora", "fuelle_transmision", "homocinetica_caja"];
-    html += '<div class="tablero-group"><div class="ttl">Tren delantero</div>'
-      + '<p class="sub">Desgaste general del eje delantero · mal estado por lado</p>'
-      + tallerPctField("tiAmortDel", "Amortiguadores delanteros", d.checklist.pct.amortiguadores_del, d.checklist.bad.amortiguadores_del)
-      + tallerChipField("tiResortes", "Resortes", TALLER_COND_UI, d.checklist.text.resortes || "")
-      + tallerChipField("tiRuleDel", "Rulemán delantero", TALLER_COND_UI, d.checklist.text.ruleman_del || "")
-      + tallerChipField("tiFuelleDir", "Fuelle de dirección", TALLER_COND_UI, d.checklist.text.fuelle_direccion || "")
-      + renderCompCards(frontCompIds)
-      + "</div>"
-      + '<div class="tablero-group"><div class="ttl">Frenos</div>'
-      + '<p class="sub">Desgaste de discos y pastillas</p>'
-      + tallerPctField("tiDiscos", "Discos de freno", d.checklist.pct.discos_freno, d.checklist.bad.discos_freno)
-      + tallerPctField("tiPastillas", "Pastillas de freno", d.checklist.pct.pastillas_freno, d.checklist.bad.pastillas_freno)
-      + "</div>"
-      + '<div class="tablero-group"><div class="ttl">Tren trasero</div>'
-      + '<p class="sub">Desgaste general del eje trasero · mal estado por lado</p>'
-      + tallerPctField("tiAmortTras", "Amortiguadores traseros", d.checklist.pct.amortiguadores_tras, d.checklist.bad.amortiguadores_tras)
-      + tallerChipField("tiRuleTras", "Rulemán trasero", TALLER_COND_UI, d.checklist.text.ruleman_tras || "")
-      + renderCompCards(rearCompIds)
-      + "</div>"
-      + tallerObsField("tiObsTren", "Observaciones del tren", "Ruidos, holguras, vibraciones…", d.intake.obs_tren || "");
+    if (shopPeritajeSections.tren) {
+      html += '<div class="tablero-group"><div class="ttl">Tren delantero</div>'
+        + '<p class="sub">Desgaste general del eje delantero · mal estado por lado</p>'
+        + tallerPctField("tiAmortDel", "Amortiguadores delanteros", d.checklist.pct.amortiguadores_del, d.checklist.bad.amortiguadores_del)
+        + tallerChipField("tiResortes", "Resortes (estado / altura)", TALLER_COND_UI, d.checklist.text.resortes || "")
+        + tallerChipField("tiRuleDel", "Rulemán delantero", TALLER_COND_UI, d.checklist.text.ruleman_del || "")
+        + tallerChipField("tiFuelleDir", "Fuelle de dirección", TALLER_COND_UI, d.checklist.text.fuelle_direccion || "")
+        + renderCompCards(frontCompIds)
+        + "</div>"
+        + '<div class="tablero-group"><div class="ttl">Tren trasero</div>'
+        + '<p class="sub">Desgaste general del eje trasero · mal estado por lado</p>'
+        + tallerPctField("tiAmortTras", "Amortiguadores traseros", d.checklist.pct.amortiguadores_tras, d.checklist.bad.amortiguadores_tras)
+        + tallerChipField("tiRuleTras", "Rulemán trasero", TALLER_COND_UI, d.checklist.text.ruleman_tras || "")
+        + renderCompCards(rearCompIds)
+        + "</div>";
+    }
+    if (shopPeritajeSections.frenos) {
+      html += '<div class="tablero-group"><div class="ttl">Frenos</div>'
+        + '<p class="sub">Desgaste de discos y pastillas</p>'
+        + tallerPctField("tiDiscos", "Discos de freno delanteros", d.checklist.pct.discos_freno, d.checklist.bad.discos_freno)
+        + tallerPctField("tiPastillas", "Pastillas de freno delanteras", d.checklist.pct.pastillas_freno, d.checklist.bad.pastillas_freno)
+        + tallerPctField("tiDiscosTras", "Discos de freno traseros", d.checklist.pct.discos_freno_tras, d.checklist.bad.discos_freno_tras)
+        + tallerPctField("tiPastillasTras", "Pastillas de freno traseras", d.checklist.pct.pastillas_freno_tras, d.checklist.bad.pastillas_freno_tras)
+        + "</div>";
+    }
+    if (shopPeritajeSections.tren) {
+      html += tallerObsField("tiObsTren", "Observaciones del tren", "Ruidos, holguras, vibraciones…", d.intake.obs_tren || "");
+    }
   } else if (tallerWizStep === 3) {
     html += '<div class="tablero-group"><div class="ttl">Fluidos</div>'
       + '<p class="sub">Color y estado del aceite · tocá una muestra</p>'
@@ -4434,8 +4614,10 @@ function initTallerIngresoWizard() {
   if (!tallerWizSession) {
     var stored = readTallerDraftStorage();
     tallerDraft = mergeTallerDraft(emptyTallerDraft(), stored);
-    tallerWizStep = tallerDraft.step || 1;
+    tallerWizStep = tallerClampStep(tallerDraft.step || 1);
     tallerWizSession = true;
+  } else {
+    tallerWizStep = tallerClampStep(tallerWizStep);
   }
   renderTallerIngresoForm();
   if (!tallerWizBound) {
@@ -4445,6 +4627,7 @@ function initTallerIngresoWizard() {
       if (!go || !$("tallerIngresoView") || $("tallerIngresoView").classList.contains("hidden")) return;
       var next = Number(go.getAttribute("data-wiz-goto") || "1");
       if (!next || next === tallerWizStep) return;
+      if (!tallerStepEnabled(next)) return;
       captureTallerStepFields();
       if (next > 1) {
         var plateOk = (tallerDraft.vehicle.plate || "").replace(/[^A-Za-z0-9]/g, "").length >= 5;
@@ -4453,7 +4636,7 @@ function initTallerIngresoWizard() {
           if (!validateTallerStep1(false)) return;
         }
       }
-      tallerWizStep = next;
+      tallerWizStep = tallerClampStep(next);
       renderTallerIngresoForm();
     });
     window.addEventListener("resize", function () { layoutTallerWizardChrome(); });

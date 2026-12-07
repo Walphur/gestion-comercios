@@ -9,6 +9,7 @@ import {
   updateInspection,
 } from "../db/vehicleInspections";
 import { createServiceOrderFromInspection } from "../db/workshopFlow";
+import { getSetting } from "../db/settings";
 import { printPeritajeDocument } from "../lib/prints/peritajeDocument";
 import { formatDateShort } from "../lib/format";
 import { formatVehicleLabel } from "../lib/vehicleFormat";
@@ -31,6 +32,16 @@ import {
   type ChecklistToggleKey,
   type WorkshopChecklist,
 } from "../lib/workshopChecklist";
+import {
+  DEFAULT_PERITAJE_SECTIONS,
+  PERITAJE_SECTIONS_SETTING_KEY,
+  clampToEnabledWizardStep,
+  enabledWizardSteps,
+  nextEnabledWizardStep,
+  parsePeritajeSections,
+  type PeritajeSectionsConfig,
+  type PeritajeWizardStepId,
+} from "../lib/workshopPeritajeSections";
 import FuelLevelPicker from "./FuelLevelPicker";
 import WorkshopBodyMapPanel from "./WorkshopBodyMapPanel";
 import WorkshopChecklistPanel from "./WorkshopChecklistPanel";
@@ -51,15 +62,6 @@ interface Props {
 }
 
 type Mode = "list" | "form";
-
-const WIZARD_STEPS = [
-  { id: 1, label: "Ingreso" },
-  { id: 2, label: "Tren" },
-  { id: 3, label: "Fluidos" },
-  { id: 4, label: "Tablero" },
-  { id: 5, label: "General" },
-  { id: 6, label: "Resumen" },
-] as const;
 
 const CONDITION_FRIENDLY: Record<string, string> = {
   OK: "Bueno",
@@ -102,7 +104,9 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
   const { user } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>("list");
-  const [wizardStep, setWizardStep] = useState(1);
+  const [wizardStep, setWizardStep] = useState<PeritajeWizardStepId>(1);
+  const [peritajeSections, setPeritajeSections] =
+    useState<PeritajeSectionsConfig>(DEFAULT_PERITAJE_SECTIONS);
   const [items, setItems] = useState<VehicleInspection[]>([]);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [linkedOrderId, setLinkedOrderId] = useState<number | null>(null);
@@ -122,11 +126,24 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
   const [draftHint, setDraftHint] = useState("");
 
   const draftKey = vehicle ? `walqo_pc_peritaje_draft_${vehicle.id}` : null;
+  const wizardSteps = useMemo(
+    () => enabledWizardSteps(peritajeSections),
+    [peritajeSections],
+  );
+  const wizardStepMeta = wizardSteps.find((s) => s.id === wizardStep) ?? wizardSteps[0];
+  const wizardDisplayIndex = Math.max(0, wizardSteps.findIndex((s) => s.id === wizardStep)) + 1;
 
   const reload = useCallback(async () => {
     if (!vehicle) return;
     setItems(await listInspectionsForVehicle(vehicle.id));
   }, [vehicle]);
+
+  useEffect(() => {
+    if (!open) return;
+    void getSetting(PERITAJE_SECTIONS_SETTING_KEY).then((raw) => {
+      setPeritajeSections(parsePeritajeSections(raw));
+    });
+  }, [open]);
 
   useEffect(() => {
     if (!open || !vehicle) return;
@@ -136,6 +153,10 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
     setDraftHint("");
     void reload();
   }, [open, vehicle, reload]);
+
+  useEffect(() => {
+    setWizardStep((prev) => clampToEnabledWizardStep(prev, peritajeSections));
+  }, [peritajeSections]);
 
   function startNew() {
     if (!vehicle) return;
@@ -189,7 +210,9 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
           if (parsed.reported != null) setReported(parsed.reported);
           if (parsed.notes != null) setNotes(parsed.notes);
           if (parsed.receivedBy != null) setReceivedBy(parsed.receivedBy);
-          if (parsed.step) setWizardStep(Math.min(6, Math.max(1, parsed.step)));
+          if (parsed.step) {
+            setWizardStep(clampToEnabledWizardStep(parsed.step, peritajeSections));
+          }
           if (parsed.savedAt) setDraftHint(`Borrador local · ${parsed.savedAt.replace("T", " ").slice(0, 16)}`);
         }
       } catch {
@@ -496,25 +519,25 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
           <div className="min-w-0 rounded-xl border border-[var(--color-panel-border)] bg-[var(--color-input-bg)] px-3 py-2.5">
             <div className="mb-2 flex items-center justify-between gap-2 sm:mb-3">
               <p className="font-display text-sm font-semibold text-ink">
-                {WIZARD_STEPS[wizardStep - 1]?.label}
+                {wizardStepMeta?.label}
               </p>
               <span className="shrink-0 text-xs font-medium tabular-nums text-ink-muted">
-                {wizardStep} / 6
+                {wizardDisplayIndex} / {wizardSteps.length}
               </span>
             </div>
             <ol
               className="flex min-w-0 items-center gap-1"
               aria-label="Pasos del peritaje"
             >
-              {WIZARD_STEPS.map((step, idx) => {
+              {wizardSteps.map((step, idx) => {
                 const on = step.id === wizardStep;
-                const done = step.id < wizardStep;
+                const done = wizardDisplayIndex > idx + 1;
                 return (
                   <li key={step.id} className="flex min-w-0 flex-1 items-center gap-1">
                     <button
                       type="button"
                       aria-current={on ? "step" : undefined}
-                      aria-label={`Paso ${step.id}: ${step.label}`}
+                      aria-label={`Paso ${idx + 1}: ${step.label}`}
                       onClick={() => setWizardStep(step.id)}
                       className={`flex min-h-10 w-full min-w-0 items-center justify-center gap-1.5 rounded-lg px-1 text-xs font-semibold transition-colors ${
                         on
@@ -533,11 +556,11 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
                               : "bg-black/5 dark:bg-white/10"
                         }`}
                       >
-                        {done && !on ? "✓" : step.id}
+                        {done && !on ? "✓" : idx + 1}
                       </span>
                       <span className="hidden truncate lg:inline">{step.label}</span>
                     </button>
-                    {idx < WIZARD_STEPS.length - 1 ? (
+                    {idx < wizardSteps.length - 1 ? (
                       <span
                         className={`hidden h-0.5 w-2 shrink-0 rounded-full sm:block ${
                           done ? "bg-[var(--color-success)]" : "bg-[var(--color-panel-border)]"
@@ -609,7 +632,8 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
             <WorkshopChecklistPanel
               value={checklist}
               onChange={setChecklist}
-              section="tren"
+              section="mecanica"
+              enabledSections={peritajeSections}
               friendlyConditionLabels
             />
           ) : null}
@@ -804,10 +828,14 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
             <Button
               variant="secondary"
               className="min-h-11"
-              onClick={() => (wizardStep > 1 ? setWizardStep(wizardStep - 1) : setMode("list"))}
+              onClick={() =>
+                wizardStep === 1
+                  ? setMode("list")
+                  : setWizardStep(nextEnabledWizardStep(wizardStep, peritajeSections, -1))
+              }
               disabled={saving || orderBusy}
             >
-              {wizardStep > 1 ? "Atrás" : "Volver"}
+              {wizardStep === 1 ? "Volver" : "Atrás"}
             </Button>
             <Button
               variant="ghost"
@@ -817,8 +845,14 @@ export default function VehiclePeritajeModal({ open, vehicle, onClose, onSaved }
             >
               Guardar borrador
             </Button>
-            {wizardStep < 6 ? (
-              <Button className="min-h-11" onClick={() => setWizardStep(wizardStep + 1)} disabled={saving}>
+            {wizardStep !== 6 ? (
+              <Button
+                className="min-h-11"
+                onClick={() =>
+                  setWizardStep(nextEnabledWizardStep(wizardStep, peritajeSections, 1))
+                }
+                disabled={saving}
+              >
                 Siguiente
               </Button>
             ) : (

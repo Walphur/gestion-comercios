@@ -39,6 +39,24 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.78",
+    date: "2026-12-07",
+    items: [
+      {
+        kind: "nuevo",
+        text: "En Configuración podés elegir qué secciones salen en el peritaje (tren, frenos, fluidos, tablero o estado general).",
+        to: "/admin?section=features",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+      {
+        kind: "mejora",
+        text: "El tren del peritaje suma piezas que faltaban y permite marcar lado, tipo de falla y una nota corta por pieza.",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+    ],
+  },
+  {
     version: "1.3.77",
     date: "2026-12-07",
     items: [
