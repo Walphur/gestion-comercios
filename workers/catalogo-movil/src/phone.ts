@@ -628,7 +628,7 @@ const _PHONE_PAGE = `<!DOCTYPE html>
   .obs-field .obs-lab span { font-size: 0.82rem; font-weight: 700; color: var(--ink); }
   .obs-field .obs-lab .cnt { font-size: 0.72rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
   .pct-block, .cond-card, .oil-block, .tire-block { padding: 12px; margin-bottom: 10px; border-radius: 12px; }
-  .cond-card > .lab { font-weight: 750; font-size: 0.92rem; margin-bottom: 8px; }
+  .cond-card > .lab { font-weight: 750; font-size: 0.92rem; margin-bottom: 8px; color: var(--ink); }
   .pct-tone {
     display: inline-flex; align-items: center; gap: 4px; margin-top: 6px;
     font-size: 0.72rem; font-weight: 700; border-radius: 999px; padding: 2px 8px;
@@ -723,7 +723,8 @@ const _PHONE_PAGE = `<!DOCTYPE html>
   .taller-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #334155; }
   .taller-toggle:first-of-type { border-top: 0; }
   .pct-block { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(15,23,42,.04); color: var(--ink); }
-  .pct-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #0f172a; font-size: 0.9rem; font-weight: 650; }
+  .pct-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--ink); font-size: 0.9rem; font-weight: 650; }
+  .pct-head .pct-val { color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 700; }
   .pct-fill { height: 10px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin: 10px 0 8px; }
   .pct-fill > i { display: block; height: 100%; border-radius: 999px; background: #22c55e; }
   .pct-fill.warn > i { background: #f59e0b; }
@@ -893,9 +894,13 @@ const _PHONE_PAGE = `<!DOCTYPE html>
     .obs-field .obs-lab span { color: #e2e8f0; }
     .tablero-group { background: var(--panel); border-color: var(--panel-border); }
     .tablero-group > .ttl { color: #f1f5f9; }
+    .tablero-group > .sub { color: #94a3b8; }
+    .pct-head, .tire-block .ttl, .cond-card > .lab, .oil-block > .lab { color: #f1f5f9 !important; }
+    .pct-head .pct-val, .tire-block .ttl .tabular, .tire-block .sub, .tire-faults .lab { color: #94a3b8 !important; }
     .fuel-digital { background: rgba(255,255,255,.08); }
     .fuel-digital .fill { background: #22c55e; }
     .fuel-meta button.on { border-color: #f8fafc; background: #f8fafc; color: #0f172a; }
+    .fuel-analog { color: #e2e8f0; }
     .pct-fill { background: #334155; }
     .taller-chip { background: #1e293b; border-color: #334155; color: #94a3b8; }
     .taller-chip.on { background: #7f1d1d; border-color: #fca5a5; color: #fecaca; }
@@ -1016,10 +1021,11 @@ const _PHONE_PAGE = `<!DOCTYPE html>
   }
   /* Los sliders de desgaste (.pct-slider) deben verse y responder al dedo */
   .tire-block { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 12px; margin-bottom: 10px; min-width: 0; box-shadow: 0 1px 2px rgba(15,23,42,.04); color: var(--ink); }
-  .tire-block .ttl { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #0f172a; font-weight: 700; font-size: 0.9rem; }
-  .tire-block .sub { color: #64748b; font-size: 0.72rem; font-weight: 500; }
+  .tire-block .ttl { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--ink); font-weight: 700; font-size: 0.9rem; }
+  .tire-block .ttl .tabular { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tire-block .sub { color: var(--muted); font-size: 0.72rem; font-weight: 500; }
   .tire-faults { margin-top: 8px; }
-  .tire-faults .lab { color: #64748b; font-size: 0.72rem; margin-bottom: 4px; }
+  .tire-faults .lab { color: var(--muted); font-size: 0.72rem; margin-bottom: 4px; font-weight: 650; }
   .body-kind-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0 10px; }
   @media (min-width: 480px) { .body-kind-row { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
   .body-kind-row button {
@@ -1058,14 +1064,14 @@ const _PHONE_PAGE = `<!DOCTYPE html>
   .fuel-gauge-toggle button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(15,23,42,.08); }
   .fuel-analog {
     display: block; width: 100%; max-width: 240px; margin: 0 auto; touch-action: none; user-select: none;
-    color: var(--ink);
+    color: var(--ink); overflow: visible;
   }
-  .fuel-analog .fuel-needle {
-    transform-origin: 100px 100px;
-    transition: transform 0.18s ease-out;
+  /* La aguja usa transform SVG (rotate cx cy); no CSS — el origin en px rompe al escalar el viewBox */
+  .fuel-analog .fuel-needle line {
+    transition: opacity 0.15s ease-out;
   }
   @media (prefers-reduced-motion: reduce) {
-    .fuel-analog .fuel-needle { transition: none; }
+    .fuel-analog .fuel-needle line { transition: none; }
   }
   .fuel-digital {
     position: relative; height: 40px; border-radius: 10px; border: 1px solid var(--panel-border);
@@ -2558,20 +2564,24 @@ function renderTallerFuelUi(intake) {
     + "</div>";
   if (gauge === "analog") {
     var ang = pct == null ? -90 : tallerFuelNeedleAngle(pct);
-    var opacity = pct == null ? "0.25" : "1";
+    var opacity = pct == null ? "0.2" : "1";
     function fuelArcPoint(p, r) {
       var rad = (tallerFuelNeedleAngle(p) * Math.PI) / 180;
       return { x: 100 + Math.sin(rad) * r, y: 100 - Math.cos(rad) * r };
     }
-    var reserveEnd = fuelArcPoint(12.5, 80);
-    var goodStart = fuelArcPoint(40, 80);
+    function fuelArcPath(fromPct, toPct, r) {
+      var a = fuelArcPoint(fromPct, r);
+      var b = fuelArcPoint(toPct, r);
+      // sweep=1: de E→F por arriba (mismo sentido que la aguja)
+      return "M" + a.x.toFixed(2) + " " + a.y.toFixed(2) + " A" + r + " " + r + " 0 0 1 " + b.x.toFixed(2) + " " + b.y.toFixed(2);
+    }
     var tickLabs = { 0: "E", 25: "1/4", 50: "1/2", 75: "3/4", 100: "F" };
     html += '<svg class="fuel-analog" viewBox="0 0 200 120" data-fuel-analog="1" role="slider" aria-valuemin="0" aria-valuemax="100"'
       + (pct == null ? "" : ' aria-valuenow="' + pct + '"')
       + ' aria-valuetext="' + esc(label) + '" aria-label="Nivel de combustible">'
-      + '<path d="M20 100 A80 80 0 0 0 180 100" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" opacity="0.22"/>'
-      + '<path d="M20 100 A80 80 0 0 0 ' + reserveEnd.x.toFixed(2) + " " + reserveEnd.y.toFixed(2) + '" fill="none" stroke="#dc2626" stroke-width="11" stroke-linecap="round" opacity="0.85"/>'
-      + '<path d="M' + goodStart.x.toFixed(2) + " " + goodStart.y.toFixed(2) + ' A80 80 0 0 0 180 100" fill="none" stroke="#16a34a" stroke-width="11" stroke-linecap="round" opacity="0.55"/>'
+      + '<path d="' + fuelArcPath(0, 100, 80) + '" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" opacity="0.22"/>'
+      + '<path d="' + fuelArcPath(0, 12.5, 80) + '" fill="none" stroke="#dc2626" stroke-width="11" stroke-linecap="round" opacity="0.85"/>'
+      + '<path d="' + fuelArcPath(40, 100, 80) + '" fill="none" stroke="#16a34a" stroke-width="11" stroke-linecap="round" opacity="0.55"/>'
       + [0, 25, 50, 75, 100].map(function (m) {
         var inner = fuelArcPoint(m, 66);
         var outer = fuelArcPoint(m, 80);
@@ -2579,10 +2589,10 @@ function renderTallerFuelUi(intake) {
         var sw = m === 0 || m === 50 || m === 100 ? "2.4" : "1.8";
         var fs = m === 0 || m === 100 ? "11" : "9";
         return '<line x1="' + inner.x.toFixed(1) + '" y1="' + inner.y.toFixed(1) + '" x2="' + outer.x.toFixed(1) + '" y2="' + outer.y.toFixed(1) + '" stroke="currentColor" stroke-width="' + sw + '" stroke-linecap="round" opacity="0.65"/>'
-          + '<text x="' + labPt.x.toFixed(1) + '" y="' + labPt.y.toFixed(1) + '" text-anchor="middle" dominant-baseline="middle" font-size="' + fs + '" font-weight="600" fill="currentColor" opacity="0.72">' + tickLabs[m] + "</text>";
+          + '<text x="' + labPt.x.toFixed(1) + '" y="' + labPt.y.toFixed(1) + '" text-anchor="middle" dominant-baseline="middle" font-size="' + fs + '" font-weight="600" fill="currentColor" opacity="0.85">' + tickLabs[m] + "</text>";
       }).join("")
-      + '<g class="fuel-needle" style="transform:rotate(' + ang + 'deg);transform-origin:100px 100px">'
-      + '<line x1="100" y1="100" x2="100" y2="30" stroke="#2563eb" stroke-width="2.75" stroke-linecap="round" opacity="' + opacity + '"/>'
+      + '<g class="fuel-needle" transform="rotate(' + ang + ' 100 100)">'
+      + '<line x1="100" y1="100" x2="100" y2="30" stroke="#3b82f6" stroke-width="2.75" stroke-linecap="round" opacity="' + opacity + '"/>'
       + "</g>"
       + '<circle cx="100" cy="100" r="6.5" fill="var(--panel,#fff)" stroke="currentColor" stroke-width="2"/>'
       + '<circle cx="100" cy="100" r="3" fill="currentColor"/>'
@@ -2628,9 +2638,9 @@ function tallerPaintFuelLive(pct) {
   if (analog) {
     var g = analog.querySelector(".fuel-needle") || analog.querySelector("g");
     if (g) {
-      g.style.transform = "rotate(" + tallerFuelNeedleAngle(pct) + "deg)";
-      g.style.transformOrigin = "100px 100px";
-      g.removeAttribute("transform");
+      g.style.transform = "";
+      g.style.transformOrigin = "";
+      g.setAttribute("transform", "rotate(" + tallerFuelNeedleAngle(pct) + " 100 100)");
     }
     var line = analog.querySelector(".fuel-needle line") || analog.querySelector("line");
     if (line) line.setAttribute("opacity", "1");

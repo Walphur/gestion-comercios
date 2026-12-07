@@ -39,6 +39,18 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.79",
+    date: "2026-12-07",
+    items: [
+      {
+        kind: "arreglo",
+        text: "En el celular, los títulos de frenos y de cada rueda se leen bien en modo oscuro, y el reloj de combustible ya no se deforma.",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+    ],
+  },
+  {
     version: "1.3.78",
     date: "2026-12-07",
     items: [
