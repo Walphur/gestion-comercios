@@ -170,14 +170,34 @@
     "detail": "no dup"
   },
   {
-    "name": "resumen_vehicle",
+    "name": "resumen_hero",
     "pass": true,
-    "detail": "Vehículo"
+    "detail": "hero plate"
+  },
+  {
+    "name": "resumen_rows",
+    "pass": true,
+    "detail": "18"
+  },
+  {
+    "name": "resumen_no_empty_pills",
+    "pass": true,
+    "detail": "no pills"
+  },
+  {
+    "name": "resumen_mute_goto",
+    "pass": true,
+    "detail": "mute goto"
   },
   {
     "name": "resumen_cta",
     "pass": true,
     "detail": "cta"
+  },
+  {
+    "name": "resumen_finish",
+    "pass": true,
+    "detail": "Finalizar"
   },
   {
     "name": "tabbar_hidden_in_wiz",

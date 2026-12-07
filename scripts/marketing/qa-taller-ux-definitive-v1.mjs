@@ -319,8 +319,12 @@ window.__qaSmoke = function () {
   })(), "seg fit");
   ok("tablero_no_dup_abs_label", document.querySelectorAll(".cond-card .lab").length === 0 || !/^\s*ABS\s*$/.test((document.querySelector(".cond-card .lab") || {}).textContent || ""), "no dup");
   __qaShowStep(6);
-  ok("resumen_vehicle", /Vehículo/.test(document.body.innerText), "Vehículo");
+  ok("resumen_hero", !!document.querySelector(".sum-hero .plate"), "hero plate");
+  ok("resumen_rows", document.querySelectorAll(".sum-row").length >= 3, String(document.querySelectorAll(".sum-row").length));
+  ok("resumen_no_empty_pills", !document.querySelector(".sum-pill"), "no pills");
+  ok("resumen_mute_goto", !document.querySelector(".sum-sec.mute-sec") || document.querySelectorAll('.sum-sec.mute-sec [data-wiz-goto]').length >= 1, "mute goto");
   ok("resumen_cta", !!document.querySelector(".sum-cta"), "cta");
+  ok("resumen_finish", !!document.getElementById("tallerWizFinish"), "Finalizar");
   ok("tabbar_hidden_in_wiz", document.body.classList.contains("taller-wiz-active"), "wiz active");
   var actions = document.getElementById("tallerWizardActions");
   var tabbar = document.getElementById("tabbar");

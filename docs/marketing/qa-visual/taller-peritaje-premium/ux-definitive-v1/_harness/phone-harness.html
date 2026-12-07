@@ -639,20 +639,72 @@
     color: var(--muted); font-size: 0.76rem; font-weight: 550; margin: 0 0 10px; line-height: 1.35;
   }
   .sum-block { padding: 12px; margin-bottom: 10px; border-radius: 14px; }
-  .sum-block.urgent { border-color: #fca5a5; background: #fff7f7; }
-  .sum-block.warn-sec { border-color: #fcd34d; background: #fffbeb; }
-  .sum-block.ok-sec { border-color: #86efac; background: #f0fdf4; }
-  .sum-block.mute-sec { border-color: #cbd5e1; background: #f8fafc; }
   .sum-block .sum-lead { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.02em; margin-bottom: 4px; }
   .sum-block .sum-sub { color: var(--muted); font-size: 0.82rem; line-height: 1.4; margin-top: 2px; }
   .sum-block .sum-kv { display: grid; gap: 4px; margin-top: 8px; font-size: 0.82rem; }
   .sum-block .sum-kv div { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .sum-block .sum-kv b { font-weight: 700; color: var(--ink); }
+  .sum-hero {
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px;
+    padding: 14px 14px 12px; margin-bottom: 14px; color: var(--ink);
+    box-shadow: 0 1px 2px rgba(15,23,42,.04);
+  }
+  .sum-hero .plate {
+    font-size: 1.35rem; font-weight: 800; letter-spacing: 0.04em; line-height: 1.15;
+    font-variant-numeric: tabular-nums; margin: 0 0 4px;
+  }
+  .sum-hero .meta { color: var(--muted); font-size: 0.84rem; line-height: 1.4; margin: 0; }
+  .sum-hero .client {
+    margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--panel-border);
+    font-size: 0.9rem; font-weight: 700; line-height: 1.3;
+  }
+  .sum-hero .client-meta { color: var(--muted); font-size: 0.78rem; font-weight: 550; margin-top: 2px; line-height: 1.35; }
+  .sum-sec { margin: 0 0 14px; min-width: 0; }
+  .sum-sec-ttl {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    font-size: 0.82rem; font-weight: 800; letter-spacing: 0.02em; margin: 0 0 8px; color: var(--ink);
+  }
+  .sum-sec-ttl .n { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 700; }
+  .sum-sec.urgent .sum-sec-ttl { color: #991b1b; }
+  .sum-sec.warn-sec .sum-sec-ttl { color: #92400e; }
+  .sum-sec.ok-sec .sum-sec-ttl { color: #166534; }
+  .sum-sec.mute-sec .sum-sec-ttl { color: #475569; }
+  .sum-list { display: grid; gap: 6px; min-width: 0; }
+  .sum-row {
+    display: flex; align-items: flex-start; gap: 10px; width: 100%; min-width: 0;
+    min-height: 44px; padding: 10px 12px; border-radius: 12px; text-align: left;
+    border: 1px solid var(--panel-border); background: var(--panel); color: var(--ink);
+    font-size: 0.84rem; font-weight: 650; line-height: 1.3; touch-action: manipulation;
+  }
+  .sum-row .dot {
+    width: 8px; height: 8px; border-radius: 999px; margin-top: 6px; flex-shrink: 0; background: #94a3b8;
+  }
+  .sum-row.ok .dot { background: #16a34a; }
+  .sum-row.warn .dot { background: #d97706; }
+  .sum-row.bad .dot { background: #dc2626; }
+  .sum-row.mute .dot { background: #94a3b8; }
+  .sum-row.ok { background: #f0fdf4; border-color: #bbf7d0; }
+  .sum-row.warn { background: #fffbeb; border-color: #fde68a; }
+  .sum-row.bad { background: #fef2f2; border-color: #fecaca; }
+  .sum-row.mute { background: #f8fafc; border-color: #e2e8f0; }
+  .sum-row .txt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .sum-row .go { flex-shrink: 0; font-size: 0.72rem; font-weight: 700; color: #2563eb; margin-top: 2px; }
+  .sum-kv-card {
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px;
+    padding: 12px; margin-bottom: 10px; color: var(--ink);
+  }
+  .sum-kv-card h4 { margin: 0 0 8px; font-size: 0.88rem; font-weight: 800; }
+  .sum-kv-card .sum-sub { color: var(--muted); font-size: 0.82rem; line-height: 1.4; margin: 0 0 4px; }
   @media (prefers-color-scheme: dark) {
-    .sum-block.urgent { border-color: #991b1b; background: #450a0a; }
-    .sum-block.warn-sec { border-color: #92400e; background: #422006; }
-    .sum-block.ok-sec { border-color: #166534; background: #14532d; }
-    .sum-block.mute-sec { border-color: #334155; background: #1e293b; }
+    .sum-sec.urgent .sum-sec-ttl { color: #fecaca; }
+    .sum-sec.warn-sec .sum-sec-ttl { color: #fde68a; }
+    .sum-sec.ok-sec .sum-sec-ttl { color: #bbf7d0; }
+    .sum-sec.mute-sec .sum-sec-ttl { color: #94a3b8; }
+    .sum-row.ok { background: #14532d; border-color: #166534; color: #bbf7d0; }
+    .sum-row.warn { background: #422006; border-color: #92400e; color: #fde68a; }
+    .sum-row.bad { background: #450a0a; border-color: #991b1b; color: #fecaca; }
+    .sum-row.mute { background: #1e293b; border-color: #334155; color: #e2e8f0; }
+    .sum-row .go { color: #93c5fd; }
     .wiz-group.found { background: #14532d; border-left-color: #86efac; }
     .pct-tone.ok { background: #14532d; color: #bbf7d0; }
     .pct-tone.warn { background: #78350f; color: #fde68a; }
@@ -941,16 +993,11 @@
   }
   @media (prefers-color-scheme: dark) {
     .sum-cta { background: #1e3a8a; border-color: #1d4ed8; color: #dbeafe; }
+    .sum-pill.ok { background: #14532d; color: #bbf7d0; }
+    .sum-pill.warn { background: #78350f; color: #fde68a; }
+    .sum-pill.bad { background: #7f1d1d; color: #fecaca; }
+    .sum-pill.mute { background: #1e293b; color: #94a3b8; }
   }
-  .sum-pill {
-    display: inline-flex; align-items: center; gap: 6px;
-    border-radius: 999px; padding: 4px 10px; font-size: 0.75rem; font-weight: 700;
-    margin: 0 6px 6px 0;
-  }
-  .sum-pill.ok { background: #dcfce7; color: #166534; }
-  .sum-pill.warn { background: #fef3c7; color: #92400e; }
-  .sum-pill.bad { background: #fee2e2; color: #991b1b; }
-  .sum-pill.mute { background: #e2e8f0; color: #475569; }
   .sum-block { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 12px; margin-bottom: 10px; color: var(--ink); }
   .sum-block h4 { margin: 0 0 8px; font-size: 0.9rem; }
   .draft-banner {
@@ -2601,6 +2648,31 @@ function condTone(v) {
   if (v === "Revisar" || v === "medio" || v === "Testigo") return "warn";
   return "bad";
 }
+function tallerCompSummaryLabel(key) {
+  var side = "";
+  var base = key;
+  if (/_izq$/.test(key)) { base = key.replace(/_izq$/, ""); side = " izq"; }
+  else if (/_der$/.test(key)) { base = key.replace(/_der$/, ""); side = " der"; }
+  var found = TALLER_COMPONENTS.find(function (x) { return x[0] === base; });
+  return (found ? found[1] : base.replace(/_/g, " ")) + side;
+}
+function tallerTextDisplay(key, value) {
+  if (!value) return "";
+  if (key === "llantas") {
+    var cond = TALLER_COND_UI.find(function (o) { return o.v === value; });
+    return cond ? cond.label : value;
+  }
+  if (key === "abs") {
+    var abs = TALLER_ABS_UI.find(function (o) { return o.v === value; });
+    return abs ? abs.label : value;
+  }
+  if (key.indexOf("aceite_") === 0) {
+    var oil = TALLER_OIL.find(function (o) { return o.id === value; });
+    return oil ? oil.label : value;
+  }
+  var toneMap = { OK: "Bueno", Revisar: "Regular", Mal: "Malo", Cambiar: "Cambiar" };
+  return toneMap[value] || value;
+}
 function renderTallerSummary() {
   var ck = tallerDraft.checklist;
   var intake = tallerDraft.intake;
@@ -2610,61 +2682,66 @@ function renderTallerSummary() {
   var warn = [];
   var bad = [];
   var mute = [];
-  function pushCond(label, value) {
-    if (!value) { mute.push(label); return; }
-    var tone = condTone(value);
-    var item = label + ": " + value;
-    if (tone === "ok") ok.push(item);
-    else if (tone === "warn") warn.push(item);
-    else bad.push(item);
+  function pushItem(bucket, label, step) {
+    bucket.push({ label: label, step: step || 0 });
   }
   Object.keys(ck.pct || {}).forEach(function (k) {
     var labels = { amortiguadores_del: "Amort. del.", amortiguadores_tras: "Amort. tras.", discos_freno: "Discos", pastillas_freno: "Pastillas" };
     var pct = ck.pct[k];
     var lab = (labels[k] || k) + " " + pct + "%";
-    if (ck.bad && ck.bad[k]) bad.push(lab + " (mal estado)");
-    else if (pct >= 75) ok.push(lab);
-    else if (pct >= 40) warn.push(lab);
-    else bad.push(lab);
+    if (ck.bad && ck.bad[k]) pushItem(bad, lab + " · mal estado", 2);
+    else if (pct >= 75) pushItem(ok, lab, 2);
+    else if (pct >= 40) pushItem(warn, lab, 2);
+    else pushItem(bad, lab, 2);
   });
-  var textLabs = {
-    resortes: "Resortes",
-    ruleman_del: "Rulemán del.",
-    ruleman_tras: "Rulemán tras.",
-    fuelle_direccion: "Fuelle dirección",
-    llantas: "Llantas",
-    abs: "ABS",
-    aceite_motor: "Aceite motor",
-    aceite_transmision: "Aceite transmisión",
-    aceite_direccion: "Dir. hidráulica"
-  };
-  ["resortes", "ruleman_del", "ruleman_tras", "fuelle_direccion", "llantas", "abs", "aceite_motor", "aceite_transmision", "aceite_direccion"].forEach(function (k) {
-    pushCond(textLabs[k] || k, (ck.text && ck.text[k]) || "");
+  var textMeta = [
+    { k: "resortes", label: "Resortes", step: 2 },
+    { k: "ruleman_del", label: "Rulemán del.", step: 2 },
+    { k: "ruleman_tras", label: "Rulemán tras.", step: 2 },
+    { k: "fuelle_direccion", label: "Fuelle dirección", step: 2 },
+    { k: "llantas", label: "Llantas", step: 5 },
+    { k: "abs", label: "ABS", step: 4 },
+    { k: "aceite_motor", label: "Aceite motor", step: 3 },
+    { k: "aceite_transmision", label: "Aceite transmisión", step: 3 },
+    { k: "aceite_direccion", label: "Dir. hidráulica", step: 3 }
+  ];
+  textMeta.forEach(function (m) {
+    var raw = (ck.text && ck.text[m.k]) || "";
+    if (!raw) { pushItem(mute, m.label, m.step); return; }
+    var tone = condTone(raw);
+    var line = m.label + ": " + tallerTextDisplay(m.k, raw);
+    if (tone === "ok") pushItem(ok, line, m.step);
+    else if (tone === "warn") pushItem(warn, line, m.step);
+    else pushItem(bad, line, m.step);
   });
   Object.keys(ck.components || {}).forEach(function (k) {
     if (!ck.components[k]) return;
-    // Evitar duplicar el flag base cuando hay izq/der.
     if (TALLER_PAIRED_COMPONENTS[k]) {
       if (ck.components[k + "_izq"] || ck.components[k + "_der"]) return;
     }
-    if (/_izq$/.test(k)) {
-      bad.push(k.replace(/_izq$/, "").replace(/_/g, " ") + " izq");
-      return;
-    }
-    if (/_der$/.test(k)) {
-      bad.push(k.replace(/_der$/, "").replace(/_/g, " ") + " der");
-      return;
-    }
-    bad.push(k.replace(/_/g, " "));
+    pushItem(bad, tallerCompSummaryLabel(k), 2);
   });
   TALLER_TOGGLE_UI.forEach(function (t) {
-    if (ck.toggles[t.id] === true) bad.push(t.label + ": falla");
-    else if (ck.toggles[t.id] === false) ok.push(t.label + ": correcto");
-    else mute.push(t.label);
+    if (ck.toggles[t.id] === true) pushItem(bad, t.label + ": falla", 4);
+    else if (ck.toggles[t.id] === false) pushItem(ok, t.label + ": OK", 4);
+    else pushItem(mute, t.label, 4);
   });
-  function pills(arr, tone) {
-    if (!arr.length) return '<span class="note">Ninguno</span>';
-    return arr.map(function (x) { return '<span class="sum-pill ' + tone + '">' + esc(x) + "</span>"; }).join("");
+  function rows(arr, tone) {
+    return arr.map(function (it) {
+      var tap = it.step && tone === "mute";
+      var tag = tap ? "button" : "div";
+      var attrs = ' class="sum-row ' + tone + '"'
+        + (tap ? ' type="button" data-wiz-goto="' + it.step + '"' : "");
+      return "<" + tag + attrs + '><span class="dot" aria-hidden="true"></span>'
+        + '<span class="txt">' + esc(it.label) + "</span>"
+        + (tap ? '<span class="go">Ir</span>' : "")
+        + "</" + tag + ">";
+    }).join("");
+  }
+  function section(cls, title, arr, tone) {
+    if (!arr.length) return "";
+    return '<div class="sum-sec ' + cls + '"><div class="sum-sec-ttl"><span>' + esc(title) + '</span><span class="n">' + arr.length + "</span></div>"
+      + '<div class="sum-list">' + rows(arr, tone) + "</div></div>";
   }
   var clientName = [c.first_name, c.last_name].filter(Boolean).join(" ") || "Sin cliente";
   var vehicleLine = [v.brand, v.model, v.year].filter(Boolean).join(" ") || "Sin marca/modelo";
@@ -2682,49 +2759,46 @@ function renderTallerSummary() {
   if (intake.obs_fluidos) notesBits.push("Fluidos: " + intake.obs_fluidos);
   if (intake.obs_tablero) notesBits.push("Tablero: " + intake.obs_tablero);
   if (intake.obs_general) notesBits.push(intake.obs_general);
-  return '<div class="sum-block">'
-    + '<h4>Vehículo</h4>'
-    + '<div class="sum-lead">' + esc(v.plate || "—") + "</div>"
-    + '<div class="sum-sub">' + esc(vehicleLine)
-    + (v.odometer_km !== "" && v.odometer_km != null ? " · " + esc(String(v.odometer_km)) + " km" : "")
+  var fuelLine = (function () {
+    var fr = tallerResolveFuel(intake);
+    if (fr.pct == null && !fr.level) return "";
+    return fr.pct == null ? fr.level : (fr.level + " (" + fr.pct + "%)");
+  })();
+  var heroMeta = vehicleLine
+    + (v.odometer_km !== "" && v.odometer_km != null ? " · " + String(v.odometer_km) + " km" : "")
+    + (fuelLine ? " · Combustible " + fuelLine : "");
+  var clientMeta = [
+    c.document ? ("DNI " + c.document) : "",
+    c.phone || "",
+    intake.work_type ? ("Trabajo: " + intake.work_type) : "",
+    intake.intake_at ? ("Ingreso " + String(intake.intake_at).replace("T", " ")) : ""
+  ].filter(Boolean).join(" · ") || "Sin DNI ni teléfono";
+  return '<div class="sum-hero">'
+    + '<div class="plate">' + esc(v.plate || "—") + "</div>"
+    + '<p class="meta">' + esc(heroMeta) + "</p>"
+    + '<div class="client">' + esc(clientName) + "</div>"
+    + '<div class="client-meta">' + esc(clientMeta) + "</div>"
     + "</div>"
-    + (function () {
-      var fr = tallerResolveFuel(intake);
-      if (fr.pct == null && !fr.level) return "";
-      var txt = fr.pct == null ? fr.level : (fr.level + " (" + fr.pct + "%)");
-      return '<div class="sum-sub">Combustible: ' + esc(txt) + "</div>";
-    })()
+    + section("urgent", "Urgente", bad, "bad")
+    + section("warn-sec", "Atención", warn, "warn")
+    + section("mute-sec", "Sin revisar", mute, "mute")
+    + section("ok-sec", "En buen estado", ok, "ok")
+    + '<div class="sum-kv-card"><h4>Inventario</h4>'
+    + (invPresent.length ? '<p class="sum-sub">Presente: ' + esc(invPresent.join(", ")) + "</p>" : "")
+    + (invMissing.length ? '<p class="sum-sub">Faltante: ' + esc(invMissing.join(", ")) + "</p>" : "")
+    + (invNotes ? '<p class="sum-sub">' + esc(invNotes) + "</p>" : "")
+    + (!invPresent.length && !invMissing.length && !invNotes ? '<p class="sum-sub">Sin inventario cargado</p>' : "")
     + "</div>"
-    + '<div class="sum-block">'
-    + "<h4>Cliente</h4>"
-    + '<div class="sum-lead" style="font-size:1rem">' + esc(clientName) + "</div>"
-    + '<div class="sum-sub">'
-    + esc([c.document ? ("DNI " + c.document) : "", c.phone || ""].filter(Boolean).join(" · ") || "Sin DNI ni teléfono")
-    + "</div>"
-    + '<div class="sum-kv">'
-    + '<div><b>Trabajo</b> · ' + esc(intake.work_type || "Sin tipo") + "</div>"
-    + (intake.intake_at ? '<div><b>Ingreso</b> · ' + esc(String(intake.intake_at).replace("T", " ")) + "</div>" : "")
-    + "</div></div>"
-    + '<div class="sum-block ok-sec"><h4>Mecánica OK</h4>' + pills(ok, "ok") + "</div>"
-    + '<div class="sum-block warn-sec"><h4>Atención</h4>' + pills(warn, "warn") + "</div>"
-    + '<div class="sum-block urgent"><h4>Urgente</h4>' + pills(bad, "bad") + "</div>"
-    + '<div class="sum-block mute-sec"><h4>Sin revisar</h4>' + pills(mute, "mute") + "</div>"
-    + '<div class="sum-block"><h4>Inventario</h4>'
-    + (invPresent.length ? '<div class="sum-sub">Presente: ' + esc(invPresent.join(", ")) + "</div>" : "")
-    + (invMissing.length ? '<div class="sum-sub">Faltante: ' + esc(invMissing.join(", ")) + "</div>" : "")
-    + (invNotes ? '<div class="sum-sub">' + esc(invNotes) + "</div>" : "")
-    + (!invPresent.length && !invMissing.length && !invNotes ? '<span class="note">Sin inventario cargado</span>' : "")
-    + "</div>"
-    + '<div class="sum-block"><h4>Marcas de carrocería</h4>'
-    + (bodySum ? '<div class="sum-sub">' + esc(bodySum) + "</div>" : '<span class="note">Sin marcas</span>')
-    + (tireSum ? '<div class="sum-sub" style="margin-top:6px">Neumáticos: ' + esc(tireSum) + "</div>" : "")
+    + '<div class="sum-kv-card"><h4>Carrocería y neumáticos</h4>'
+    + (bodySum ? '<p class="sum-sub">' + esc(bodySum) + "</p>" : '<p class="sum-sub">Sin marcas en el croquis</p>')
+    + (tireSum ? '<p class="sum-sub">Neumáticos: ' + esc(tireSum) + "</p>" : "")
     + "</div>"
     + (notesBits.length
-      ? '<div class="sum-block"><h4>Notas</h4>' + notesBits.map(function (n) {
-        return '<div class="sum-sub">' + esc(n) + "</div>";
+      ? '<div class="sum-kv-card"><h4>Notas</h4>' + notesBits.map(function (n) {
+        return '<p class="sum-sub">' + esc(n) + "</p>";
       }).join("") + "</div>"
       : "")
-    + '<div class="sum-cta">Al finalizar se envía el peritaje a la PC y se genera la OT de ingreso cuando WalQo esté abierto. Sin fotos en esta etapa.</div>';
+    + '<div class="sum-cta">Al finalizar se envía a la PC y se crea la orden de ingreso cuando WalQo esté abierto.</div>';
 }
 function renderTallerStepBody() {
   var box = $("tallerIngresoBody");
@@ -3631,8 +3705,12 @@ window.__qaSmoke = function () {
   })(), "seg fit");
   ok("tablero_no_dup_abs_label", document.querySelectorAll(".cond-card .lab").length === 0 || !/^s*ABSs*$/.test((document.querySelector(".cond-card .lab") || {}).textContent || ""), "no dup");
   __qaShowStep(6);
-  ok("resumen_vehicle", /Vehículo/.test(document.body.innerText), "Vehículo");
+  ok("resumen_hero", !!document.querySelector(".sum-hero .plate"), "hero plate");
+  ok("resumen_rows", document.querySelectorAll(".sum-row").length >= 3, String(document.querySelectorAll(".sum-row").length));
+  ok("resumen_no_empty_pills", !document.querySelector(".sum-pill"), "no pills");
+  ok("resumen_mute_goto", !document.querySelector(".sum-sec.mute-sec") || document.querySelectorAll('.sum-sec.mute-sec [data-wiz-goto]').length >= 1, "mute goto");
   ok("resumen_cta", !!document.querySelector(".sum-cta"), "cta");
+  ok("resumen_finish", !!document.getElementById("tallerWizFinish"), "Finalizar");
   ok("tabbar_hidden_in_wiz", document.body.classList.contains("taller-wiz-active"), "wiz active");
   var actions = document.getElementById("tallerWizardActions");
   var tabbar = document.getElementById("tabbar");

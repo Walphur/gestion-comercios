@@ -39,6 +39,18 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.77",
+    date: "2026-12-07",
+    items: [
+      {
+        kind: "mejora",
+        text: "En el resumen del peritaje se ven primero lo urgente y lo pendiente, y desde ahí se puede volver a completar un paso.",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+    ],
+  },
+  {
     version: "1.3.76",
     date: "2026-12-07",
     items: [
