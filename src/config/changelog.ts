@@ -53,6 +53,12 @@ export const CHANGELOG: ReleaseNote[] = [
         to: "/ordenes",
         when: (ctx) => ctx.rubroId === "taller",
       },
+      {
+        kind: "mejora",
+        text: "El PDF de la orden de servicio ordena los detalles de pericia sin repetir observaciones e incluye el croquis del vehículo solo cuando hay marcas registradas.",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
     ],
   },
   {

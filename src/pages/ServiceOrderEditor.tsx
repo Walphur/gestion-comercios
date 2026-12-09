@@ -1121,7 +1121,13 @@ export default function ServiceOrderEditor() {
               onClick={() => {
                 if (!orderId) return;
                 void getServiceOrderItems(orderId).then((lines) => {
-                  void printServiceOrderDocument(businessName, currency, order, lines);
+                  void printServiceOrderDocument(
+                    businessName,
+                    currency,
+                    order,
+                    lines,
+                    linkedInspection,
+                  );
                 });
               }}
             >
