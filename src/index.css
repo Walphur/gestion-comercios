@@ -948,6 +948,8 @@ html.dark .hover\:bg-slate-50:hover {
 
 /* Punto de venta — tarjetas de búsqueda (claro y oscuro) */
 .pos-product-card {
+  min-width: 0;
+  overflow: hidden;
   border-radius: 0.875rem;
   border: 1px solid var(--color-panel-border);
   background: var(--color-input-bg);

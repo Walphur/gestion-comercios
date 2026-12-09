@@ -2122,7 +2122,7 @@ export default function POS() {
               Se muestran los primeros {POS_SEARCH_LIMIT}. Escribí más para afinar la búsqueda.
             </p>
           )}
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+          <div className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,13.5rem),1fr))] gap-3">
             {results.map((p) => (
               <button
                 key={p.id}

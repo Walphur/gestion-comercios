@@ -35,14 +35,14 @@ function ProductTile({
       <div className="flex items-start gap-2.5">
         <ProductThumb imagePath={product.image_path} alt={product.name} size="md" />
         <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 pr-6 text-sm font-semibold text-ink">
+          <p className={`line-clamp-2 text-sm font-semibold text-ink ${badge ? "pr-6" : ""}`}>
             {product.name}
             {product.is_kit ? (
               <span className="ml-1 text-[10px] font-semibold uppercase text-brand-600">Combo</span>
             ) : null}
           </p>
           <PromoBefore product={product} currency={currency} />
-          <p className="mt-1 text-base font-bold text-brand-600 tabular-nums dark:text-brand-300">
+          <p className="mt-1 break-words text-base font-bold text-brand-600 tabular-nums dark:text-brand-300">
             {formatMoney(product.price, currency)}
             {productSoldByWeight(product.unit) && (
               <span className="text-xs font-normal text-ink-muted">
@@ -98,7 +98,7 @@ export default function PosQuickPickGrid({ favorites, topSellers, currency, onPi
             <Sun size={16} />
             Menú del día
           </h3>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,13.5rem),1fr))] gap-3">
             {dailyMenu.map((p) => (
               <ProductTile key={`daily-${p.id}`} product={p} currency={currency} onPick={onPick} />
             ))}
@@ -111,7 +111,7 @@ export default function PosQuickPickGrid({ favorites, topSellers, currency, onPi
             <Star size={16} className="text-amber-500" />
             Favoritos del mostrador
           </h3>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,13.5rem),1fr))] gap-3">
             {favorites.map((p) => (
               <ProductTile
                 key={p.id}
@@ -134,7 +134,7 @@ export default function PosQuickPickGrid({ favorites, topSellers, currency, onPi
             <TrendingUp size={16} className="text-brand-500" />
             Más vendidos
           </h3>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,13.5rem),1fr))] gap-3">
             {topSellers.map((p) => (
               <ProductTile key={p.id} product={p} currency={currency} onPick={onPick} />
             ))}
