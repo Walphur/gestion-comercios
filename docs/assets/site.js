@@ -191,7 +191,9 @@
   }
 
   var REPO = "Walphur/gestion-comercios";
-  var WA_HELP = "https://wa.me/5492664580915?text=" + encodeURIComponent("Hola! No me deja descargar el instalador de WalQo.");
+  var RELEASES_LATEST_URL = "https://github.com/" + REPO + "/releases/latest";
+  var RELEASE_CACHE_KEY = "walqo_latest_release_v1";
+  var RELEASE_CACHE_TTL_MS = 30 * 60 * 1000;
   var btn = document.getElementById("dl-btn");
   var label = document.getElementById("dl-label");
   var meta = document.getElementById("dl-meta");
@@ -229,33 +231,110 @@
     });
   }
 
-  if (downloads.length) {
-    fetch("https://api.github.com/repos/" + REPO + "/releases/latest", {
+  function readReleaseCache() {
+    try {
+      var raw = localStorage.getItem(RELEASE_CACHE_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed.url !== "string" || !parsed.url) return null;
+      var age = Date.now() - (Number(parsed.ts) || 0);
+      return { fresh: age >= 0 && age < RELEASE_CACHE_TTL_MS, data: parsed };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function writeReleaseCache(info) {
+    try {
+      localStorage.setItem(RELEASE_CACHE_KEY, JSON.stringify({
+        url: info.url,
+        tag: info.tag || "",
+        size: info.size || 0,
+        ts: Date.now()
+      }));
+    } catch (e) { /* modo privado / cuota */ }
+  }
+
+  function applyRelease(info) {
+    armDownloads(info.url, !!info.external);
+    if (meta) {
+      var parts = [];
+      if (info.tag) parts.push(info.tag);
+      parts.push("Windows 64 bits");
+      var size = formatSize(info.size);
+      if (size) parts.push(size);
+      meta.textContent = parts.join(" · ");
+    }
+    if (errEl) {
+      errEl.textContent = "";
+      errEl.hidden = true;
+    }
+  }
+
+  function fetchReleaseFromApi() {
+    return fetch("https://api.github.com/repos/" + REPO + "/releases/latest", {
       headers: { Accept: "application/vnd.github+json" }
     }).then(function (res) {
-      if (!res.ok) throw new Error("No se pudo obtener el instalador. Escribinos por WhatsApp.");
+      if (!res.ok) throw new Error("api_" + res.status);
       return res.json();
     }).then(function (data) {
       var asset = pickInstaller(data.assets);
-      if (!asset) throw new Error("No hay instalador disponible. Escribinos por WhatsApp.");
-      armDownloads(asset.browser_download_url, false);
-      if (meta) {
-        var parts = [];
-        if (data.tag_name) parts.push(data.tag_name);
-        parts.push("Windows 64 bits");
-        var size = formatSize(asset.size);
-        if (size) parts.push(size);
-        meta.textContent = parts.join(" · ");
-      }
-    }).catch(function (e) {
-      armDownloads(WA_HELP, true);
-      if (label) label.textContent = "Pedir el instalador";
-      if (meta) meta.textContent = "Si falló la descarga, te lo mandamos nosotros";
-      if (errEl) {
-        errEl.textContent = e instanceof Error ? e.message : "Error al preparar la descarga.";
-        errEl.hidden = false;
-      }
+      if (!asset || !asset.browser_download_url) throw new Error("no_asset");
+      return {
+        url: asset.browser_download_url,
+        tag: data.tag_name || "",
+        size: asset.size || 0,
+        external: false
+      };
     });
+  }
+
+  function fetchReleaseFromRawConfig() {
+    return fetch("https://raw.githubusercontent.com/" + REPO + "/main/src-tauri/tauri.conf.json")
+      .then(function (res) {
+        if (!res.ok) throw new Error("raw_" + res.status);
+        return res.json();
+      })
+      .then(function (conf) {
+        var ver = conf && typeof conf.version === "string" ? conf.version.trim() : "";
+        if (!/^\d+\.\d+\.\d+/.test(ver)) throw new Error("bad_version");
+        var product = conf && typeof conf.productName === "string" && conf.productName.trim()
+          ? conf.productName.trim()
+          : "WalQo";
+        var file = encodeURIComponent(product) + "_" + encodeURIComponent(ver) + "_x64-setup.exe";
+        return {
+          url: "https://github.com/" + REPO + "/releases/latest/download/" + file,
+          tag: "v" + ver,
+          size: 0,
+          external: false
+        };
+      });
+  }
+
+  if (downloads.length) {
+    var cachedRelease = readReleaseCache();
+    if (cachedRelease && cachedRelease.fresh) {
+      applyRelease(cachedRelease.data);
+    } else {
+      fetchReleaseFromApi()
+        .catch(function () { return fetchReleaseFromRawConfig(); })
+        .then(function (info) {
+          writeReleaseCache(info);
+          applyRelease(info);
+        })
+        .catch(function () {
+          if (cachedRelease && cachedRelease.data) {
+            applyRelease(cachedRelease.data);
+            return;
+          }
+          applyRelease({
+            url: RELEASES_LATEST_URL,
+            tag: "",
+            size: 0,
+            external: true
+          });
+        });
+    }
   }
 
   document.addEventListener("click", function (event) {
