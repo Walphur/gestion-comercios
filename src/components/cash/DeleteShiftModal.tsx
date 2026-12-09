@@ -118,6 +118,14 @@ export default function DeleteShiftModal({ sessionId, userId, onClose, onDeleted
               del turno.
             </p>
           )}
+          {preview.fiadoCustomers.length > 0 && (
+            <Alert variant="info">
+              También se revierte el saldo en cuenta corriente de{" "}
+              {preview.fiadoCustomers.slice(0, 4).join(", ")}
+              {preview.fiadoCustomers.length > 4 ? ` y ${preview.fiadoCustomers.length - 4} más` : ""} por las ventas a
+              fiado de este turno. Lo de turnos anteriores no se toca.
+            </Alert>
+          )}
           {preview.linkedOutside > 0 && (
             <Alert variant="info">
               Los gastos, pagos a proveedores o movimientos de Tesorería que salieron del cajón en este turno no se

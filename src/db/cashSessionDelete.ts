@@ -12,6 +12,8 @@ export interface ShiftDeletePreview {
   movementCount: number;
   /** Gastos, pagos a proveedores y movimientos de Tesorería que salieron del cajón de este turno. */
   linkedOutside: number;
+  /** Clientes con ventas a fiado vigentes en este turno (su saldo se revierte al borrar). */
+  fiadoCustomers: string[];
   /** Si hay alguno, no se puede borrar. */
   blockers: string[];
 }
@@ -56,7 +58,7 @@ async function readPreview(db: Db, sessionId: number): Promise<ShiftDeletePrevie
     db.select<{ name: string | null }[]>(
       `SELECT DISTINCT c.name AS name FROM sales s
        LEFT JOIN customers c ON c.id = s.customer_id
-       WHERE s.cash_session_id = $1 AND (
+       WHERE s.cash_session_id = $1 AND s.voided = 0 AND (
          ${FIADO_SQL}
          OR EXISTS (
            SELECT 1 FROM sale_payments sp
@@ -91,12 +93,7 @@ async function readPreview(db: Db, sessionId: number): Promise<ShiftDeletePrevie
       `Tiene ${invoiced.length === 1 ? "una venta" : `${invoiced.length} ventas`} con factura electrónica (${listNames(docs)}). Lo facturado no se borra.`,
     );
   }
-  if (fiado.length > 0) {
-    const names = fiado.map((r) => r.name?.trim() || "sin nombre");
-    blockers.push(
-      `Tiene ventas a fiado de ${listNames(names)}. La cuenta corriente guarda cada movimiento y no se borra.`,
-    );
-  }
+  const fiadoCustomers = fiado.map((r) => r.name?.trim() || "sin nombre");
 
   return {
     sessionId,
@@ -105,6 +102,7 @@ async function readPreview(db: Db, sessionId: number): Promise<ShiftDeletePrevie
     voidedCount: voided?.count ?? 0,
     movementCount: movements[0]?.n ?? 0,
     linkedOutside: linked[0]?.n ?? 0,
+    fiadoCustomers,
     blockers,
   };
 }
@@ -154,8 +152,9 @@ async function dropSalesFromLan(db: Db, sales: { id: number; sync_id: string | n
 }
 
 /**
- * Borra un turno cerrado de esta caja con sus ventas (devolviendo el stock como al anular),
- * sus ingresos y egresos y el arqueo. Todo en una transacción. No borra lo facturado ni lo fiado.
+ * Borra un turno cerrado de esta caja con sus ventas (devolviendo el stock y revirtiendo el saldo
+ * de cuenta corriente como al anular), sus ingresos y egresos y el arqueo. Todo en una transacción.
+ * No borra lo facturado electrónicamente ni toca movimientos de otros turnos.
  */
 export async function deleteClosedCashSession(
   sessionId: number,

@@ -43,6 +43,11 @@ export const CHANGELOG: ReleaseNote[] = [
     date: "2026-12-07",
     items: [
       {
+        kind: "mejora",
+        text: "El administrador puede borrar un turno cerrado aunque tenga ventas en cuenta corriente: devuelve el stock y revierte solo el saldo de esas ventas sin tocar lo anterior.",
+        to: "/caja",
+      },
+      {
         kind: "arreglo",
         text: "En el celular, los títulos de frenos y de cada rueda se leen bien en modo oscuro, y el reloj de combustible ya no se deforma.",
         to: "/ordenes",
