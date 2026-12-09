@@ -564,6 +564,13 @@ async function seedGastronomia() {
       if (!C[cat]) C[cat] = await cats.createCategory(cat);
       P[n] = await prods.createProduct({ name: n, cost: Math.round(price * 0.35), price, stock: 0, min_stock: 0, unit: "porción", tax_rate: 21, category_id: C[cat], track_stock: false, product_kind: "prepared", prepare_mode: "on_demand", image_path: img });
     }
+    for (const open of await tables.listOpenTableOrders()) {
+      try {
+        await tables.cancelTableOrder(open.id);
+      } catch {
+        /* seed limpio: si no se puede cancelar, sigue el reset del entorno */
+      }
+    }
     const drafts = [];
     for (let i = 1; i <= 8; i++) drafts.push({ number: i, name: "", zone: i <= 6 ? "Salón" : "Vereda" });
     await tables.saveDiningTables(drafts);

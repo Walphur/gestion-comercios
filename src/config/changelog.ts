@@ -39,6 +39,18 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.80",
+    date: "2026-12-09",
+    items: [
+      {
+        kind: "arreglo",
+        text: "En el celular, la venta muestra los productos en una sola columna sin cortar nombres ni precios.",
+        to: "/pos",
+        when: withStore,
+      },
+    ],
+  },
+  {
     version: "1.3.79",
     date: "2026-12-07",
     items: [
