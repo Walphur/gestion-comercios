@@ -61,6 +61,7 @@ import GymFrontDesk from "../components/GymFrontDesk";
 import DailySummaryModal from "../components/reports/DailySummaryModal";
 import { getSetting } from "../db/settings";
 import { usePlanEntitlements } from "../hooks/usePlanEntitlements";
+import ChristmasDashboardBanner from "../christmas/ChristmasDashboardBanner";
 
 type TopPeriod = "today" | "week";
 type TrendDir = "up" | "down" | "neutral";
@@ -169,6 +170,7 @@ export default function Dashboard() {
       />
 
       <PageContent className="space-y-6 md:space-y-7">
+        <ChristmasDashboardBanner businessName={businessName} />
         <FirstStepsCard />
         {!receptionHome && <HomeNotices hasSales={recentSales.length > 0} />}
         {isProModuleActive("appointments") && rescheduleCount > 0 && (

@@ -29,9 +29,14 @@ import {
 } from "../lib/brandingApi";
 import { scheduleMenuPortalPush } from "../lib/menuPortalPush";
 import { scheduleWorkshopPortalPush } from "../lib/workshopPortalPush";
+import {
+  CHRISTMAS_THEME_SETTING_KEY,
+  readChristmasThemeFromSettings,
+} from "../christmas/constants";
 
 interface AppearanceValue extends BrandAppearance {
   logoUrl: string | null;
+  christmasTheme: boolean;
   loading: boolean;
   setPrimaryColor: (hex: string, presetId?: string) => Promise<void>;
   setSlotColor: (slot: AppearanceSlot, hex: string) => Promise<void>;
@@ -39,6 +44,7 @@ interface AppearanceValue extends BrandAppearance {
   setDensity: (d: UiDensity) => Promise<void>;
   setSidebarTagline: (text: string) => Promise<void>;
   setShowSidebarClock: (show: boolean) => Promise<void>;
+  setChristmasTheme: (enabled: boolean) => Promise<void>;
   uploadLogo: () => Promise<void>;
   clearLogo: () => Promise<void>;
   resetBranding: () => Promise<void>;
@@ -95,6 +101,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   const [density, setDensityState] = useState<UiDensity>("comfortable");
   const [sidebarTitle, setSidebarTitle] = useState("");
   const [showSidebarClock, setShowSidebarClockState] = useState(false);
+  const [christmasTheme, setChristmasThemeState] = useState(false);
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -111,6 +118,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     setDensityState(brand.density);
     setSidebarTitle(brand.sidebarTitle);
     setShowSidebarClockState(brand.showSidebarClock);
+    setChristmasThemeState(readChristmasThemeFromSettings(s.appearance_christmas_theme));
     applyAppearanceColors(brand);
     applyUiDensity(brand.density);
 
@@ -278,6 +286,11 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     await setSetting("sidebar_show_clock", show ? "1" : "0");
   }, []);
 
+  const setChristmasTheme = useCallback(async (enabled: boolean) => {
+    setChristmasThemeState(enabled);
+    await setSetting(CHRISTMAS_THEME_SETTING_KEY, enabled ? "1" : "0");
+  }, []);
+
   const uploadLogo = useCallback(async () => {
     const url = await pickAndSaveBusinessLogo();
     if (url) {
@@ -331,6 +344,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       density,
       sidebarTitle,
       showSidebarClock,
+      christmasTheme,
       logoUrl,
       loading,
       colors,
@@ -340,6 +354,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       setDensity,
       setSidebarTagline,
       setShowSidebarClock,
+      setChristmasTheme,
       uploadLogo,
       clearLogo,
       resetBranding,
@@ -358,6 +373,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       density,
       sidebarTitle,
       showSidebarClock,
+      christmasTheme,
       logoUrl,
       loading,
       colors,
@@ -367,6 +383,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       setDensity,
       setSidebarTagline,
       setShowSidebarClock,
+      setChristmasTheme,
       uploadLogo,
       clearLogo,
       resetBranding,

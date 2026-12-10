@@ -1,0 +1,151 @@
+/* WalQo — Experiencia navideña 2026 (overlay; no pisa tokens brand-* / surface) */
+
+html.christmas-theme .app-shell {
+  position: relative;
+}
+
+html.christmas-theme .christmas-corner-top {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 20;
+  width: clamp(110px, 12vw, 175px);
+  height: auto;
+  max-width: 35vw;
+  object-fit: contain;
+  opacity: 0.92;
+}
+
+html.christmas-theme .christmas-corner-gifts {
+  pointer-events: none;
+  position: absolute;
+  bottom: 0;
+  right: 0.75rem;
+  z-index: 20;
+  width: clamp(100px, 11vw, 165px);
+  height: auto;
+  max-width: 35vw;
+  object-fit: contain;
+  opacity: 0.85;
+}
+
+html.christmas-theme .christmas-snow-layer {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  overflow: hidden;
+}
+
+html.christmas-theme .christmas-snowflake {
+  position: absolute;
+  top: -0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-ink, #0f172a) 8%, white);
+  opacity: 0.55;
+  animation: christmas-snow-fall linear infinite;
+  will-change: transform;
+}
+
+html.dark.christmas-theme .christmas-snowflake {
+  opacity: 0.35;
+  background: color-mix(in srgb, white 70%, transparent);
+}
+
+@keyframes christmas-snow-fall {
+  to {
+    transform: translate3d(var(--snow-drift, 0), 110vh, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.christmas-theme .christmas-snow-layer {
+    display: none;
+  }
+  html.christmas-theme .christmas-logo-float,
+  html.christmas-theme .christmas-logo-spin {
+    animation: none;
+  }
+}
+
+html.christmas-theme .christmas-logo-float {
+  animation: christmas-logo-float 3.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+html.christmas-theme .christmas-logo-spin {
+  animation: christmas-logo-spin 10s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+
+@keyframes christmas-logo-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes christmas-logo-spin {
+  0%,
+  91% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+html.christmas-theme .christmas-dashboard-banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--color-brand-500) 22%, var(--color-panel-border));
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--color-brand-50) 55%, var(--color-panel)) 0%,
+    var(--color-panel) 45%,
+    color-mix(in srgb, var(--color-accent-100) 35%, var(--color-panel)) 100%
+  );
+  padding: 1rem 1.15rem;
+  min-height: 5.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+html.dark.christmas-theme .christmas-dashboard-banner {
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--color-brand-900) 25%, var(--color-panel)) 0%,
+    var(--color-panel) 50%,
+    color-mix(in srgb, var(--color-accent-700) 12%, var(--color-panel)) 100%
+  );
+}
+
+html.christmas-theme .christmas-dashboard-banner__tree {
+  position: relative;
+  z-index: 10;
+  width: 4.5rem;
+  height: auto;
+  flex-shrink: 0;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 12px color-mix(in srgb, var(--color-brand-900) 25%, transparent));
+}
+
+html.christmas-theme .christmas-dashboard-banner__title {
+  font-family: var(--font-display, inherit);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--color-ink);
+  line-height: 1.35;
+}
+
+html.christmas-theme .christmas-dashboard-banner__sub {
+  margin-top: 0.2rem;
+  font-size: 0.8125rem;
+  color: var(--color-ink-muted);
+}

@@ -21,6 +21,7 @@ import { startOwnerPortalPushLoop } from "../lib/ownerPortalPush";
 import { startWorkshopPortalPushLoop } from "../lib/workshopPortalPush";
 import { startMenuPortalPushLoop } from "../lib/menuPortalPush";
 import { startWebOrdersLoop } from "../lib/webOrders";
+import ChristmasShell, { ChristmasMainOverlays } from "../christmas/ChristmasShell";
 
 const CASHIER_ROUTES = ["/pos", "/ventas", "/caja"];
 
@@ -102,6 +103,7 @@ export default function Layout() {
 
   return (
     <UpdateAvailabilityProvider>
+      <ChristmasShell>
       <div className="app-shell flex w-screen overflow-hidden">
         <RescheduleAlertWatcher />
         <UsdRateWatcher />
@@ -110,18 +112,22 @@ export default function Layout() {
         <PlanDueModal />
         <CatalogImportOverlay />
         <Sidebar drawer={isMobile} open={menuOpen} onClose={() => setMenuOpen(false)} />
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface">
+        <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface">
           <SubscriptionBanner />
           <FreePlanBanner />
           <UpdateAvailableBanner />
-          <div
-            className={`min-h-0 min-w-0 flex-1 overflow-x-hidden ${isPos ? "flex flex-col overflow-hidden" : "overflow-y-auto"}`}
-          >
-            <Outlet />
+          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+            <ChristmasMainOverlays />
+            <div
+              className={`relative z-10 min-h-0 min-w-0 flex-1 overflow-x-hidden ${isPos ? "flex flex-col overflow-hidden" : "overflow-y-auto"}`}
+            >
+              <Outlet />
+            </div>
           </div>
           {isMobile ? <MobileBottomNav onMenu={() => setMenuOpen(true)} /> : <AppStatusBar />}
         </main>
       </div>
+      </ChristmasShell>
     </UpdateAvailabilityProvider>
   );
 }

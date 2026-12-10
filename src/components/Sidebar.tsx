@@ -53,6 +53,7 @@ import AppVersionLabel from "./AppVersionLabel";
 import SwitchCashierButton from "./SwitchCashierButton";
 import ExitAdminModeButton from "./ExitAdminModeButton";
 import { useAppearance } from "../context/AppearanceContext";
+import ChristmasSidebarLogo from "../christmas/ChristmasSidebarLogo";
 import { listStaffUsers } from "../db/users";
 import { useRescheduleAlerts } from "../hooks/useRescheduleAlerts";
 import { useWebOrders } from "../hooks/useWebOrders";
@@ -607,27 +608,11 @@ export default function Sidebar({ drawer = false, open = false, onClose }: Sideb
         className={`relative border-b border-white/10 ${expanded ? "px-2.5 py-2.5" : "px-1.5 py-2"}`}
       >
         <div className={`flex items-center ${expanded ? "gap-2" : "flex-col gap-2"}`}>
-          {logoUrl ? (
-            <img
-              src={logoUrl}
-              alt=""
-              className={`bg-transparent object-contain drop-shadow-md ${
-                expanded ? "h-10 w-10 shrink-0" : "h-9 w-9"
-              }`}
-              onError={(e) => {
-                (e.target as HTMLImageElement).style.display = "none";
-              }}
-            />
-          ) : (
-            <div
-              className={`flex shrink-0 items-center justify-center rounded-full font-display text-sm font-bold text-white/90 ${
-                expanded ? "h-10 w-10" : "h-9 w-9"
-              }`}
-              aria-hidden
-            >
-              {(businessName || "GC").trim().charAt(0).toUpperCase()}
-            </div>
-          )}
+          <ChristmasSidebarLogo
+            expanded={expanded}
+            commerceLogoUrl={logoUrl}
+            fallbackInitial={(businessName || "GC").trim().charAt(0).toUpperCase()}
+          />
           {expanded && (
             <div className="min-w-0 flex-1">
               <p className="truncate font-display text-sm font-semibold leading-tight tracking-tight">

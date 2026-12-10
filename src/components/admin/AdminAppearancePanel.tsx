@@ -8,6 +8,7 @@ import {
   Palette,
   Printer,
   RotateCcw,
+  Snowflake,
   Sun,
   Trash2,
   Type,
@@ -379,6 +380,26 @@ export default function AdminAppearancePanel({ onFlash }: Props) {
         {/* Preferencias */}
         <section className="min-w-0">
           <h4 className="text-sm font-semibold text-ink">Preferencias</h4>
+          <label className="mt-3 flex cursor-pointer items-start gap-2 text-sm text-ink">
+            <input
+              type="checkbox"
+              checked={app.christmasTheme}
+              onChange={(e) =>
+                void app.setChristmasTheme(e.target.checked).then(() => onFlash("Guardado"))
+              }
+              className="mt-0.5 rounded border-[var(--color-panel-border)]"
+            />
+            <span>
+              <span className="inline-flex items-center gap-1.5">
+                <Snowflake size={14} className="text-brand-600 dark:text-brand-300" aria-hidden />
+                Temática navideña
+              </span>
+              <span className="mt-0.5 block text-xs font-normal text-ink-muted">
+                Luces suaves, nieve ligera y logo de temporada en la barra. No cambia tus cinco colores
+                de marca. En diciembre se activa sola hasta que la desactives.
+              </span>
+            </span>
+          </label>
           <label className="mt-3 flex cursor-pointer items-start gap-2 text-sm text-ink">
             <input
               type="checkbox"

@@ -39,6 +39,22 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.81",
+    date: "2026-12-09",
+    items: [
+      {
+        kind: "nuevo",
+        text: "Sumamos la temática navideña opcional para diciembre: detalles en las esquinas, logo de temporada y saludo en Inicio.",
+        to: "/",
+      },
+      {
+        kind: "mejora",
+        text: "Podés activarla o desactivarla cuando quieras en Configuración → Apariencia.",
+        to: "/admin/apariencia",
+      },
+    ],
+  },
+  {
     version: "1.3.80",
     date: "2026-12-09",
     items: [
