@@ -30,6 +30,7 @@ import BulkWeightSaleModal from "../components/BulkWeightSaleModal";
 import BagLooseSaleModal from "../components/BagLooseSaleModal";
 import PosQuickPickGrid from "../components/PosQuickPickGrid";
 import PosCartaMenu from "../components/PosCartaMenu";
+import PosSaleTabs, { type PosSaleTabSummary } from "../components/PosSaleTabs";
 import ProductThumb from "../components/ProductThumb";
 import PromoBefore from "../components/PromoBefore";
 import CustomerPicker from "../components/CustomerPicker";
@@ -189,6 +190,187 @@ function qtyDiscountApplied(i: CartItem): boolean {
   return tiers.length > 0 && qtyDiscountPctFor(tiers, i.qty * i.stockFactor) === i.discountPct;
 }
 
+type ChargingTableState = {
+  orderId: number;
+  number: number;
+  label: string;
+  /** null = todos los cobrables; si hay ids, cobro parcial. */
+  itemIds: number[] | null;
+};
+
+type ChargingAppointmentState = { id: number; title: string };
+
+interface PosSaleDraft {
+  cart: CartItem[];
+  customerId: number | "";
+  globalDiscount: number;
+  globalTargetTotal: number | null;
+  tipPct: number | "";
+  tipAmount: number;
+  printKitchen: boolean;
+  orderType: SaleOrderType;
+  pickupName: string;
+  pickupPhone: string;
+  deliveryAddress: string;
+  savePickupAsCustomer: boolean;
+  payment: string;
+  installments: number;
+  combinePay: boolean;
+  splitLines: { method: string; amount: number | "" }[];
+  payNowAmount: number | "";
+  payNowMethod: string;
+  saleNote: string;
+  paid: number | "";
+  tradeIn: TradeInDraft | null;
+  invoiceThisSale: boolean;
+  offerShareAfter: boolean;
+  resourceId: number | "";
+  chargingAppointment: ChargingAppointmentState | null;
+  chargingWebOrder: WebOrder | null;
+  webOrderWarnings: string[];
+  chargingTable: ChargingTableState | null;
+}
+
+interface PosSaleTab {
+  id: string;
+  number: number;
+  draft: PosSaleDraft;
+}
+
+const MAX_SALE_TABS = 4;
+const POS_TABS_STORAGE_KEY = "walqo:pos-sale-tabs:v1";
+
+function createEmptySaleDraft(defaultResourceId: number | "" = ""): PosSaleDraft {
+  return {
+    cart: [],
+    customerId: "",
+    globalDiscount: 0,
+    globalTargetTotal: null,
+    tipPct: "",
+    tipAmount: 0,
+    printKitchen: true,
+    orderType: "counter",
+    pickupName: "",
+    pickupPhone: "",
+    deliveryAddress: "",
+    savePickupAsCustomer: true,
+    payment: "efectivo",
+    installments: 1,
+    combinePay: false,
+    splitLines: [
+      { method: "efectivo", amount: "" },
+      { method: "débito", amount: "" },
+    ],
+    payNowAmount: "",
+    payNowMethod: "efectivo",
+    saleNote: "",
+    paid: "",
+    tradeIn: null,
+    invoiceThisSale: false,
+    offerShareAfter: false,
+    resourceId: defaultResourceId,
+    chargingAppointment: null,
+    chargingWebOrder: null,
+    webOrderWarnings: [],
+    chargingTable: null,
+  };
+}
+
+function cartItemCount(items: CartItem[]): number {
+  return items.reduce(
+    (n, i) =>
+      n +
+      (i.bagLooseMode === "loose" || productSoldByWeight(i.product.unit)
+        ? 1
+        : i.qty),
+    0,
+  );
+}
+
+function isSaleDraftEmpty(d: PosSaleDraft): boolean {
+  return (
+    d.cart.length === 0 &&
+    !d.chargingTable &&
+    !d.chargingWebOrder &&
+    !d.chargingAppointment &&
+    !d.tradeIn &&
+    !d.saleNote.trim()
+  );
+}
+
+function specialChargeLabel(d: PosSaleDraft): string | null {
+  if (d.chargingTable) return d.chargingTable.label;
+  if (d.chargingWebOrder) return `Pedido #${d.chargingWebOrder.code}`;
+  if (d.chargingAppointment) return `Turno: ${d.chargingAppointment.title}`;
+  return null;
+}
+
+function makeSaleTabId(): string {
+  return `sale-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function nextSaleTabNumber(tabs: PosSaleTab[]): number {
+  const used = new Set(tabs.map((t) => t.number));
+  for (let n = 1; n <= MAX_SALE_TABS + 1; n++) {
+    if (!used.has(n)) return n;
+  }
+  return tabs.length + 1;
+}
+
+function loadInitialSaleTabs(): { tabs: PosSaleTab[]; activeTabId: string } {
+  const fallbackTab: PosSaleTab = {
+    id: makeSaleTabId(),
+    number: 1,
+    draft: createEmptySaleDraft(),
+  };
+  try {
+    const raw = sessionStorage.getItem(POS_TABS_STORAGE_KEY);
+    if (!raw) return { tabs: [fallbackTab], activeTabId: fallbackTab.id };
+    const parsed = JSON.parse(raw) as { tabs?: unknown; activeTabId?: unknown };
+    if (!Array.isArray(parsed.tabs) || parsed.tabs.length === 0) {
+      return { tabs: [fallbackTab], activeTabId: fallbackTab.id };
+    }
+    const validTabs: PosSaleTab[] = [];
+    for (const item of parsed.tabs.slice(0, MAX_SALE_TABS)) {
+      if (!item || typeof item !== "object") continue;
+      const t = item as Partial<PosSaleTab>;
+      if (
+        typeof t.id !== "string" ||
+        typeof t.number !== "number" ||
+        !t.draft ||
+        typeof t.draft !== "object"
+      ) {
+        continue;
+      }
+      const base = createEmptySaleDraft();
+      const draft: PosSaleDraft = {
+        ...base,
+        ...t.draft,
+        cart: Array.isArray(t.draft.cart) ? t.draft.cart : [],
+        splitLines:
+          Array.isArray(t.draft.splitLines) && t.draft.splitLines.length >= 2
+            ? t.draft.splitLines
+            : base.splitLines,
+        webOrderWarnings: Array.isArray(t.draft.webOrderWarnings)
+          ? t.draft.webOrderWarnings
+          : [],
+      };
+      validTabs.push({ id: t.id, number: t.number, draft });
+    }
+    if (validTabs.length === 0) {
+      return { tabs: [fallbackTab], activeTabId: fallbackTab.id };
+    }
+    const activeTabId =
+      typeof parsed.activeTabId === "string" &&
+      validTabs.some((t) => t.id === parsed.activeTabId)
+        ? parsed.activeTabId
+        : validTabs[0]!.id;
+    return { tabs: validTabs, activeTabId };
+  } catch {
+    return { tabs: [fallbackTab], activeTabId: fallbackTab.id };
+  }
+}
+
 /** Tarjetas en la grilla de resultados del POS: más que esto traba el render en PCs lentas. */
 const POS_SEARCH_LIMIT = 120;
 
@@ -277,8 +459,19 @@ export default function POS() {
   } = useAppConfig();
   const { user, canViewStock } = useAuth();
   const { mercadoPago } = usePlanEntitlements();
+  const initialTabsRef = useRef<{ tabs: PosSaleTab[]; activeTabId: string } | null>(null);
+  if (initialTabsRef.current === null) {
+    initialTabsRef.current = loadInitialSaleTabs();
+  }
+  const initialActiveDraft =
+    initialTabsRef.current.tabs.find((t) => t.id === initialTabsRef.current!.activeTabId)?.draft ??
+    initialTabsRef.current.tabs[0]!.draft;
+
+  const [saleTabs, setSaleTabs] = useState<PosSaleTab[]>(() => initialTabsRef.current!.tabs);
+  const [activeTabId, setActiveTabId] = useState<string>(() => initialTabsRef.current!.activeTabId);
+
   const [scan, setScan] = useState("");
-  const [customerId, setCustomerId] = useState<number | "">("");
+  const [customerId, setCustomerId] = useState<number | "">(() => initialActiveDraft.customerId);
   const [catalogFilters, setCatalogFilters] = useState<CatalogFilterValues>({
     categoryId: "",
     brandId: "",
@@ -288,33 +481,38 @@ export default function POS() {
   const [brands, setBrands] = useState<Brand[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [results, setResults] = useState<Product[]>([]);
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [globalDiscount, setGlobalDiscount] = useState(0);
-  const [globalTargetTotal, setGlobalTargetTotal] = useState<number | null>(null);
-  const [tipPct, setTipPct] = useState<number | "">("");
-  const [tipAmount, setTipAmount] = useState(0);
-  const [printKitchen, setPrintKitchen] = useState(true);
-  const [orderType, setOrderType] = useState<SaleOrderType>("counter");
-  const [pickupName, setPickupName] = useState("");
-  const [pickupPhone, setPickupPhone] = useState("");
-  const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [cart, setCart] = useState<CartItem[]>(() => initialActiveDraft.cart);
+  const [globalDiscount, setGlobalDiscount] = useState(() => initialActiveDraft.globalDiscount);
+  const [globalTargetTotal, setGlobalTargetTotal] = useState<number | null>(
+    () => initialActiveDraft.globalTargetTotal,
+  );
+  const [tipPct, setTipPct] = useState<number | "">(() => initialActiveDraft.tipPct);
+  const [tipAmount, setTipAmount] = useState(() => initialActiveDraft.tipAmount);
+  const [printKitchen, setPrintKitchen] = useState(() => initialActiveDraft.printKitchen);
+  const [orderType, setOrderType] = useState<SaleOrderType>(() => initialActiveDraft.orderType);
+  const [pickupName, setPickupName] = useState(() => initialActiveDraft.pickupName);
+  const [pickupPhone, setPickupPhone] = useState(() => initialActiveDraft.pickupPhone);
+  const [deliveryAddress, setDeliveryAddress] = useState(() => initialActiveDraft.deliveryAddress);
   /** Si no hay cliente elegido, guardar nombre/teléfono en Clientes al cobrar. */
-  const [savePickupAsCustomer, setSavePickupAsCustomer] = useState(true);
+  const [savePickupAsCustomer, setSavePickupAsCustomer] = useState(
+    () => initialActiveDraft.savePickupAsCustomer,
+  );
   const [pendingOrdersKey, setPendingOrdersKey] = useState(0);
-  const [payment, setPayment] = useState("efectivo");
-  const [installments, setInstallments] = useState(1);
+  const [payment, setPayment] = useState(() => initialActiveDraft.payment);
+  const [installments, setInstallments] = useState(() => initialActiveDraft.installments);
   /** Cobro con 2+ medios (ej. efectivo + tarjeta). */
-  const [combinePay, setCombinePay] = useState(false);
-  const [splitLines, setSplitLines] = useState<{ method: string; amount: number | "" }[]>([
-    { method: "efectivo", amount: "" },
-    { method: "débito", amount: "" },
-  ]);
+  const [combinePay, setCombinePay] = useState(() => initialActiveDraft.combinePay);
+  const [splitLines, setSplitLines] = useState<{ method: string; amount: number | "" }[]>(
+    () => initialActiveDraft.splitLines,
+  );
   /** En cuenta corriente: cuánto paga ahora (el resto queda anotado). */
-  const [payNowAmount, setPayNowAmount] = useState<number | "">("");
-  const [payNowMethod, setPayNowMethod] = useState("efectivo");
-  const [saleNote, setSaleNote] = useState("");
+  const [payNowAmount, setPayNowAmount] = useState<number | "">(
+    () => initialActiveDraft.payNowAmount,
+  );
+  const [payNowMethod, setPayNowMethod] = useState(() => initialActiveDraft.payNowMethod);
+  const [saleNote, setSaleNote] = useState(() => initialActiveDraft.saleNote);
   const [paymentSurcharges, setPaymentSurcharges] = useState<PaymentSurchargeMap>({});
-  const [paid, setPaid] = useState<number | "">("");
+  const [paid, setPaid] = useState<number | "">(() => initialActiveDraft.paid);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const isMobile = useIsMobile();
   /** Celular: la venta actual se abre a pantalla completa encima del catálogo. */
@@ -336,7 +534,7 @@ export default function POS() {
   const [cookPick, setCookPick] = useState<Product | null>(null);
   const [unitPick, setUnitPick] = useState<{ product: Product; units: ProductUnit[] } | null>(null);
   const [usdRate, setUsdRate] = useState<number | null>(null);
-  const [tradeIn, setTradeIn] = useState<TradeInDraft | null>(null);
+  const [tradeIn, setTradeIn] = useState<TradeInDraft | null>(() => initialActiveDraft.tradeIn);
   const [tradeInOpen, setTradeInOpen] = useState(false);
   const [quickPick, setQuickPick] = useState<{ favorites: Product[]; topSellers: Product[] }>({
     favorites: [],
@@ -355,7 +553,7 @@ export default function POS() {
   const [mpCheckoutOpen, setMpCheckoutOpen] = useState(false);
   const [paywayCheckoutOpen, setPaywayCheckoutOpen] = useState(false);
   const [fiscalEnabled, setFiscalEnabled] = useState(false);
-  const [invoiceThisSale, setInvoiceThisSale] = useState(false);
+  const [invoiceThisSale, setInvoiceThisSale] = useState(() => initialActiveDraft.invoiceThisSale);
   const [emisorIva, setEmisorIva] = useState<EmisorIva>("monotributo");
   const [customerFiscal, setCustomerFiscal] = useState<{
     document: string | null;
@@ -363,25 +561,25 @@ export default function POS() {
   } | null>(null);
   const [shareSaleId, setShareSaleId] = useState<number | null>(null);
   const [shareAfterSaleAuto, setShareAfterSaleAuto] = useState(false);
-  const [offerShareAfter, setOfferShareAfter] = useState(false);
+  const [offerShareAfter, setOfferShareAfter] = useState(() => initialActiveDraft.offerShareAfter);
   const [qrProviders, setQrProviders] = useState<QrPaymentProvider[]>([]);
   const [professionals, setProfessionals] = useState<WorkshopResource[]>([]);
-  const [resourceId, setResourceId] = useState<number | "">("");
+  const [resourceId, setResourceId] = useState<number | "">(() => initialActiveDraft.resourceId);
   /** Turno que se está cobrando (viene de la agenda). */
-  const [chargingAppointment, setChargingAppointment] = useState<{ id: number; title: string } | null>(
-    null,
+  const [chargingAppointment, setChargingAppointment] = useState<ChargingAppointmentState | null>(
+    () => initialActiveDraft.chargingAppointment,
   );
   /** Pedido de la tienda web que está en el carrito. */
-  const [chargingWebOrder, setChargingWebOrder] = useState<WebOrder | null>(null);
-  const [webOrderWarnings, setWebOrderWarnings] = useState<string[]>([]);
+  const [chargingWebOrder, setChargingWebOrder] = useState<WebOrder | null>(
+    () => initialActiveDraft.chargingWebOrder,
+  );
+  const [webOrderWarnings, setWebOrderWarnings] = useState<string[]>(
+    () => initialActiveDraft.webOrderWarnings,
+  );
   /** Cuenta de mesa en el carrito; al cobrar, cierra o deja abierto según ítems. */
-  const [chargingTable, setChargingTable] = useState<{
-    orderId: number;
-    number: number;
-    label: string;
-    /** null = todos los cobrables; si hay ids, cobro parcial. */
-    itemIds: number[] | null;
-  } | null>(null);
+  const [chargingTable, setChargingTable] = useState<ChargingTableState | null>(
+    () => initialActiveDraft.chargingTable,
+  );
   const location = useLocation();
   const navigate = useNavigate();
   const scanRef = useRef<HTMLInputElement>(null);
@@ -401,6 +599,186 @@ export default function POS() {
   const posKitchenTicket = Boolean(rubroDef.posKitchenTicket) && kitchenEnabled;
   const posProfessional = Boolean(rubroDef.posProfessional);
   const defaultResourceId: number | "" = professionals.length === 1 ? professionals[0].id : "";
+
+  const captureCurrentDraft = (): PosSaleDraft => ({
+    cart,
+    customerId,
+    globalDiscount,
+    globalTargetTotal,
+    tipPct,
+    tipAmount,
+    printKitchen,
+    orderType,
+    pickupName,
+    pickupPhone,
+    deliveryAddress,
+    savePickupAsCustomer,
+    payment,
+    installments,
+    combinePay,
+    splitLines,
+    payNowAmount,
+    payNowMethod,
+    saleNote,
+    paid,
+    tradeIn,
+    invoiceThisSale,
+    offerShareAfter,
+    resourceId,
+    chargingAppointment,
+    chargingWebOrder,
+    webOrderWarnings,
+    chargingTable,
+  });
+
+  const applyDraft = (d: PosSaleDraft) => {
+    setCart(d.cart);
+    setCustomerId(d.customerId);
+    setGlobalDiscount(d.globalDiscount);
+    setGlobalTargetTotal(d.globalTargetTotal);
+    setTipPct(d.tipPct);
+    setTipAmount(d.tipAmount);
+    setPrintKitchen(d.printKitchen);
+    setOrderType(d.orderType);
+    setPickupName(d.pickupName);
+    setPickupPhone(d.pickupPhone);
+    setDeliveryAddress(d.deliveryAddress);
+    setSavePickupAsCustomer(d.savePickupAsCustomer);
+    setPayment(d.payment);
+    setInstallments(d.installments);
+    setCombinePay(d.combinePay);
+    setSplitLines(d.splitLines);
+    setPayNowAmount(d.payNowAmount);
+    setPayNowMethod(d.payNowMethod);
+    setSaleNote(d.saleNote);
+    setPaid(d.paid);
+    setTradeIn(d.tradeIn);
+    setInvoiceThisSale(d.invoiceThisSale);
+    setOfferShareAfter(d.offerShareAfter);
+    setResourceId(d.resourceId === "" ? defaultResourceId : d.resourceId);
+    setChargingAppointment(d.chargingAppointment);
+    setChargingWebOrder(d.chargingWebOrder);
+    setWebOrderWarnings(d.webOrderWarnings);
+    setChargingTable(d.chargingTable);
+  };
+
+  function switchSaleTab(targetId: string) {
+    if (targetId === activeTabId) return;
+    const target = saleTabs.find((t) => t.id === targetId);
+    if (!target) return;
+    const currentDraft = captureCurrentDraft();
+    setSaleTabs((prev) =>
+      prev.map((t) => (t.id === activeTabId ? { ...t, draft: currentDraft } : t)),
+    );
+    setActiveTabId(targetId);
+    applyDraft(target.draft);
+    setCheckoutOpen(false);
+    if (!isMobile) window.setTimeout(() => scanRef.current?.focus(), 0);
+  }
+
+  function addSaleTab() {
+    if (saleTabs.length >= MAX_SALE_TABS) return;
+    const currentDraft = captureCurrentDraft();
+    const newTab: PosSaleTab = {
+      id: makeSaleTabId(),
+      number: nextSaleTabNumber(saleTabs),
+      draft: createEmptySaleDraft(defaultResourceId),
+    };
+    setSaleTabs((prev) => [
+      ...prev.map((t) => (t.id === activeTabId ? { ...t, draft: currentDraft } : t)),
+      newTab,
+    ]);
+    setActiveTabId(newTab.id);
+    applyDraft(newTab.draft);
+    setCheckoutOpen(false);
+    if (!isMobile) window.setTimeout(() => scanRef.current?.focus(), 0);
+  }
+
+  function closeSaleTab(targetId: string) {
+    if (saleTabs.length <= 1) return;
+    const idx = saleTabs.findIndex((t) => t.id === targetId);
+    if (idx === -1) return;
+    const isClosingActive = targetId === activeTabId;
+    const targetDraft = isClosingActive ? captureCurrentDraft() : saleTabs[idx]!.draft;
+    if (!isSaleDraftEmpty(targetDraft)) return;
+    const remaining = saleTabs.filter((t) => t.id !== targetId);
+    setSaleTabs(remaining);
+    if (isClosingActive) {
+      const nextTab = remaining[Math.max(0, idx - 1)] ?? remaining[0]!;
+      setActiveTabId(nextTab.id);
+      applyDraft(nextTab.draft);
+      setCheckoutOpen(false);
+    }
+    if (!isMobile) window.setTimeout(() => scanRef.current?.focus(), 0);
+  }
+
+  const otherTabUnitOwner = new Map<number, number>();
+  for (const t of saleTabs) {
+    if (t.id === activeTabId) continue;
+    for (const item of t.draft.cart) {
+      if (item.unit) otherTabUnitOwner.set(item.unit.id, t.number);
+    }
+  }
+
+  const currentDraftPreview = captureCurrentDraft();
+  const saleTabSummaries: PosSaleTabSummary[] = saleTabs.map((t) => {
+    const d = t.id === activeTabId ? currentDraftPreview : t.draft;
+    return {
+      id: t.id,
+      number: t.number,
+      itemCount: cartItemCount(d.cart),
+      isEmpty: isSaleDraftEmpty(d),
+      specialLabel: specialChargeLabel(d),
+    };
+  });
+  const activeSaleTabNumber =
+    saleTabs.find((t) => t.id === activeTabId)?.number ?? 1;
+
+  useEffect(() => {
+    const snapshotTabs = saleTabs.map((t) =>
+      t.id === activeTabId ? { ...t, draft: captureCurrentDraft() } : t,
+    );
+    try {
+      sessionStorage.setItem(
+        POS_TABS_STORAGE_KEY,
+        JSON.stringify({ tabs: snapshotTabs, activeTabId }),
+      );
+    } catch {
+      // Si sessionStorage no está disponible o está lleno, las pestañas siguen en memoria.
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- captura todos los campos del borrador activo
+  }, [
+    saleTabs,
+    activeTabId,
+    cart,
+    customerId,
+    globalDiscount,
+    globalTargetTotal,
+    tipPct,
+    tipAmount,
+    printKitchen,
+    orderType,
+    pickupName,
+    pickupPhone,
+    deliveryAddress,
+    savePickupAsCustomer,
+    payment,
+    installments,
+    combinePay,
+    splitLines,
+    payNowAmount,
+    payNowMethod,
+    saleNote,
+    paid,
+    tradeIn,
+    invoiceThisSale,
+    offerShareAfter,
+    resourceId,
+    chargingAppointment,
+    chargingWebOrder,
+    webOrderWarnings,
+    chargingTable,
+  ]);
 
   const cajaAbierta = cashSessionId != null;
 
@@ -522,6 +900,18 @@ export default function POS() {
     if (handledAppointmentRef.current === chargeAppointmentId) return;
     handledAppointmentRef.current = chargeAppointmentId;
     navigate(location.pathname, { replace: true, state: null });
+    const otherApptTab = saleTabs.find(
+      (t) => t.id !== activeTabId && t.draft.chargingAppointment?.id === chargeAppointmentId,
+    );
+    if (otherApptTab) {
+      switchSaleTab(otherApptTab.id);
+      showFlash({
+        message: `Ese turno ya estaba abierto en Venta ${otherApptTab.number}.`,
+        variant: "success",
+      });
+      return;
+    }
+    if (chargingAppointment?.id === chargeAppointmentId) return;
     void (async () => {
       try {
         const appt = await getAppointment(chargeAppointmentId);
@@ -760,6 +1150,14 @@ export default function POS() {
       showFlash({ message: `Ese equipo ya está en el carrito (${unit.identifier}).`, variant: "error" });
       return;
     }
+    const otherTabNum = otherTabUnitOwner.get(unit.id);
+    if (otherTabNum != null) {
+      showFlash({
+        message: `Ese equipo ya está cargado en Venta ${otherTabNum} (${unit.identifier}).`,
+        variant: "error",
+      });
+      return;
+    }
     if (unit.status === "reserved") {
       const deposit = unit.reserved_deposit ?? 0;
       const ok = await confirmAction({
@@ -852,6 +1250,16 @@ export default function POS() {
       showUserError("Abrí el turno de caja antes de cobrar.", "Caja cerrada");
       return;
     }
+    const otherWebTab = saleTabs.find(
+      (t) => t.id !== activeTabId && t.draft.chargingWebOrder?.id === order.id,
+    );
+    if (otherWebTab) {
+      showFlash({
+        message: `El pedido web #${order.code} ya está abierto en Venta ${otherWebTab.number}.`,
+        variant: "error",
+      });
+      return;
+    }
     const paidOnline = isWebOrderPaid(order);
     if (order.payment_method === "mercadopago" && order.payment_status === "awaiting") {
       const ok = await confirmAction({
@@ -928,6 +1336,17 @@ export default function POS() {
 
   /** Pasa la cuenta (o una selección) de una mesa al carrito con los precios cargados. */
   async function loadTableIntoCart(orderId: number, itemIds: number[] | null = null) {
+    const otherTableTab = saleTabs.find(
+      (t) => t.id !== activeTabId && t.draft.chargingTable?.orderId === orderId,
+    );
+    if (otherTableTab) {
+      switchSaleTab(otherTableTab.id);
+      showFlash({
+        message: `${otherTableTab.draft.chargingTable?.label ?? "Esa mesa"} ya estaba abierta en Venta ${otherTableTab.number}.`,
+        variant: "success",
+      });
+      return;
+    }
     try {
       const order = await getTableOrder(orderId);
       if (!order || order.status !== "open") {
@@ -2031,6 +2450,16 @@ export default function POS() {
     <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-r border-brand-100 bg-[var(--color-panel)] dark:border-brand-800/60">
         <div className="space-y-3 border-b border-[var(--color-panel-border)] p-3 md:p-5">
+          {isMobile && (
+            <PosSaleTabs
+              tabs={saleTabSummaries}
+              activeTabId={activeTabId}
+              maxTabs={MAX_SALE_TABS}
+              onSelect={switchSaleTab}
+              onAdd={addSaleTab}
+              onClose={closeSaleTab}
+            />
+          )}
           <div className="flex min-w-0 items-center gap-2">
             <div className="relative min-w-0 flex-1">
               <Barcode size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-500" />
@@ -2188,16 +2617,11 @@ export default function POS() {
               className="flex w-full min-w-0 items-center gap-3 rounded-xl bg-brand-600 px-4 py-3 text-left text-white shadow-lg active:bg-brand-700"
             >
               <span className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full bg-white/20 px-2 text-sm font-bold tabular-nums">
-                {cart.reduce(
-                  (n, i) =>
-                    n +
-                    (i.bagLooseMode === "loose" || productSoldByWeight(i.product.unit)
-                      ? 1
-                      : i.qty),
-                  0,
-                )}
+                {cartItemCount(cart)}
               </span>
-              <span className="min-w-0 flex-1 truncate font-semibold">Ver venta</span>
+              <span className="min-w-0 flex-1 truncate font-semibold">
+                {saleTabs.length > 1 ? `Ver Venta ${activeSaleTabNumber}` : "Ver venta"}
+              </span>
               <span className="shrink-0 text-base font-bold tabular-nums">{formatMoney(total, currency)}</span>
               <ChevronRight size={18} className="shrink-0" />
             </button>
@@ -2214,17 +2638,28 @@ export default function POS() {
             : "pos-checkout-panel flex h-full min-h-0 w-[min(420px,42vw)] shrink-0 flex-col border-l border-brand-100 bg-[var(--color-panel)] dark:border-brand-800/60"
         }
       >
-        <div className="shrink-0 border-b border-brand-100 px-4 py-3 md:px-5 md:py-4">
+        <div className="shrink-0 space-y-2.5 border-b border-brand-100 px-4 py-3 md:px-5 md:py-4">
           {isMobile && (
             <button
               type="button"
               onClick={() => setCartOpen(false)}
-              className="-ml-1 mb-1 inline-flex items-center gap-1.5 rounded-lg px-1 py-1 text-sm font-semibold text-brand-700 dark:text-brand-300"
+              className="-ml-1 inline-flex items-center gap-1.5 rounded-lg px-1 py-1 text-sm font-semibold text-brand-700 dark:text-brand-300"
             >
               <ArrowLeft size={16} /> Seguir agregando
             </button>
           )}
-          <h2 className="font-display text-lg font-bold tracking-tight text-ink">Venta actual</h2>
+          <PosSaleTabs
+            tabs={saleTabSummaries}
+            activeTabId={activeTabId}
+            maxTabs={MAX_SALE_TABS}
+            onSelect={switchSaleTab}
+            onAdd={addSaleTab}
+            onClose={closeSaleTab}
+          />
+          <div>
+            <h2 className="font-display text-lg font-bold tracking-tight text-ink">
+              {saleTabs.length > 1 ? `Venta ${activeSaleTabNumber}` : "Venta actual"}
+            </h2>
           {chargingAppointment && (
             <p className="mt-0.5 truncate text-xs font-medium text-brand-600 dark:text-brand-300">
               Cobrando el turno: {chargingAppointment.title}
@@ -2276,6 +2711,7 @@ export default function POS() {
               {cart.length} ítem{cart.length === 1 ? "" : "s"}
             </p>
           )}
+          </div>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto bg-surface/80 p-4">
@@ -3237,7 +3673,12 @@ export default function POS() {
         units={unitPick?.units ?? []}
         currency={currency}
         priceFor={(u) => (unitPick ? unitPriceArs(u, unitPick.product) : 0)}
-        takenIds={new Set(cart.flatMap((i) => (i.unit ? [i.unit.id] : [])))}
+        takenIds={
+          new Set([
+            ...cart.flatMap((i) => (i.unit ? [i.unit.id] : [])),
+            ...otherTabUnitOwner.keys(),
+          ])
+        }
         onPick={(u) => {
           const p = unitPick?.product;
           setUnitPick(null);

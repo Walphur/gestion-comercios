@@ -43,6 +43,12 @@ export const CHANGELOG: ReleaseNote[] = [
     date: "2026-12-09",
     items: [
       {
+        kind: "nuevo",
+        text: "En la caja podés tener hasta cuatro ventas abiertas a la vez y pasar de una a otra sin perder lo cargado.",
+        to: "/pos",
+        when: (ctx) => ctx.features.pos,
+      },
+      {
         kind: "arreglo",
         text: "En el celular, la venta muestra los productos en una sola columna sin cortar nombres ni precios.",
         to: "/pos",
