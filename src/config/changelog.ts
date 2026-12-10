@@ -39,6 +39,16 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.82",
+    date: "2026-12-09",
+    items: [
+      {
+        kind: "mejora",
+        text: "Agregamos un acceso rápido de pinito al lado del botón de tema claro/oscuro en la barra lateral para prender o apagar la temática navideña en un clic.",
+      },
+    ],
+  },
+  {
     version: "1.3.81",
     date: "2026-12-09",
     items: [

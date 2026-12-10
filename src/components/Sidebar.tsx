@@ -16,6 +16,7 @@ import {
   Shield,
   Moon,
   Sun,
+  TreePine,
   Calendar,
   CalendarClock,
   ClipboardList,
@@ -404,7 +405,7 @@ export default function Sidebar({ drawer = false, open = false, onClose }: Sideb
   const { businessName, rubroDef, features, isProModuleActive, tablesEnabled } = useAppConfig();
   const { user, elevatedAdmin } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const { logoUrl, sidebarTitle } = useAppearance();
+  const { logoUrl, sidebarTitle, christmasTheme, setChristmasTheme } = useAppearance();
   const { latestVersion, clear: clearUpdate } = useUpdateAvailability();
   const { clinicNav, mainMenu, proVisible, historyItem, topItems, navGroups, isItemActive } = useNavModel();
   const location = useLocation();
@@ -655,25 +656,57 @@ export default function Sidebar({ drawer = false, open = false, onClose }: Sideb
               {user.display_name}
               {roleHint && <span className="sidebar-muted-soft"> · {roleHint}</span>}
             </p>
+            <div className="flex shrink-0 items-center gap-0.5">
+              <button
+                type="button"
+                onClick={() => void setChristmasTheme(!christmasTheme)}
+                aria-label={christmasTheme ? "Desactivar temática navideña" : "Activar temática navideña"}
+                aria-pressed={christmasTheme}
+                title={christmasTheme ? "Temática navideña activada (clic para apagar)" : "Activar temática navideña"}
+                className={`shrink-0 rounded-lg p-1.5 transition-colors hover:bg-white/10 ${
+                  christmasTheme
+                    ? "bg-amber-400/15 text-amber-300 shadow-[0_0_8px_rgba(251,191,36,0.35)] hover:text-amber-200"
+                    : "sidebar-icon-btn opacity-55 hover:opacity-100 hover:text-[var(--color-sidebar-ink)]"
+                }`}
+              >
+                <TreePine size={15} fill={christmasTheme ? "currentColor" : "none"} fillOpacity={christmasTheme ? 0.25 : 0} />
+              </button>
+              <button
+                type="button"
+                onClick={() => void toggleTheme()}
+                title={theme === "dark" ? "Tema claro" : "Tema oscuro"}
+                className="sidebar-icon-btn shrink-0 rounded-lg p-1.5 transition-colors hover:bg-white/10 hover:text-[var(--color-sidebar-ink)]"
+              >
+                {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+              </button>
+            </div>
+          </div>
+        )}
+        {!expanded && (
+          <div className="mt-2 flex flex-col items-center gap-1">
             <button
               type="button"
               onClick={() => void toggleTheme()}
               title={theme === "dark" ? "Tema claro" : "Tema oscuro"}
-              className="sidebar-icon-btn shrink-0 rounded-lg p-1.5 transition-colors hover:bg-white/10 hover:text-[var(--color-sidebar-ink)]"
+              className="sidebar-icon-btn flex rounded-lg p-1.5 transition-colors hover:bg-white/10 hover:text-[var(--color-sidebar-ink)]"
             >
               {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
             </button>
+            <button
+              type="button"
+              onClick={() => void setChristmasTheme(!christmasTheme)}
+              aria-label={christmasTheme ? "Desactivar temática navideña" : "Activar temática navideña"}
+              aria-pressed={christmasTheme}
+              title={christmasTheme ? "Temática navideña activada (clic para apagar)" : "Activar temática navideña"}
+              className={`flex rounded-lg p-1.5 transition-colors hover:bg-white/10 ${
+                christmasTheme
+                  ? "bg-amber-400/15 text-amber-300 shadow-[0_0_8px_rgba(251,191,36,0.35)] hover:text-amber-200"
+                  : "sidebar-icon-btn opacity-55 hover:opacity-100 hover:text-[var(--color-sidebar-ink)]"
+              }`}
+            >
+              <TreePine size={15} fill={christmasTheme ? "currentColor" : "none"} fillOpacity={christmasTheme ? 0.25 : 0} />
+            </button>
           </div>
-        )}
-        {!expanded && (
-          <button
-            type="button"
-            onClick={() => void toggleTheme()}
-            title={theme === "dark" ? "Tema claro" : "Tema oscuro"}
-            className="sidebar-icon-btn mx-auto mt-2 flex rounded-lg p-1.5 transition-colors hover:bg-white/10 hover:text-[var(--color-sidebar-ink)]"
-          >
-            {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
-          </button>
         )}
         {!expanded && showSwitchEmployee && (
           <div className="mt-1">
