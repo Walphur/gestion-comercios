@@ -39,6 +39,21 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.85",
+    date: "2026-12-11",
+    items: [
+      {
+        kind: "mejora",
+        text: "Las páginas de términos, privacidad y política de cookies ahora son más claras y se abren directo desde Configuración.",
+        to: "/admin",
+      },
+      {
+        kind: "mejora",
+        text: "Respetamos tu elección de cookies al registrar el origen de tu cuenta desde walqo.pro.",
+      },
+    ],
+  },
+  {
     version: "1.3.84",
     date: "2026-12-11",
     items: [
