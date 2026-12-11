@@ -52,6 +52,10 @@ export const CHANGELOG: ReleaseNote[] = [
         text: "La historia pública del vehículo en walqo.pro/taller ahora se consulta con patente y código de orden y muestra trabajos y detalle técnico del peritaje sin precios ni datos personales.",
         to: "/admin",
       },
+      {
+        kind: "arreglo",
+        text: "Corregimos los adornos navideños para que no interfieran con la pantalla al trabajar.",
+      },
     ],
   },
   {
