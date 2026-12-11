@@ -52,6 +52,12 @@ export const CHANGELOG: ReleaseNote[] = [
         text: "En Órdenes de servicio podés cobrar trabajos aunque estén sin autorizar, como antes.",
         to: "/ordenes",
       },
+      {
+        kind: "nuevo",
+        text: "En la caja podés tener hasta cuatro ventas abiertas a la vez y pasar de una a otra sin perder lo cargado.",
+        to: "/pos",
+        when: (ctx) => ctx.features.pos,
+      },
     ],
   },
   {
@@ -84,12 +90,6 @@ export const CHANGELOG: ReleaseNote[] = [
     version: "1.3.80",
     date: "2026-12-09",
     items: [
-      {
-        kind: "nuevo",
-        text: "En la caja podés tener hasta cuatro ventas abiertas a la vez y pasar de una a otra sin perder lo cargado.",
-        to: "/pos",
-        when: (ctx) => ctx.features.pos,
-      },
       {
         kind: "arreglo",
         text: "En el celular, la venta muestra los productos en una sola columna sin cortar nombres ni precios.",
