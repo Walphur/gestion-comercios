@@ -74,7 +74,6 @@ import {
   WORKSHOP_LINE_STATUS_LABELS,
   composeWorkMetaNotes,
   emptyWorkshopOrderWorkMeta,
-  listUnauthorizedBillableSyncIds,
   newWorkshopSyncId,
   splitWorkMetaFromNotes,
   upsertItemWorkMeta,
@@ -468,18 +467,6 @@ export default function ServiceOrderEditor() {
       );
       return;
     }
-    if (workshopFlow) {
-      const blocked = listUnauthorizedBillableSyncIds(items.map(ensureItemSyncId), workMeta);
-      if (blocked.length > 0) {
-        showUserError(
-          new Error(
-            "Hay trabajos recomendados o rechazados con importe. Autorizalos o dejá el precio en $0 antes de cobrar.",
-          ),
-          "Autorización pendiente",
-        );
-        return;
-      }
-    }
     setPaid(total > 0 ? total : "");
     setInstallments(1);
     setDeliverOpen(true);
@@ -487,18 +474,6 @@ export default function ServiceOrderEditor() {
 
   async function handleDeliver() {
     if (!orderId || saving) return;
-    if (workshopFlow) {
-      const blocked = listUnauthorizedBillableSyncIds(items.map(ensureItemSyncId), workMeta);
-      if (blocked.length > 0) {
-        showUserError(
-          new Error(
-            "Hay trabajos recomendados o rechazados con importe. Autorizalos o dejá el precio en $0 antes de cobrar.",
-          ),
-          "Autorización pendiente",
-        );
-        return;
-      }
-    }
     setSaving(true);
     try {
       const saleId = await deliverServiceOrder(
@@ -1041,12 +1016,6 @@ export default function ServiceOrderEditor() {
                                   }
                                 </span>
                               )}
-                              {(auth === "recommended" || auth === "rejected") &&
-                              it.line_total > 0 ? (
-                                <p className="basis-full text-[11px] text-warning">
-                                  Sin autorización de cobro
-                                </p>
-                              ) : null}
                             </div>
                           ) : null}
                         </td>

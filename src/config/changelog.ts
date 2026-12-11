@@ -39,6 +39,17 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.83",
+    date: "2026-12-10",
+    items: [
+      {
+        kind: "arreglo",
+        text: "En Órdenes de servicio podés cobrar trabajos aunque estén sin autorizar, como antes.",
+        to: "/ordenes",
+      },
+    ],
+  },
+  {
     version: "1.3.82",
     date: "2026-12-09",
     items: [
