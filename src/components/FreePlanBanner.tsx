@@ -73,22 +73,22 @@ export default function FreePlanBanner() {
   }
 
   return (
-    <div className="border-b border-sky-500/30 bg-sky-500/10 px-4 py-2 text-sm text-ink">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="font-semibold text-sky-900 dark:text-sky-100">Plan gratis</span>
-          <span className="inline-flex items-center gap-1 text-ink-muted">
-            <Package size={14} /> {products}/{limits.maxProducts} {limits.itemsLabel}
+    <div className="shrink-0 border-b border-brand-500/20 bg-brand-500/[0.07] px-3 py-1 text-xs leading-tight text-ink">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <p className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
+          <span className="font-semibold text-brand-700 dark:text-brand-300">Plan gratis</span>
+          <span className="inline-flex items-center gap-1 text-ink-muted tabular-nums">
+            <Package size={12} aria-hidden /> {products}/{limits.maxProducts} {limits.itemsLabel}
           </span>
-          <span className="inline-flex items-center gap-1 text-ink-muted">
-            <ShoppingCart size={14} /> {sales}/{limits.maxSalesPerMonth} ventas este mes
+          <span className="inline-flex items-center gap-1 text-ink-muted tabular-nums">
+            <ShoppingCart size={12} aria-hidden /> {sales}/{limits.maxSalesPerMonth} ventas este mes
           </span>
         </p>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => setShowKey((v) => !v)}
-            className="rounded-lg border border-[var(--color-panel-border)] bg-[var(--color-panel)] px-3 py-1 text-xs font-semibold hover:border-brand-400"
+            className="rounded-md border border-[var(--color-panel-border)] bg-[var(--color-panel)] px-2 py-0.5 text-[11px] font-semibold leading-tight text-ink transition-colors hover:border-brand-400"
           >
             Ya tengo clave
           </button>
@@ -103,16 +103,18 @@ export default function FreePlanBanner() {
                   : `Hola! Quiero pasar del plan gratis a Estándar (${formatPriceArs(PRICE_BASIC_MONTHLY_ARS)}) o Pro+ (${formatPriceArs(PRICE_PRO_MONTHLY_ARS)}).`,
               )
             }
-            className="rounded-lg bg-[#25D366] px-3 py-1 text-xs font-semibold text-white hover:bg-[#1ebe57]"
+            className="rounded-md bg-semantic-success px-2 py-0.5 text-[11px] font-semibold leading-tight text-white transition-opacity hover:opacity-90"
           >
             Mejorar plan
           </button>
         </div>
       </div>
-      {promoText && <p className="mt-1 text-xs font-semibold text-sky-900 dark:text-sky-100">{promoText}</p>}
+      {promoText && (
+        <p className="mt-0.5 text-[11px] leading-snug font-medium text-brand-800 dark:text-brand-200">{promoText}</p>
+      )}
       {showKey && (
-        <div className="mt-2 flex flex-wrap items-end gap-2">
-          <div className="min-w-[14rem] flex-1">
+        <div className="mt-1.5 flex flex-wrap items-end gap-2 border-t border-brand-500/15 pt-1.5">
+          <div className="min-w-0 flex-1 sm:max-w-xs">
             <Input
               label="Clave GC"
               value={key}
