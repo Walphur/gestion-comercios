@@ -9,16 +9,17 @@ export const COMMUNITY_WHATSAPP_GROUP_URL =
 
 export const COMMUNITY_WHATSAPP_GROUP_LABEL = "Grupo comerciantes AR";
 
-/** Página pública de descarga (GitHub Pages, raíz de docs). */
-export const DOWNLOAD_PAGE_URL = "https://walphur.github.io/gestion-comercios/";
+/** Página pública de descarga (walqo.pro, GitHub Pages desde docs/). */
+export const DOWNLOAD_PAGE_URL = "https://walqo.pro/";
 
-/** Publicar `docs/legal/*.html` en GitHub Pages (misma carpeta que oauth). */
-export const LEGAL_BASE_URL = "https://walphur.github.io/gestion-comercios/legal";
+/** Páginas legales publicadas en walqo.pro/legal/*.html */
+export const LEGAL_BASE_URL = "https://walqo.pro/legal";
 
 export const SUPPORT_URL = `${LEGAL_BASE_URL}/soporte.html`;
 export const HELP_CENTER_URL = `${LEGAL_BASE_URL}/ayuda.html`;
 export const PRIVACY_POLICY_URL = `${LEGAL_BASE_URL}/privacidad.html`;
 export const TERMS_URL = `${LEGAL_BASE_URL}/terminos.html`;
+export const COOKIES_URL = `${LEGAL_BASE_URL}/cookies.html`;
 
 /** Herramientas web (GitHub Pages, carpeta docs/tools). */
 export const TOOLS_BASE_URL = "https://walphur.github.io/gestion-comercios/tools";

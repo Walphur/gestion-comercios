@@ -7,68 +7,238 @@
   document.head.appendChild(s);
 })();
 
-/* F1.1: Google Analytics 4 — Measurement ID configurable.
-   Para activar: reemplazar GA4_MEASUREMENT_ID con el ID real de la propiedad GA4 (ej: G-XXXXXXXXXX).
-   Variable de entorno en Cloudflare Pages: GA4_MEASUREMENT_ID (inyectar al build o mantener aquí).
-   Complementa Google Ads AW-773768520; no duplica las conversiones de Ads (gtag config independiente).
-   Si el ID está vacío, el bloque no se carga: sin impacto en Ads. */
+/* Gestión de consentimiento de cookies (walqo:cookie-consent:v1).
+   Bloquea la carga de scripts no esenciales (Google Ads, GA4 y atribución UTM) hasta que el usuario elija.
+   Aceptar y rechazar tienen la misma jerarquía visual; la preferencia se puede cambiar desde el pie. */
 (function () {
+  var CONSENT_KEY = "walqo:cookie-consent:v1";
   var GA4_MEASUREMENT_ID = ""; /* ← PENDIENTE: completar con G-XXXXXXXXXX al crear la propiedad GA4 */
-  if (!GA4_MEASUREMENT_ID) return; /* stub: sin ID → sin carga */
-  if (document.querySelector("script[data-ga4]")) return;
-  window.dataLayer = window.dataLayer || [];
-  window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
-  window.gtag("js", new Date());
-  window.gtag("config", GA4_MEASUREMENT_ID, { send_page_view: true });
-  var s = document.createElement("script");
-  s.src = "https://www.googletagmanager.com/gtag/js?id=" + GA4_MEASUREMENT_ID;
-  s.setAttribute("data-ga4", "1");
-  s.async = true;
-  document.head.appendChild(s);
-})();
-
-/* F1.2: Atribución UTM — first-touch + last-touch en localStorage (walqo.pro).
-   Claves: walqo_attribution_first (primer hit con UTM), walqo_attribution_last (último hit con UTM).
-   Campos: utm_source, utm_medium, utm_campaign, utm_content, utm_term, landing_page, referrer, touch_at.
-   La app web (misma origen walqo.pro) lee estas claves al registrar la cuenta.
-   Desktop: no tiene acceso al localStorage de walqo.pro; la atribución queda documentada como limitación.
-   NUNCA modifica planes ni precios: es solo analítico. Se rechaza si no tiene utm_source válido. */
-(function () {
-  try {
-    var q = new URLSearchParams(location.search);
-    var utmSource = q.get("utm_source");
-    if (!utmSource || utmSource.length > 100) return; /* solo guardar si hay UTM válido */
-    var touch = {
-      utm_source: utmSource,
-      utm_medium: q.get("utm_medium") || null,
-      utm_campaign: q.get("utm_campaign") || null,
-      utm_content: q.get("utm_content") || null,
-      utm_term: q.get("utm_term") || null,
-      landing_page: location.pathname + location.search,
-      referrer: document.referrer || null,
-      touch_at: new Date().toISOString(),
-    };
-    /* first-touch: solo escribir si no existe todavía */
-    if (!localStorage.getItem("walqo_attribution_first")) {
-      localStorage.setItem("walqo_attribution_first", JSON.stringify(touch));
-    }
-    /* last-touch: siempre actualizar con el último hit */
-    localStorage.setItem("walqo_attribution_last", JSON.stringify(touch));
-  } catch (e) { /* sin localStorage (modo privado): silencioso */ }
-})();
-
-(function () {
   var ADS_ID = "AW-773768520";
-  if (document.querySelector("script[data-gtag]")) return;
-  window.dataLayer = window.dataLayer || [];
-  window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
-  window.gtag("js", new Date());
-  window.gtag("config", ADS_ID);
-  var s = document.createElement("script");
-  s.src = "https://www.googletagmanager.com/gtag/js?id=" + ADS_ID;
-  s.setAttribute("data-gtag", "1");
-  s.async = true;
-  document.head.appendChild(s);
+
+  function readConsent() {
+    try {
+      var raw = localStorage.getItem(CONSENT_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (!parsed || parsed.version !== 1) return null;
+      return {
+        version: 1,
+        essential: true,
+        analytics: !!parsed.analytics,
+        marketing: !!parsed.marketing,
+        updatedAt: parsed.updatedAt || null
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function saveConsent(prefs) {
+    var record = {
+      version: 1,
+      essential: true,
+      analytics: !!prefs.analytics,
+      marketing: !!prefs.marketing,
+      updatedAt: new Date().toISOString()
+    };
+    try {
+      localStorage.setItem(CONSENT_KEY, JSON.stringify(record));
+    } catch (e) { /* modo privado */ }
+    if (!record.marketing) {
+      try {
+        localStorage.removeItem("walqo_attribution_first");
+        localStorage.removeItem("walqo_attribution_last");
+      } catch (e) { /* silencioso */ }
+    }
+    applyConsent(record);
+    return record;
+  }
+
+  function loadGA4() {
+    if (!GA4_MEASUREMENT_ID) return;
+    if (document.querySelector("script[data-ga4]")) return;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+    window.gtag("js", new Date());
+    window.gtag("config", GA4_MEASUREMENT_ID, { send_page_view: true });
+    var s = document.createElement("script");
+    s.src = "https://www.googletagmanager.com/gtag/js?id=" + GA4_MEASUREMENT_ID;
+    s.setAttribute("data-ga4", "1");
+    s.async = true;
+    document.head.appendChild(s);
+  }
+
+  function loadGoogleAds() {
+    if (document.querySelector("script[data-gtag]")) return;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+    window.gtag("js", new Date());
+    window.gtag("config", ADS_ID);
+    var s = document.createElement("script");
+    s.src = "https://www.googletagmanager.com/gtag/js?id=" + ADS_ID;
+    s.setAttribute("data-gtag", "1");
+    s.async = true;
+    document.head.appendChild(s);
+  }
+
+  function captureAttribution() {
+    try {
+      var q = new URLSearchParams(location.search);
+      var utmSource = q.get("utm_source");
+      if (!utmSource || utmSource.length > 100) return;
+      var touch = {
+        utm_source: utmSource,
+        utm_medium: q.get("utm_medium") || null,
+        utm_campaign: q.get("utm_campaign") || null,
+        utm_content: q.get("utm_content") || null,
+        utm_term: q.get("utm_term") || null,
+        landing_page: location.pathname + location.search,
+        referrer: document.referrer || null,
+        touch_at: new Date().toISOString()
+      };
+      if (!localStorage.getItem("walqo_attribution_first")) {
+        localStorage.setItem("walqo_attribution_first", JSON.stringify(touch));
+      }
+      localStorage.setItem("walqo_attribution_last", JSON.stringify(touch));
+    } catch (e) { /* silencioso */ }
+  }
+
+  function applyConsent(consent) {
+    if (!consent) return;
+    if (consent.analytics) loadGA4();
+    if (consent.marketing) {
+      loadGoogleAds();
+      captureAttribution();
+    }
+  }
+
+  var existing = readConsent();
+  if (existing) applyConsent(existing);
+
+  var bannerEl = null;
+  var modalBackdrop = null;
+
+  function hideBanner() {
+    if (bannerEl) bannerEl.hidden = true;
+  }
+
+  function closeModal() {
+    if (modalBackdrop) modalBackdrop.hidden = true;
+  }
+
+  function buildModal() {
+    if (modalBackdrop) return modalBackdrop;
+    var current = readConsent() || { analytics: false, marketing: false };
+    modalBackdrop = document.createElement("div");
+    modalBackdrop.className = "cookie-modal-backdrop";
+    modalBackdrop.hidden = true;
+    modalBackdrop.innerHTML =
+      '<div class="cookie-modal" role="dialog" aria-modal="true" aria-labelledby="cookie-modal-title">' +
+        '<div class="cookie-modal__head">' +
+          '<h2 class="cookie-modal__title" id="cookie-modal-title">Configurar cookies</h2>' +
+          '<button type="button" class="cookie-modal__close" aria-label="Cerrar">&times;</button>' +
+        '</div>' +
+        '<p class="cookie-modal__desc">Elegí qué categorías permitís en walqo.pro. Podés cambiar tu decisión en cualquier momento. <a href="/legal/cookies.html" style="color:var(--shell-blue-on-dark)">Ver política de cookies</a>.</p>' +
+        '<div class="cookie-pref-list">' +
+          '<label class="cookie-pref">' +
+            '<span><strong>Esenciales (siempre activas)</strong><p>Necesarias para mostrar el sitio, recordar tus preferencias de tema/consentimiento y descargar el instalador.</p></span>' +
+            '<input type="checkbox" checked disabled aria-label="Cookies esenciales siempre activas" />' +
+          '</label>' +
+          '<label class="cookie-pref">' +
+            '<span><strong>Analítica</strong><p>Mide qué páginas ayudan más para mejorar el sitio (actualmente inactiva hasta habilitar medición).</p></span>' +
+            '<input type="checkbox" id="cookie-pref-analytics"' + (current.analytics ? " checked" : "") + ' />' +
+          '</label>' +
+          '<label class="cookie-pref">' +
+            '<span><strong>Publicidad y atribución</strong><p>Google Ads y parámetros UTM para saber qué anuncios traen descargas o consultas por WhatsApp.</p></span>' +
+            '<input type="checkbox" id="cookie-pref-marketing"' + (current.marketing ? " checked" : "") + ' />' +
+          '</label>' +
+        '</div>' +
+        '<div class="cookie-modal__foot">' +
+          '<button type="button" class="cookie-btn" data-cookie-modal-reject>Rechazar no esenciales</button>' +
+          '<button type="button" class="cookie-btn cookie-btn--primary" data-cookie-modal-save>Guardar preferencias</button>' +
+        '</div>' +
+      '</div>';
+
+    modalBackdrop.addEventListener("click", function (e) {
+      if (e.target === modalBackdrop) closeModal();
+    });
+    modalBackdrop.querySelector(".cookie-modal__close").addEventListener("click", closeModal);
+    modalBackdrop.querySelector("[data-cookie-modal-reject]").addEventListener("click", function () {
+      saveConsent({ analytics: false, marketing: false });
+      hideBanner();
+      closeModal();
+    });
+    modalBackdrop.querySelector("[data-cookie-modal-save]").addEventListener("click", function () {
+      var a = modalBackdrop.querySelector("#cookie-pref-analytics").checked;
+      var m = modalBackdrop.querySelector("#cookie-pref-marketing").checked;
+      saveConsent({ analytics: a, marketing: m });
+      hideBanner();
+      closeModal();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && modalBackdrop && !modalBackdrop.hidden) closeModal();
+    });
+    document.body.appendChild(modalBackdrop);
+    return modalBackdrop;
+  }
+
+  function openPreferences() {
+    var modal = buildModal();
+    var current = readConsent() || { analytics: false, marketing: false };
+    modal.querySelector("#cookie-pref-analytics").checked = !!current.analytics;
+    modal.querySelector("#cookie-pref-marketing").checked = !!current.marketing;
+    modal.hidden = false;
+    var closeBtn = modal.querySelector(".cookie-modal__close");
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function mountBanner() {
+    if (readConsent()) return;
+    bannerEl = document.createElement("section");
+    bannerEl.className = "cookie-banner";
+    bannerEl.setAttribute("role", "region");
+    bannerEl.setAttribute("aria-label", "Preferencias de cookies");
+    bannerEl.innerHTML =
+      '<div>' +
+        '<p class="cookie-banner__title">Usamos cookies y almacenamiento local</p>' +
+        '<p class="cookie-banner__text">Usamos cookies esenciales para que el sitio funcione y, solo si aceptás, cookies de publicidad (Google Ads y UTM) para medir campañas. <a href="/legal/cookies.html">Ver política de cookies</a>.</p>' +
+      '</div>' +
+      '<div class="cookie-banner__actions">' +
+        '<button type="button" class="cookie-btn" data-cookie-reject>Rechazar</button>' +
+        '<button type="button" class="cookie-btn cookie-btn--primary" data-cookie-accept>Aceptar</button>' +
+        '<button type="button" class="cookie-btn cookie-btn--ghost" data-cookie-open>Configurar</button>' +
+      '</div>';
+
+    bannerEl.querySelector("[data-cookie-reject]").addEventListener("click", function () {
+      saveConsent({ analytics: false, marketing: false });
+      hideBanner();
+    });
+    bannerEl.querySelector("[data-cookie-accept]").addEventListener("click", function () {
+      saveConsent({ analytics: true, marketing: true });
+      hideBanner();
+    });
+    bannerEl.querySelector("[data-cookie-open]").addEventListener("click", openPreferences);
+    document.body.appendChild(bannerEl);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mountBanner);
+  } else {
+    mountBanner();
+  }
+
+  document.addEventListener("click", function (e) {
+    if (!e.target || !e.target.closest) return;
+    var trigger = e.target.closest("[data-cookie-settings]");
+    if (!trigger) return;
+    e.preventDefault();
+    openPreferences();
+  });
+
+  window.walqoCookies = {
+    getConsent: readConsent,
+    openPreferences: openPreferences
+  };
 })();
 
 /* Promo Fin de Año: prueba de 30 días y primer mes a mitad de precio para quien empieza la prueba

@@ -60,6 +60,13 @@ export function readAttribution(): {
   last_touch?: Record<string, string | null>;
 } | null {
   try {
+    const consentRaw = localStorage.getItem("walqo:cookie-consent:v1");
+    if (consentRaw) {
+      const consent = JSON.parse(consentRaw) as { version?: number; marketing?: boolean };
+      if (consent?.version === 1 && !consent.marketing) return null;
+    } else {
+      return null;
+    }
     const first = localStorage.getItem("walqo_attribution_first");
     const last = localStorage.getItem("walqo_attribution_last");
     if (!first && !last) return null;

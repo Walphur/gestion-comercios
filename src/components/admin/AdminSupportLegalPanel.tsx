@@ -7,6 +7,7 @@ import { useAppConfig } from "../../context/AppConfig";
 import { useAuth } from "../../context/AuthContext";
 import {
   COMMUNITY_WHATSAPP_GROUP_URL,
+  COOKIES_URL,
   HELP_CENTER_URL,
   PRIVACY_POLICY_URL,
   SUPPORT_WHATSAPP_DISPLAY,
@@ -63,6 +64,9 @@ export default function AdminSupportLegalPanel() {
         </Button>
         <Button variant="secondary" onClick={() => openWeb(TERMS_URL)}>
           <FileText size={16} /> Términos
+        </Button>
+        <Button variant="secondary" onClick={() => openWeb(COOKIES_URL)}>
+          <FileText size={16} /> Cookies
         </Button>
       </div>
       <p className="mt-2 text-xs text-ink-muted break-all">{HELP_CENTER_URL}</p>
