@@ -145,6 +145,8 @@ export interface Customer {
   iva_condition: number | null;
   credit_limit: number;
   balance: number;
+  /** Última fecha en que el saldo estuvo en 0 o cerca de 0 (calculado al listar). */
+  last_zero_at?: string | null;
   notes: string | null;
   active: number;
   created_at: string;

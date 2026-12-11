@@ -43,6 +43,11 @@ export const CHANGELOG: ReleaseNote[] = [
     date: "2026-12-10",
     items: [
       {
+        kind: "mejora",
+        text: "En Clientes, las cuentas que deben hace 30 días o más aparecen en rojo para recordar el cobro.",
+        to: "/clientes",
+      },
+      {
         kind: "arreglo",
         text: "En Órdenes de servicio podés cobrar trabajos aunque estén sin autorizar, como antes.",
         to: "/ordenes",

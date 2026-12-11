@@ -1,5 +1,6 @@
 import type { Customer, CustomerInput, CustomerLedgerEntry, CustomerPayment } from "../types";
 import { formatMoney } from "../lib/format";
+import { NEAR_ZERO_AMOUNT } from "../lib/overdueAccount";
 import { formatPhoneArgentina } from "../lib/phoneFormat";
 import { notifyWorkshopSync } from "../lib/workshopSync";
 import { PAYMENT_NOT_VOIDED_SQL } from "./customerPaymentSql";
@@ -13,13 +14,40 @@ function normalizeCustomerInput(input: CustomerInput): CustomerInput {
   };
 }
 
+const LAST_ZERO_CTE = `
+  WITH movs AS (
+    SELECT
+      customer_id,
+      created_at,
+      SUM(delta) OVER (
+        PARTITION BY customer_id
+        ORDER BY created_at, id
+        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+      ) AS running_balance
+    FROM customer_balance_movements
+  ),
+  last_zero AS (
+    SELECT
+      customer_id,
+      COALESCE(
+        MAX(CASE WHEN ROUND(running_balance, 2) <= ${NEAR_ZERO_AMOUNT} THEN created_at END),
+        MIN(created_at)
+      ) AS last_zero_at
+    FROM movs
+    GROUP BY customer_id
+  )
+`;
+
 export async function listCustomers(search = "", organization = ""): Promise<Customer[]> {
   const db = await getDb();
   const org = organization.trim();
   if (search.trim()) {
     const q = `%${search.trim()}%`;
     return db.select<Customer[]>(
-      `SELECT DISTINCT c.* FROM customers c
+      `${LAST_ZERO_CTE}
+       SELECT DISTINCT c.*, COALESCE(lz.last_zero_at, c.created_at) AS last_zero_at
+       FROM customers c
+       LEFT JOIN last_zero lz ON lz.customer_id = c.id
        LEFT JOIN vehicles v ON v.customer_id = c.id AND v.active = 1
        WHERE c.active = 1
        AND ($2 = '' OR TRIM(c.organization) = $2 COLLATE NOCASE)
@@ -31,13 +59,22 @@ export async function listCustomers(search = "", organization = ""): Promise<Cus
   }
   if (org) {
     return db.select<Customer[]>(
-      `SELECT * FROM customers WHERE active = 1 AND TRIM(organization) = $1 COLLATE NOCASE
-       ORDER BY name LIMIT 500`,
+      `${LAST_ZERO_CTE}
+       SELECT c.*, COALESCE(lz.last_zero_at, c.created_at) AS last_zero_at
+       FROM customers c
+       LEFT JOIN last_zero lz ON lz.customer_id = c.id
+       WHERE c.active = 1 AND TRIM(c.organization) = $1 COLLATE NOCASE
+       ORDER BY c.name LIMIT 500`,
       [org],
     );
   }
   return db.select<Customer[]>(
-    "SELECT * FROM customers WHERE active = 1 ORDER BY id DESC LIMIT 500",
+    `${LAST_ZERO_CTE}
+     SELECT c.*, COALESCE(lz.last_zero_at, c.created_at) AS last_zero_at
+     FROM customers c
+     LEFT JOIN last_zero lz ON lz.customer_id = c.id
+     WHERE c.active = 1
+     ORDER BY c.id DESC LIMIT 500`,
   );
 }
 

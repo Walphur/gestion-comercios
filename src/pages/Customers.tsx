@@ -14,6 +14,7 @@ import {
   EmptyState,
   SearchInput,
   FilterBar,
+  Badge,
 } from "../components/ui";
 import { showUserError } from "../lib/notice";
 import { useAppConfig } from "../context/AppConfig";
@@ -36,6 +37,7 @@ import type { Customer, CustomerInput, CustomerPayment, Vehicle } from "../types
 import { formatVehicleLabel } from "../lib/vehicleFormat";
 import VehicleFormModal from "../components/VehicleFormModal";
 import { formatDateShort, formatMoney, formatTime } from "../lib/format";
+import { getOverdueDays, isOverdueAccount } from "../lib/overdueAccount";
 import { formatPaymentMethod } from "../lib/paymentLabels";
 import { logAuditAction } from "../lib/tauri";
 import { confirmAction } from "../lib/confirm";
@@ -317,6 +319,12 @@ export default function Customers() {
 
   const canEdit = can("manage_products");
   const canFiadoReport = !clinic && can("view_reports");
+  const overdueCount = clinic
+    ? 0
+    : customers.reduce(
+        (acc, c) => acc + (isOverdueAccount({ balance: c.balance, lastZeroAt: c.last_zero_at }) ? 1 : 0),
+        0,
+      );
 
   return (
     <div>
@@ -357,6 +365,11 @@ export default function Customers() {
           >
             <RefreshCw size={16} className={refreshing ? "animate-spin" : undefined} />
           </IconButton>
+          {overdueCount > 0 && (
+            <Badge variant="danger" className="shrink-0 whitespace-nowrap">
+              {overdueCount} {overdueCount === 1 ? "vencida" : "vencidas"}
+            </Badge>
+          )}
           {!clinic && organizations.length > 0 && (
             <FilterBar className="w-full min-w-0 sm:w-auto sm:flex-none" collapseLabel="Organismo" defaultOpen>
               <div className="w-full min-w-0 sm:w-56">
@@ -419,7 +432,12 @@ export default function Customers() {
                   </td>
                 </tr>
               )}
-              {customers.map((c) => (
+              {customers.map((c) => {
+                const overdue = isOverdueAccount({ balance: c.balance, lastZeroAt: c.last_zero_at });
+                const overdueDays = overdue
+                  ? getOverdueDays({ balance: c.balance, lastZeroAt: c.last_zero_at })
+                  : null;
+                return (
                 <tr key={c.id}>
                   <td className="w-[38%] max-w-0 font-medium text-ink">
                     <button
@@ -447,10 +465,22 @@ export default function Customers() {
                   </td>
                   <td
                     className={`text-right tabular-nums font-semibold ${
-                      c.balance > 0 ? "text-amber-700 dark:text-amber-400" : "text-ink"
+                      overdue
+                        ? "text-danger"
+                        : c.balance > 0
+                          ? "text-amber-700 dark:text-amber-400"
+                          : "text-ink"
                     }`}
+                    title={overdue && overdueDays !== null ? `Sin saldar hace ${overdueDays} días` : undefined}
                   >
-                    {formatMoney(c.balance, currency)}
+                    <div>{formatMoney(c.balance, currency)}</div>
+                    {overdue && overdueDays !== null && (
+                      <div className="mt-1 flex justify-end">
+                        <Badge variant="danger" className="whitespace-nowrap">
+                          {overdueDays} días
+                        </Badge>
+                      </div>
+                    )}
                   </td>
                   <td className="text-right tabular-nums cell-muted">
                     {c.credit_limit > 0 ? formatMoney(c.credit_limit, currency) : "Sin límite"}
@@ -481,7 +511,8 @@ export default function Customers() {
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </DataTableShell>
