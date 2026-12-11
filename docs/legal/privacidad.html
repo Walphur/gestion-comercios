@@ -3,109 +3,295 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Política de privacidad — Walqo (Waltech)</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.55; color: #1a3531; }
-    h1 { font-size: 1.5rem; }
-    h2 { font-size: 1.1rem; margin-top: 1.5rem; }
-    p, li { font-size: 0.95rem; }
-    .muted { color: #5b7a74; font-size: 0.85rem; }
-    a { color: #0d9488; }
-  </style>
+  <title>Política de privacidad — WalQo</title>
+  <meta name="description" content="Cómo recolecta, almacena y protege los datos personales WalQo (Escritorio, WalQo Web, portales públicos y walqo.pro) conforme a la Ley 25.326 de Argentina." />
+  <link rel="canonical" href="https://walqo.pro/legal/privacidad.html" />
+  <meta name="theme-color" content="#101b2b" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" href="/branding/walqo-mark.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" />
+  <link rel="stylesheet" href="/assets/walqo.css" />
+  <link rel="stylesheet" href="/assets/shell.css" />
+  <link rel="stylesheet" href="/assets/legal.css" />
 </head>
-<body>
-  <h1>Política de privacidad</h1>
-  <p class="muted">Walqo · Waltech · Última actualización: octubre 2026</p>
+<body class="legal-page">
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
 
-  <p>
-    Este documento describe cómo se tratan los datos al usar el software <strong>Walqo</strong>
-    (“la aplicación”), desarrollado por <strong>Waltech</strong>.
-  </p>
+  <header class="site-header" id="nav">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="WalQo, inicio">
+        <img src="/branding/walqo-wordmark-light-288.png" alt="WalQo" width="112" height="27" />
+      </a>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-panel">
+        <svg class="icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <svg class="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        <span class="nav-toggle-label">Menú</span>
+      </button>
+      <div class="nav-panel" id="nav-panel">
+        <nav class="nav-links" aria-label="Navegación principal">
+          <a href="/funciones/">Funciones</a>
+          <a href="/precios/">Precios</a>
+          <a href="/como-funciona/">Cómo funciona</a>
+          <a href="/guias/">Ayuda</a>
+        </nav>
+        <div class="nav-actions">
+          <a class="nav-web" href="/web/" data-track="abrir_web">WalQo Web</a>
+          <a class="nav-cta" href="/#inicio">Descargar</a>
+        </div>
+      </div>
+    </div>
+  </header>
 
-  <h2>1. Responsable</h2>
-  <p>
-    Waltech — contacto: WhatsApp <a href="https://wa.me/5492664580915">+54 9 266 458-0915</a>.
-  </p>
+  <section class="legal-hero">
+    <div class="legal-hero-inner">
+      <div class="legal-hero-top">
+        <nav class="legal-breadcrumb" aria-label="Ruta">
+          <a href="/">Inicio</a>
+          <span aria-hidden="true">/</span>
+          <span>Legal</span>
+          <span aria-hidden="true">/</span>
+          <span>Política de privacidad</span>
+        </nav>
+        <button type="button" class="legal-theme-btn" id="legal-theme-toggle" aria-pressed="false">Tema oscuro</button>
+      </div>
+      <h1>Política de privacidad</h1>
+      <p class="legal-hero-lead">
+        Qué datos tratamos en WalQo Escritorio, WalQo Web, nuestros portales públicos y el sitio walqo.pro, con qué finalidad y cómo podés ejercer tus derechos bajo la Ley 25.326.
+      </p>
+      <div class="legal-meta">
+        <span><strong>Última actualización:</strong> 11 de diciembre de 2026</span>
+        <span><strong>Normativa:</strong> Ley 25.326 (Argentina)</span>
+      </div>
+      <nav class="legal-nav-tabs" aria-label="Documentos legales">
+        <a href="/legal/terminos.html">Términos y condiciones</a>
+        <a href="/legal/privacidad.html" aria-current="page">Política de privacidad</a>
+        <a href="/legal/cookies.html">Política de cookies</a>
+      </nav>
+    </div>
+  </section>
 
-  <h2>2. Datos que quedan en tu PC (local)</h2>
-  <p>
-    La mayoría de la información del negocio se guarda <strong>solo en la computadora del comercio</strong>,
-    en una base de datos local (SQLite), por ejemplo:
-  </p>
-  <ul>
-    <li>Productos, precios, stock</li>
-    <li>Ventas, caja y empleados</li>
-    <li>Clientes que cargues (nombre, teléfono, etc.)</li>
-    <li>Configuración del local (nombre, rubro, logo)</li>
-  </ul>
-  <p>
-    Waltech <strong>no recibe ni almacena</strong> esos datos en servidores propios, salvo que el
-    comercio use opciones explícitas de sincronización (por ejemplo, carpeta compartida en Google Drive
-    configurada por el usuario).
-  </p>
+  <main id="contenido" tabindex="-1">
+    <div class="legal-shell">
+      <aside class="legal-toc-desktop" aria-label="Índice del documento">
+        <p class="legal-toc-title">Contenido</p>
+        <ol class="legal-toc-list">
+          <li><a href="#responsable">1. Responsable y roles</a></li>
+          <li><a href="#datos">2. Qué datos tratamos</a></li>
+          <li><a href="#finalidades">3. Finalidades y base legal</a></li>
+          <li><a href="#taller">4. Portal público del taller</a></li>
+          <li><a href="#destinatarios">5. Encargados y transferencias</a></li>
+          <li><a href="#conservacion">6. Conservación y seguridad</a></li>
+          <li><a href="#derechos">7. Derechos ARCO y AAIP</a></li>
+          <li><a href="#cookies">8. Cookies y menores</a></li>
+          <li><a href="#cambios">9. Cambios y contacto</a></li>
+        </ol>
+      </aside>
 
-  <h2>3. Datos que pueden enviarse por internet</h2>
-  <ul>
-    <li>
-      <strong>Activación de licencia:</strong> clave de licencia e identificador técnico del equipo
-      (para vincular la compra a una PC). Servidor de licencias operado por Waltech (Cloudflare).
-    </li>
-    <li>
-      <strong>Actualizaciones:</strong> la app consulta GitHub para descargar nuevas versiones.
-    </li>
-    <li>
-      <strong>Mercado Pago (opcional):</strong> si el comercio conecta su cuenta, los tokens OAuth se
-      guardan en la PC y las operaciones de cobro se realizan con Mercado Pago según sus políticas.
-    </li>
-  </ul>
+      <article class="legal-content">
+        <details class="legal-toc-mobile">
+          <summary>Índice del documento</summary>
+          <ol class="legal-toc-list">
+            <li><a href="#responsable">1. Responsable y roles</a></li>
+            <li><a href="#datos">2. Qué datos tratamos</a></li>
+            <li><a href="#finalidades">3. Finalidades y base legal</a></li>
+            <li><a href="#taller">4. Portal público del taller</a></li>
+            <li><a href="#destinatarios">5. Encargados y transferencias</a></li>
+            <li><a href="#conservacion">6. Conservación y seguridad</a></li>
+            <li><a href="#derechos">7. Derechos ARCO y AAIP</a></li>
+            <li><a href="#cookies">8. Cookies y menores</a></li>
+            <li><a href="#cambios">9. Cambios y contacto</a></li>
+          </ol>
+        </details>
 
-  <h2>3 bis. Sitio web walqo.pro</h2>
-  <p>
-    Las páginas comerciales de walqo.pro usan la etiqueta de <strong>Google Ads</strong> para saber qué
-    anuncios traen visitas que descargan WalQo o escriben por WhatsApp. Google puede guardar cookies en
-    el navegador para eso, según su <a href="https://policies.google.com/technologies/ads?hl=es">política de publicidad</a>.
-    El sitio también ofrece un chat de atención (Unibox). Las páginas públicas de turnos, carta y taller
-    de cada comercio no cargan esa etiqueta.
-  </p>
+        <div class="legal-summary">
+          <h2>Resumen en lenguaje simple</h2>
+          <ul>
+            <li><strong>En Escritorio:</strong> la base de datos de tu comercio vive en tu computadora. Solo se comunican por internet los datos de licencia, actualizaciones y las integraciones que vos actives.</li>
+            <li><strong>En WalQo Web:</strong> tu comercio tiene una base aislada en la nube (Cloudflare) para que puedas operar desde el navegador.</li>
+            <li><strong>Tus clientes son tuyos:</strong> el comercio es el responsable de los datos de sus clientes; WalQo actúa solo como proveedor tecnológico.</li>
+            <li><strong>Control real:</strong> podés aceptar o rechazar cookies no esenciales en walqo.pro y ejercer tus derechos de acceso, rectificación o supresión en cualquier momento.</li>
+          </ul>
+          <p class="legal-summary-note">Este resumen es solo orientativo. Prevalece el texto legal completo que figura a continuación.</p>
+        </div>
 
-  <h2>3 ter. Portal público del taller (historial del vehículo)</h2>
-  <p>
-    Si un taller activa el portal web del cliente en Administración, publica en
-    <code>walqo.pro/taller</code> únicamente el historial técnico de cada vehículo: trabajos realizados
-    (fecha, descripción, kilometraje, estado y quién los realizó cuando figura en la orden) y el detalle
-    técnico de las revisiones o peritajes, sin precios, totales ni datos de contacto del cliente (sin DNI,
-    teléfono ni correo). El acceso requiere la patente y un código único del vehículo. El titular puede
-    solicitar en cualquier momento al taller o a Waltech (por el WhatsApp indicado en esta política) la
-    rectificación o baja de esa publicación, conforme a la Ley 25.326 de Protección de Datos Personales.
-  </p>
+        <section class="legal-section" id="responsable">
+          <h2>1. Responsable del tratamiento y roles</h2>
+          <p>
+            El responsable del tratamiento de los datos personales vinculados a cuentas de usuario, licencias, soporte comercial y navegación en <strong>walqo.pro</strong> es:
+          </p>
+          <ul>
+            <li><strong>Razón social:</strong> <span class="legal-placeholder">[RAZÓN SOCIAL]</span> (WalQo / Waltech).</li>
+            <li><strong>CUIT:</strong> <span class="legal-placeholder">[CUIT]</span>.</li>
+            <li><strong>Domicilio:</strong> <span class="legal-placeholder">[DOMICILIO]</span>, San Luis, República Argentina.</li>
+            <li><strong>Correo de privacidad:</strong> <span class="legal-placeholder">[EMAIL DE CONTACTO]</span>.</li>
+            <li><strong>WhatsApp oficial:</strong> <a href="https://wa.me/5492664580915" target="_blank" rel="noopener">+54 9 266 458-0915</a>.</li>
+          </ul>
+          <p>
+            <strong>Rol respecto de los datos que carga cada comercio:</strong> cuando un comercio registra en WalQo información de sus propios clientes, pacientes, vehículos, empleados o proveedores, <strong>el comercio es el responsable del tratamiento</strong> frente a esas personas. En WalQo Web y en los portales opcionales en la nube, WalQo actúa exclusivamente como encargado / proveedor tecnológico que procesa esos datos por cuenta e instrucción del comercio.
+          </p>
+        </section>
 
-  <h2>4. Finalidad</h2>
-  <p>
-    Validar licencias, permitir actualizaciones, cobros con Mercado Pago (si se activa) y brindar
-    soporte técnico cuando el usuario nos contacta. En el sitio web, medir qué anuncios traen consultas.
-  </p>
+        <section class="legal-section" id="datos">
+          <h2>2. Qué datos recolectamos y dónde se guardan</h2>
 
-  <h2>5. Conservación</h2>
-  <p>
-    Los datos del negocio permanecen en la PC hasta que el usuario los borre o desinstale la app.
-    Los registros de licencia en servidor se conservan mientras la licencia esté activa o sea necesario
-    para soporte y prevención de fraude.
-  </p>
+          <h3>2.1 Datos de cuenta, licencia y soporte</h3>
+          <p>
+            Al crear una cuenta, iniciar una prueba de 30 días o contratar un plan, tratamos los datos necesarios para identificar al comercio y habilitar la licencia: nombre, correo electrónico, nombre del comercio, rubro, clave de licencia, modalidad elegida (Escritorio o Web) e identificador técnico del equipo en Escritorio. Si nos escribís por WhatsApp o chat de soporte, tratamos los datos que nos brindes para atender tu consulta.
+          </p>
 
-  <h2>6. Derechos del titular (Argentina)</h2>
-  <p>
-    Podés solicitar acceso, rectificación o supresión de datos personales que Waltech tenga en su
-    poder (por ejemplo, datos de contacto de soporte) escribiendo al WhatsApp indicado arriba.
-    Los datos del negocio en tu PC los controlás vos directamente desde la aplicación.
-  </p>
+          <h3>2.2 Datos operativos en WalQo Escritorio (local)</h3>
+          <p>
+            En WalQo Escritorio, los productos, precios, stock, ventas, caja, clientes, órdenes y configuraciones del local se guardan en una base de datos <strong>SQLite local en la computadora del comercio</strong>. WalQo no accede a esa base local salvo que el comercio active de forma voluntaria una función en la nube (por ejemplo, catálogo móvil, turnos web, carta digital o portal del taller) o nos comparta información por soporte.
+          </p>
 
-  <h2>7. Menores</h2>
-  <p>La aplicación está dirigida a comercios y no está pensada para menores de 18 años.</p>
+          <h3>2.3 Datos operativos en WalQo Web (nube)</h3>
+          <p>
+            En WalQo Web (<code>walqo.pro/web</code>), los datos operativos que carga el comercio se almacenan en una base de datos SQLite aislada por comercio dentro de infraestructura de <strong>Cloudflare (Durable Objects)</strong>, vinculada a tu cuenta y sesión autenticada.
+          </p>
 
-  <h2>8. Cambios</h2>
-  <p>Podemos actualizar esta política. La fecha de revisión figura al inicio del documento.</p>
+          <h3>2.4 Funciones opcionales e integraciones</h3>
+          <ul>
+            <li><strong>Catálogo móvil, turnos web y carta digital:</strong> si el comercio los activa, se sincronizan en servidores de Cloudflare (D1) únicamente los datos necesarios para mostrar el catálogo, gestionar turnos o recibir pedidos.</li>
+            <li><strong>Pagos con Mercado Pago / Tienda Nube / ARCA:</strong> si el comercio conecta estas integraciones, el intercambio de datos se realiza directamente con dichos proveedores según sus propias políticas. WalQo no almacena datos completos de tarjetas de crédito.</li>
+            <li><strong>Factura con IA (herramienta opcional):</strong> si utilizás la herramienta de lectura de facturas (<code>walqo.pro/tools/factura-ia</code>), la imagen o documento enviado se procesa mediante Cloudflare Workers AI para extraer los ítems en formato importable.</li>
+            <li><strong>Sitio web walqo.pro:</strong> podés navegar sin crear cuenta. Las cookies y tecnologías de medición se detallan en nuestra <a href="/legal/cookies.html">Política de cookies</a>.</li>
+          </ul>
+        </section>
 
-  <p class="muted"><a href="soporte.html">Soporte</a> · <a href="terminos.html">Términos de uso</a></p>
-  <script src="/assets/unibox.js"></script>
+        <section class="legal-section" id="finalidades">
+          <h2>3. Finalidades del tratamiento y base legal</h2>
+          <ul>
+            <li><strong>Ejecución del contrato y prestación del servicio:</strong> crear cuentas, validar licencias y pruebas de 30 días, brindar acceso a WalQo Web, entregar actualizaciones y responder consultas de soporte.</li>
+            <li><strong>Cumplimiento de obligaciones legales:</strong> atender requerimientos válidos de autoridades competentes y prevenir fraude en licencias.</li>
+            <li><strong>Consentimiento expreso:</strong> cargar cookies no esenciales de medición o publicidad (Google Ads y atribución UTM) en las páginas comerciales de <code>walqo.pro</code>, únicamente cuando el usuario lo acepta mediante el banner de cookies.</li>
+          </ul>
+        </section>
+
+        <section class="legal-section" id="taller">
+          <h2>4. Portal público del taller (historial del vehículo)</h2>
+          <p>
+            Si un taller mecánico activa voluntariamente el portal web en Administración, publica en <code>walqo.pro/taller</code> únicamente el historial técnico del vehículo: trabajos realizados (fecha, descripción, kilometraje, estado y técnico asignado cuando figura en la orden) y el detalle técnico de las revisiones o peritajes.
+          </p>
+          <p>
+            <strong>Qué NO se publica:</strong> el portal no muestra DNI, teléfono, correo electrónico del cliente, precios, totales ni croquis visuales. El acceso requiere ingresar la <strong>patente</strong> y el <strong>código único del vehículo</strong> entregado por el taller. El titular del vehículo puede solicitar en cualquier momento al taller o a WalQo (por los canales de contacto de esta política) la rectificación o baja de la publicación conforme a la Ley 25.326.
+          </p>
+        </section>
+
+        <section class="legal-section" id="destinatarios">
+          <h2>5. Destinatarios, encargados y transferencias internacionales</h2>
+          <p>
+            No vendemos datos personales a terceros. Solo compartimos información con proveedores tecnológicos indispensables para operar el servicio o cuando vos activás una integración:
+          </p>
+          <ul>
+            <li><strong>Cloudflare, Inc.</strong> (infraestructura de Workers, D1, Durable Objects, KV y Workers AI para licencias, WalQo Web, portales públicos y Factura con IA).</li>
+            <li><strong>GitHub, Inc.</strong> (distribución del instalador y actualizaciones de WalQo Escritorio; alojamiento del sitio estático).</li>
+            <li><strong>Unibox</strong> (widget de chat de atención en el sitio web <code>walqo.pro</code>).</li>
+            <li><strong>Google LLC</strong> (Google Ads en páginas comerciales de <code>walqo.pro</code>, únicamente si otorgás tu consentimiento en el banner de cookies).</li>
+            <li><strong>Proveedores activados por el comercio:</strong> Mercado Pago, Tienda Nube, WhatsApp / Meta y ARCA, según las integraciones que configure el propio comercio.</li>
+          </ul>
+          <p>
+            <strong>Transferencias internacionales:</strong> algunos proveedores de infraestructura en la nube (como Cloudflare, GitHub o Google) procesan y almacenan datos en servidores ubicados fuera de la República Argentina (por ejemplo, en Estados Unidos o en su red global). Al utilizar las funciones en línea de WalQo, tomás conocimiento de que tus datos pueden ser transferidos internacionalmente bajo las medidas contractuales y técnicas de dichos proveedores.
+          </p>
+        </section>
+
+        <section class="legal-section" id="conservacion">
+          <h2>6. Conservación de datos y medidas de seguridad</h2>
+          <p>
+            <strong>Conservación:</strong> en WalQo Escritorio, los datos permanecen en tu computadora hasta que decidas borrarlos o desinstalar la aplicación. Los registros de cuentas y licencias en servidor se conservan mientras la cuenta o licencia esté activa y durante el tiempo razonablemente necesario para soporte, prevención de fraude o cumplimiento legal.
+          </p>
+          <p>
+            <strong>Seguridad:</strong> aplicamos medidas técnicas y organizativas razonables acordes a la naturaleza del servicio, incluyendo comunicaciones cifradas mediante HTTPS/TLS, aislamiento de bases de datos por comercio en WalQo Web, tokens de sesión firmados y límites de intentos en accesos. Sin embargo, ningún sistema conectado a internet es 100 % invulnerable; por eso recomendamos mantener contraseñas seguras, actualizar tu equipo y resguardar copias de seguridad.
+          </p>
+        </section>
+
+        <section class="legal-section" id="derechos">
+          <h2>7. Derechos del titular (ARCO) y órgano de control</h2>
+          <p>
+            Conforme a la Ley 25.326 de Protección de Datos Personales de la República Argentina, tenés derecho a solicitar:
+          </p>
+          <ul>
+            <li><strong>Acceso:</strong> conocer qué datos personales tuyos obran en nuestros registros (en forma gratuita a intervalos no inferiores a seis meses, salvo interés legítimo).</li>
+            <li><strong>Rectificación y actualización:</strong> corregir datos inexactos o desactualizados.</li>
+            <li><strong>Supresión y confidencialidad:</strong> pedir la eliminación o reserva de tus datos cuando corresponda legalmente.</li>
+          </ul>
+          <p>
+            Para ejercer estos derechos respecto de los datos que trata WalQo, escribinos a <span class="legal-placeholder">[EMAIL DE CONTACTO]</span> o por WhatsApp al <a href="https://wa.me/5492664580915" target="_blank" rel="noopener">+54 9 266 458-0915</a> indicando tu nombre, el correo o licencia asociada y tu pedido. Si tu solicitud se refiere a datos que cargó un comercio en su propia cuenta de WalQo, debés dirigirte directamente a ese comercio como responsable del tratamiento.
+          </p>
+          <div class="legal-callout">
+            <strong>Órgano de control (Disposición AAIP):</strong> la <strong>Agencia de Acceso a la Información Pública (AAIP)</strong>, en su carácter de Órgano de Control de la Ley N.° 25.326, tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales.
+          </div>
+        </section>
+
+        <section class="legal-section" id="cookies">
+          <h2>8. Cookies y datos de menores</h2>
+          <p>
+            <strong>Cookies y almacenamiento local:</strong> el detalle completo de qué cookies y claves de almacenamiento local usamos en <code>walqo.pro</code> y <code>walqo.pro/web</code>, su duración y cómo aceptarlas, rechazarlas o revocarlas está disponible en nuestra <a href="/legal/cookies.html">Política de cookies</a>.
+          </p>
+          <p>
+            <strong>Menores de edad:</strong> WalQo es un software comercial dirigido a personas mayores de 18 años y titulares de comercios. No recolectamos deliberadamente datos personales de menores de edad.
+          </p>
+        </section>
+
+        <section class="legal-section" id="cambios">
+          <h2>9. Cambios de esta política y contacto</h2>
+          <p>
+            Podemos actualizar esta Política de privacidad cuando incorporemos nuevas funciones o cambie la normativa aplicable. La fecha de última actualización figura siempre al inicio del documento.
+          </p>
+          <p>
+            Para consultas sobre privacidad podés contactarnos por WhatsApp al <a href="https://wa.me/5492664580915" target="_blank" rel="noopener">+54 9 266 458-0915</a> o al correo <span class="legal-placeholder">[EMAIL DE CONTACTO]</span>.
+          </p>
+        </section>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="/" aria-label="WalQo, inicio"><img src="/branding/walqo-wordmark-light-288.png" alt="WalQo" width="128" height="31" loading="lazy" /></a>
+          <p>Software de gestión para comercios: Escritorio en la PC del local o WalQo Web en el navegador. Elegí una modalidad; el celular acompaña al Escritorio.</p>
+          <a class="footer-wa" data-whatsapp href="https://wa.me/5492664580915" target="_blank" rel="noopener">Escribinos por WhatsApp</a>
+        </div>
+        <nav class="footer-col" aria-labelledby="pie-producto">
+          <h2 id="pie-producto">Producto</h2>
+          <ul>
+            <li><a href="/funciones/">Funciones</a></li>
+            <li><a href="/como-funciona/">Cómo funciona</a></li>
+            <li><a href="/sistema-punto-de-venta/">Punto de venta</a></li>
+            <li><a href="/gestion-de-stock/">Control de stock</a></li>
+            <li><a href="/web/" data-track="abrir_web">WalQo Web</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-labelledby="pie-ayuda">
+          <h2 id="pie-ayuda">Ayuda</h2>
+          <ul>
+            <li><a href="/guias/">Videos de ayuda</a></li>
+            <li><a href="/recursos/">Ayuda y descarga</a></li>
+            <li><a href="/precios/">Precios</a></li>
+            <li><a href="/legal/soporte.html">Soporte</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-labelledby="pie-legal">
+          <h2 id="pie-legal">Legal</h2>
+          <ul>
+            <li><a href="/legal/terminos.html">Términos y condiciones</a></li>
+            <li><a href="/legal/privacidad.html" aria-current="page">Política de privacidad</a></li>
+            <li><a href="/legal/cookies.html">Política de cookies</a></li>
+            <li><button type="button" class="footer-link-btn" data-cookie-settings>Configurar cookies</button></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p>© WalQo. San Luis, Argentina.</p>
+        <p>Instalador para Windows 10 y 11 · WalQo Web.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/assets/site.js"></script>
+  <script src="/assets/legal.js"></script>
 </body>
 </html>
