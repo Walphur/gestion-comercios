@@ -14,7 +14,7 @@ html.christmas-theme .christmas-corner-top {
   height: auto;
   max-width: 35vw;
   object-fit: contain;
-  opacity: 0.92;
+  opacity: 0.2;
 }
 
 html.christmas-theme .christmas-corner-gifts {
@@ -27,7 +27,7 @@ html.christmas-theme .christmas-corner-gifts {
   height: auto;
   max-width: 35vw;
   object-fit: contain;
-  opacity: 0.85;
+  opacity: 0.2;
 }
 
 html.christmas-theme .christmas-snow-layer {
