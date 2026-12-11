@@ -746,6 +746,88 @@ a {
   color: var(--muted);
 }
 
+.croquis-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.croquis-card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px;
+  background: var(--bg);
+}
+
+.croquis-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.croquis-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 120 / 100;
+  background: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.croquis-stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.croquis-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  background: #dc2626;
+  border: 1.5px solid #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.croquis-pin-rayon,
+.croquis-pin-abolladura {
+  background: #d97706;
+}
+
+.croquis-pin-faltante {
+  background: #475569;
+}
+
+.croquis-pin-otro {
+  background: #0284c7;
+}
+
+.croquis-notes {
+  margin-top: 8px;
+}
+
+.chip-missing {
+  background: rgba(220, 38, 38, 0.12);
+  color: #dc2626;
+  border-color: rgba(220, 38, 38, 0.35);
+}
+
+.inv-notes {
+  font-size: 0.86rem;
+  color: var(--ink);
+  margin-top: 6px;
+}
+
 .empty {
   text-align: center;
   padding: 28px 18px;

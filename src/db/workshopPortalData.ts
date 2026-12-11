@@ -42,6 +42,20 @@ export interface WorkshopPortalTireEntry {
   note?: string;
 }
 
+export interface WorkshopPortalBodyMark {
+  view: "front" | "rear" | "top" | "left" | "right";
+  x: number;
+  y: number;
+  kind: "rayon" | "golpe" | "abolladura" | "faltante" | "rotura" | "otro";
+  note?: string;
+}
+
+export interface WorkshopPortalInventory {
+  items?: string[];
+  missing?: string[];
+  notes?: string;
+}
+
 export interface WorkshopPortalChecklist {
   pct?: Record<string, number>;
   bad?: Record<string, boolean>;
@@ -50,6 +64,8 @@ export interface WorkshopPortalChecklist {
   components?: string[];
   findings?: string[];
   tires?: WorkshopPortalTireEntry[];
+  body_marks?: WorkshopPortalBodyMark[];
+  inventory?: WorkshopPortalInventory;
   motivo?: string;
   fuel_pct?: number;
   obs_public?: Record<string, string>;
@@ -240,6 +256,44 @@ function extractPublicChecklist(rawJson: string | null | undefined): WorkshopPor
   if (Object.keys(obsPublic).length > 0) {
     out.obs_public = obsPublic;
     hasAny = true;
+  }
+
+  if (Array.isArray(cl.body_marks) && cl.body_marks.length > 0) {
+    const marks: WorkshopPortalBodyMark[] = [];
+    for (const m of cl.body_marks.slice(0, 40)) {
+      if (!m || typeof m.x !== "number" || typeof m.y !== "number") continue;
+      marks.push({
+        view: m.view,
+        x: Math.max(0, Math.min(1, Math.round(m.x * 1000) / 1000)),
+        y: Math.max(0, Math.min(1, Math.round(m.y * 1000) / 1000)),
+        kind: m.kind,
+        ...(m.note?.trim() ? { note: m.note.trim().slice(0, 120) } : {}),
+      });
+    }
+    if (marks.length > 0) {
+      out.body_marks = marks;
+      hasAny = true;
+    }
+  }
+
+  if (cl.inventory) {
+    const items = (cl.inventory.items ?? [])
+      .map((s) => s.trim().slice(0, 60))
+      .filter(Boolean)
+      .slice(0, 30);
+    const missing = (cl.inventory.missing ?? [])
+      .map((s) => s.trim().slice(0, 60))
+      .filter(Boolean)
+      .slice(0, 30);
+    const notes = cl.inventory.notes?.trim().slice(0, 240) || "";
+    if (items.length > 0 || missing.length > 0 || notes) {
+      out.inventory = {
+        ...(items.length ? { items } : {}),
+        ...(missing.length ? { missing } : {}),
+        ...(notes ? { notes } : {}),
+      };
+      hasAny = true;
+    }
   }
 
   return hasAny ? out : null;

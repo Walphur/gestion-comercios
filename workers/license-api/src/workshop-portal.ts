@@ -117,6 +117,20 @@ export interface WorkshopPortalTireEntry {
   note?: string;
 }
 
+export interface WorkshopPortalBodyMark {
+  view: "front" | "rear" | "top" | "left" | "right";
+  x: number;
+  y: number;
+  kind: "rayon" | "golpe" | "abolladura" | "faltante" | "rotura" | "otro";
+  note?: string;
+}
+
+export interface WorkshopPortalInventory {
+  items?: string[];
+  missing?: string[];
+  notes?: string;
+}
+
 export interface WorkshopPortalChecklist {
   pct?: Record<string, number>;
   bad?: Record<string, boolean>;
@@ -125,6 +139,8 @@ export interface WorkshopPortalChecklist {
   components?: string[];
   findings?: string[];
   tires?: WorkshopPortalTireEntry[];
+  body_marks?: WorkshopPortalBodyMark[];
+  inventory?: WorkshopPortalInventory;
   motivo?: string;
   fuel_pct?: number;
   obs_public?: Record<string, string>;
@@ -337,6 +353,47 @@ function sanitizeChecklist(raw: unknown): WorkshopPortalChecklist | null {
     }
     if (Object.keys(obs).length > 0) {
       out.obs_public = obs;
+      hasAny = true;
+    }
+  }
+
+  if (Array.isArray(src.body_marks)) {
+    const ALLOWED_VIEWS = new Set(["front", "rear", "top", "left", "right"]);
+    const ALLOWED_KINDS = new Set(["rayon", "golpe", "abolladura", "faltante", "rotura", "otro"]);
+    const marks: WorkshopPortalBodyMark[] = [];
+    for (const item of src.body_marks.slice(0, 40)) {
+      if (!item || typeof item !== "object") continue;
+      const m = item as Record<string, unknown>;
+      const view = typeof m.view === "string" && ALLOWED_VIEWS.has(m.view) ? (m.view as WorkshopPortalBodyMark["view"]) : null;
+      const kind = typeof m.kind === "string" && ALLOWED_KINDS.has(m.kind) ? (m.kind as WorkshopPortalBodyMark["kind"]) : null;
+      if (!view || !kind) continue;
+      const x = typeof m.x === "number" && Number.isFinite(m.x) ? Math.max(0, Math.min(1, Math.round(m.x * 1000) / 1000)) : null;
+      const y = typeof m.y === "number" && Number.isFinite(m.y) ? Math.max(0, Math.min(1, Math.round(m.y * 1000) / 1000)) : null;
+      if (x === null || y === null) continue;
+      const note = sanitizeText(m.note, 120);
+      marks.push({ view, x, y, kind, ...(note ? { note } : {}) });
+    }
+    if (marks.length > 0) {
+      out.body_marks = marks;
+      hasAny = true;
+    }
+  }
+
+  if (src.inventory && typeof src.inventory === "object") {
+    const inv = src.inventory as Record<string, unknown>;
+    const items = Array.isArray(inv.items)
+      ? inv.items.map((s) => sanitizeText(s, 60)).filter((s): s is string => Boolean(s)).slice(0, 30)
+      : [];
+    const missing = Array.isArray(inv.missing)
+      ? inv.missing.map((s) => sanitizeText(s, 60)).filter((s): s is string => Boolean(s)).slice(0, 30)
+      : [];
+    const notes = sanitizeText(inv.notes, 240);
+    if (items.length > 0 || missing.length > 0 || notes) {
+      out.inventory = {
+        ...(items.length ? { items } : {}),
+        ...(missing.length ? { missing } : {}),
+        ...(notes ? { notes } : {}),
+      };
       hasAny = true;
     }
   }

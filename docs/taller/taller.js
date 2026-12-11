@@ -297,6 +297,97 @@
       </div>`);
     }
 
+    if (Array.isArray(cl.body_marks) && cl.body_marks.length > 0) {
+      const VIEW_ORDER = ["front", "rear", "left", "right", "top"];
+      const VIEW_LABELS = {
+        front: "Frente",
+        rear: "Trasera",
+        left: "Lateral izquierdo",
+        right: "Lateral derecho",
+        top: "Superior",
+      };
+      const KIND_LABELS = {
+        rayon: "Rayón",
+        golpe: "Golpe",
+        abolladura: "Abolladura",
+        faltante: "Faltante",
+        rotura: "Rotura",
+        otro: "Otro",
+      };
+      const KIND_GLYPHS = {
+        rayon: "×",
+        golpe: "○",
+        abolladura: "◇",
+        faltante: "△",
+        rotura: "＋",
+        otro: "□",
+      };
+      const byView = {};
+      for (const m of cl.body_marks) {
+        if (!m || !VIEW_LABELS[m.view]) continue;
+        if (!byView[m.view]) byView[m.view] = [];
+        byView[m.view].push(m);
+      }
+      const viewsHtml = VIEW_ORDER.filter((v) => byView[v]?.length)
+        .map((v) => {
+          const dots = byView[v]
+            .map((m) => {
+              const left = Math.max(0, Math.min(100, Math.round(Number(m.x) * 1000) / 10));
+              const top = Math.max(0, Math.min(100, Math.round(Number(m.y) * 1000) / 10));
+              const glyph = KIND_GLYPHS[m.kind] || "•";
+              const title = `${KIND_LABELS[m.kind] || m.kind}${m.note ? `: ${m.note}` : ""}`;
+              return `<span class="croquis-pin croquis-pin-${escapeHtml(m.kind)}" style="left:${left}%;top:${top}%" title="${escapeHtml(title)}">${glyph}</span>`;
+            })
+            .join("");
+          return `<div class="croquis-card">
+            <div class="croquis-label">${escapeHtml(VIEW_LABELS[v])}</div>
+            <div class="croquis-stage">
+              <img src="./croquis/view-${v}.png" alt="Croquis ${escapeHtml(VIEW_LABELS[v])}" loading="lazy" />
+              ${dots}
+            </div>
+          </div>`;
+        })
+        .join("");
+
+      const notedMarks = cl.body_marks
+        .filter((m) => m && VIEW_LABELS[m.view])
+        .map((m) => {
+          const vLab = VIEW_LABELS[m.view];
+          const kLab = KIND_LABELS[m.kind] || m.kind;
+          return `<li><strong>${escapeHtml(vLab)} · ${escapeHtml(kLab)}</strong>${
+            m.note ? `: ${escapeHtml(m.note)}` : ""
+          }</li>`;
+        })
+        .join("");
+
+      if (viewsHtml) {
+        blocks.push(`<div class="tech-group">
+          <div class="tech-group-title">Croquis de carrocería</div>
+          <div class="croquis-grid">${viewsHtml}</div>
+          ${notedMarks ? `<ul class="findings-list croquis-notes">${notedMarks}</ul>` : ""}
+        </div>`);
+      }
+    }
+
+    if (cl.inventory && typeof cl.inventory === "object") {
+      const present = Array.isArray(cl.inventory.items) ? cl.inventory.items : [];
+      const missing = Array.isArray(cl.inventory.missing) ? cl.inventory.missing : [];
+      const invNotes = cl.inventory.notes || "";
+      if (present.length > 0 || missing.length > 0 || invNotes) {
+        const presentChips = present
+          .map((c) => `<span class="chip">${escapeHtml(c)}</span>`)
+          .join("");
+        const missingChips = missing
+          .map((c) => `<span class="chip chip-missing">Falta: ${escapeHtml(c)}</span>`)
+          .join("");
+        blocks.push(`<div class="tech-group">
+          <div class="tech-group-title">Inventario y pertenencias</div>
+          ${presentChips || missingChips ? `<div class="chip-list">${presentChips}${missingChips}</div>` : ""}
+          ${invNotes ? `<p class="inv-notes">${escapeHtml(invNotes)}</p>` : ""}
+        </div>`);
+      }
+    }
+
     const obsParts = [];
     if (cl.motivo) obsParts.push(fieldLine("Motivo de consulta", cl.motivo));
     if (cl.obs_public && typeof cl.obs_public === "object") {
