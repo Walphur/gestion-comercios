@@ -55,7 +55,8 @@ const ORDER_SELECT = `o.*,
             u.display_name AS seller_name,
             v.plate AS vehicle_plate,
             v.brand AS vehicle_brand,
-            v.model AS vehicle_model`;
+            v.model AS vehicle_model,
+            v.share_code AS vehicle_share_code`;
 
 const ORDER_FROM = `FROM service_orders o
      LEFT JOIN customers c ON c.id = o.customer_id

@@ -1,9 +1,27 @@
 import { getDb } from "./index";
+import { backfillVehicleShareCodes } from "./vehicles";
+import { normalizeShareCode } from "../lib/vehicleShareCode";
+import { splitWorkMetaFromNotes } from "../lib/workshopWorkMeta";
+import {
+  CHECKLIST_PCT_KEYS,
+  CHECKLIST_TEXT_LABELS,
+  CHECKLIST_TOGGLE_LABELS,
+  TIRE_FAULT_SHORT_LABELS,
+  TIRE_POSITIONS,
+  TIRE_POSITION_LABELS,
+  clampChecklistPct,
+  formatFindingsSummaryLines,
+  listFlaggedComponentEntries,
+  parseWorkshopChecklist,
+  type ChecklistTextKey,
+  type ChecklistToggleKey,
+} from "../lib/workshopChecklist";
 
 export interface WorkshopPortalOrderItem {
   name: string;
   qty: number;
   is_labor: boolean;
+  assignee?: string | null;
 }
 
 export interface WorkshopPortalOrder {
@@ -12,21 +30,29 @@ export interface WorkshopPortalOrder {
   title: string;
   status: string;
   odometer_km?: number | null;
+  performed_by?: string | null;
   items: WorkshopPortalOrderItem[];
 }
 
-export interface WorkshopPortalQuoteItem {
-  name: string;
-  qty: number;
+export interface WorkshopPortalTireEntry {
+  pos: string;
+  label: string;
+  pct: number;
+  faults?: string[];
+  note?: string;
 }
 
-export interface WorkshopPortalQuote {
-  quote_number: string;
-  date: string;
-  status: string;
-  valid_until?: string | null;
-  total?: number;
-  items: WorkshopPortalQuoteItem[];
+export interface WorkshopPortalChecklist {
+  pct?: Record<string, number>;
+  bad?: Record<string, boolean>;
+  text?: Record<string, string>;
+  toggles?: Record<string, boolean>;
+  components?: string[];
+  findings?: string[];
+  tires?: WorkshopPortalTireEntry[];
+  motivo?: string;
+  fuel_pct?: number;
+  obs_public?: Record<string, string>;
 }
 
 export interface WorkshopPortalInspection {
@@ -37,21 +63,20 @@ export interface WorkshopPortalInspection {
   fuel_level?: string | null;
   exterior_condition?: string | null;
   interior_condition?: string | null;
-  belongings?: string | null;
   customer_reported?: string | null;
   notes?: string | null;
   received_by?: string | null;
+  checklist?: WorkshopPortalChecklist | null;
 }
 
 export interface WorkshopPortalVehicle {
   plate: string;
   plate_norm: string;
+  share_code: string;
   brand?: string | null;
   model?: string | null;
   year?: number | null;
-  document_norm?: string | null;
   orders: WorkshopPortalOrder[];
-  quotes: WorkshopPortalQuote[];
   inspections: WorkshopPortalInspection[];
 }
 
@@ -59,17 +84,13 @@ function normalizePlate(raw: string): string {
   return raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
-function normalizeDocument(raw: string | null | undefined): string {
-  return (raw ?? "").replace(/\D/g, "");
-}
-
 interface VehicleRow {
   id: number;
   plate: string;
+  share_code: string | null;
   brand: string | null;
   model: string | null;
   year: number | null;
-  customer_document: string | null;
 }
 
 interface OrderRow {
@@ -81,16 +102,8 @@ interface OrderRow {
   service_date: string | null;
   created_at: string;
   vehicle_id: number;
-}
-
-interface QuoteRow {
-  id: number;
-  quote_number: string;
-  status: string;
-  total: number;
-  valid_until: string | null;
-  created_at: string;
-  vehicle_id: number;
+  notes: string | null;
+  seller_name: string | null;
 }
 
 interface InspectionRow {
@@ -102,19 +115,134 @@ interface InspectionRow {
   fuel_level: string | null;
   exterior_condition: string | null;
   interior_condition: string | null;
-  belongings: string | null;
   customer_reported: string | null;
   notes: string | null;
   received_by: string | null;
   service_order_id: number | null;
   order_number: string | null;
+  checklist_json: string | null;
 }
 
 interface ItemRow {
   parent_id: number;
+  sync_id: string | null;
   name: string;
   qty: number;
   is_labor?: number;
+}
+
+/**
+ * Extrae únicamente el detalle técnico público del peritaje.
+ * Excluye croquis de carrocería (body_marks), inventario personal (belongings/inventory),
+ * precios y cualquier campo interno.
+ */
+function extractPublicChecklist(rawJson: string | null | undefined): WorkshopPortalChecklist | null {
+  const cl = parseWorkshopChecklist(rawJson);
+  if (!cl) return null;
+
+  const out: WorkshopPortalChecklist = {};
+  let hasAny = false;
+
+  const pct: Record<string, number> = {};
+  for (const key of CHECKLIST_PCT_KEYS) {
+    const val = cl.pct[key];
+    if (typeof val === "number" && Number.isFinite(val)) {
+      pct[key] = clampChecklistPct(val);
+    }
+  }
+  if (Object.keys(pct).length > 0) {
+    out.pct = pct;
+    hasAny = true;
+  }
+
+  const bad: Record<string, boolean> = {};
+  for (const key of [
+    ...CHECKLIST_PCT_KEYS,
+    ...(Object.keys(CHECKLIST_TEXT_LABELS) as ChecklistTextKey[]),
+  ]) {
+    if (cl.bad[key] === true) bad[key] = true;
+  }
+  if (Object.keys(bad).length > 0) {
+    out.bad = bad;
+    hasAny = true;
+  }
+
+  const text: Record<string, string> = {};
+  for (const key of Object.keys(CHECKLIST_TEXT_LABELS) as ChecklistTextKey[]) {
+    const val = cl.text[key]?.trim();
+    if (val) text[key] = val.slice(0, 160);
+  }
+  if (Object.keys(text).length > 0) {
+    out.text = text;
+    hasAny = true;
+  }
+
+  const toggles: Record<string, boolean> = {};
+  for (const key of Object.keys(CHECKLIST_TOGGLE_LABELS) as ChecklistToggleKey[]) {
+    if (typeof cl.toggles[key] === "boolean") {
+      toggles[key] = cl.toggles[key]!;
+    }
+  }
+  if (Object.keys(toggles).length > 0) {
+    out.toggles = toggles;
+    hasAny = true;
+  }
+
+  const components = listFlaggedComponentEntries(cl.components).map((e) => e.label);
+  if (components.length > 0) {
+    out.components = components.slice(0, 40);
+    hasAny = true;
+  }
+
+  const findings = formatFindingsSummaryLines(cl.findings);
+  if (findings.length > 0) {
+    out.findings = findings.slice(0, 40);
+    hasAny = true;
+  }
+
+  if (cl.tires) {
+    const tires: WorkshopPortalTireEntry[] = [];
+    for (const pos of TIRE_POSITIONS) {
+      const entry = cl.tires[pos];
+      if (!entry) continue;
+      const faults = entry.faults
+        .map((f) => TIRE_FAULT_SHORT_LABELS[f])
+        .filter(Boolean);
+      tires.push({
+        pos,
+        label: TIRE_POSITION_LABELS[pos],
+        pct: entry.pct,
+        ...(faults.length ? { faults } : {}),
+        ...(entry.note?.trim() ? { note: entry.note.trim().slice(0, 120) } : {}),
+      });
+    }
+    if (tires.length > 0) {
+      out.tires = tires;
+      hasAny = true;
+    }
+  }
+
+  if (cl.motivo?.trim()) {
+    out.motivo = cl.motivo.trim().slice(0, 240);
+    hasAny = true;
+  }
+
+  if (typeof cl.intake?.fuel_pct === "number" && Number.isFinite(cl.intake.fuel_pct)) {
+    out.fuel_pct = clampChecklistPct(cl.intake.fuel_pct);
+    hasAny = true;
+  }
+
+  const obsPublic: Record<string, string> = {};
+  if (cl.intake?.obs_tren?.trim()) obsPublic.tren = cl.intake.obs_tren.trim().slice(0, 300);
+  if (cl.intake?.obs_fluidos?.trim()) obsPublic.fluidos = cl.intake.obs_fluidos.trim().slice(0, 300);
+  if (cl.intake?.obs_tablero?.trim()) obsPublic.tablero = cl.intake.obs_tablero.trim().slice(0, 300);
+  if (cl.intake?.obs_general?.trim()) obsPublic.general = cl.intake.obs_general.trim().slice(0, 400);
+  if (Object.keys(obsPublic).length > 0) {
+    out.obs_public = obsPublic;
+    hasAny = true;
+  }
+
+  return hasAny ? out : null;
 }
 
 function ensureVehicle(
@@ -122,41 +250,35 @@ function ensureVehicle(
   row: VehicleRow,
 ): WorkshopPortalVehicle | null {
   const plateNorm = normalizePlate(row.plate);
-  if (!plateNorm) return null;
+  const shareCode = normalizeShareCode(row.share_code);
+  if (!plateNorm || shareCode.length < 6) return null;
   let vehicle = map.get(row.id);
   if (!vehicle) {
     vehicle = {
       plate: row.plate.trim(),
       plate_norm: plateNorm,
+      share_code: shareCode,
       brand: row.brand,
       model: row.model,
       year: row.year,
-      document_norm: normalizeDocument(row.customer_document) || null,
       orders: [],
-      quotes: [],
       inspections: [],
     };
     map.set(row.id, vehicle);
-  } else if (!vehicle.document_norm) {
-    const docNorm = normalizeDocument(row.customer_document);
-    if (docNorm) vehicle.document_norm = docNorm;
   }
   return vehicle;
 }
 
-/** Arma el snapshot para subir al portal web del cliente del taller. */
+/** Arma el snapshot técnico sanitizado para subir al portal web del cliente del taller. */
 export async function buildWorkshopPortalVehicles(): Promise<WorkshopPortalVehicle[]> {
+  await backfillVehicleShareCodes();
   const db = await getDb();
   const vehicles = await db.select<VehicleRow[]>(
-    `SELECT DISTINCT v.id, v.plate, v.brand, v.model, v.year, c.document AS customer_document
+    `SELECT DISTINCT v.id, v.plate, v.share_code, v.brand, v.model, v.year
      FROM vehicles v
-     LEFT JOIN customers c ON c.id = v.customer_id
      WHERE v.id IN (
        SELECT vehicle_id FROM service_orders
          WHERE vehicle_id IS NOT NULL AND status != 'cancelled'
-       UNION
-       SELECT vehicle_id FROM quotes
-         WHERE vehicle_id IS NOT NULL AND status NOT IN ('draft', 'rejected')
        UNION
        SELECT vehicle_id FROM vehicle_inspections
          WHERE vehicle_id IS NOT NULL
@@ -168,28 +290,22 @@ export async function buildWorkshopPortalVehicles(): Promise<WorkshopPortalVehic
   const vehicleIds = vehicles.map((v) => v.id);
   const placeholders = vehicleIds.map((_, i) => `$${i + 1}`).join(",");
 
-  const [orders, quotes, inspections, orderItems, quoteItems] = await Promise.all([
+  const [orders, inspections, orderItems] = await Promise.all([
     db.select<OrderRow[]>(
-      `SELECT o.id, o.order_number, o.title, o.status, o.odometer_km, o.service_date, o.created_at, o.vehicle_id
+      `SELECT o.id, o.order_number, o.title, o.status, o.odometer_km, o.service_date,
+              o.created_at, o.vehicle_id, o.notes, u.display_name AS seller_name
        FROM service_orders o
+       LEFT JOIN users u ON u.id = o.user_id
        WHERE o.vehicle_id IN (${placeholders}) AND o.status != 'cancelled'
        ORDER BY o.id DESC
        LIMIT 3000`,
       vehicleIds,
     ),
-    db.select<QuoteRow[]>(
-      `SELECT q.id, q.quote_number, q.status, q.total, q.valid_until, q.created_at, q.vehicle_id
-       FROM quotes q
-       WHERE q.vehicle_id IN (${placeholders}) AND q.status NOT IN ('draft', 'rejected')
-       ORDER BY q.id DESC
-       LIMIT 1500`,
-      vehicleIds,
-    ),
     db.select<InspectionRow[]>(
       `SELECT i.id, i.inspection_number, i.created_at, i.vehicle_id, i.odometer_km,
-              i.fuel_level, i.exterior_condition, i.interior_condition, i.belongings,
+              i.fuel_level, i.exterior_condition, i.interior_condition,
               i.customer_reported, i.notes, i.received_by, i.service_order_id,
-              o.order_number
+              i.checklist_json, o.order_number
        FROM vehicle_inspections i
        LEFT JOIN service_orders o ON o.id = i.service_order_id
        WHERE i.vehicle_id IN (${placeholders})
@@ -198,7 +314,7 @@ export async function buildWorkshopPortalVehicles(): Promise<WorkshopPortalVehic
       vehicleIds,
     ),
     db.select<ItemRow[]>(
-      `SELECT order_id AS parent_id, name, qty, is_labor
+      `SELECT order_id AS parent_id, sync_id, name, qty, is_labor
        FROM service_order_items
        WHERE order_id IN (
          SELECT id FROM service_orders
@@ -207,34 +323,13 @@ export async function buildWorkshopPortalVehicles(): Promise<WorkshopPortalVehic
        ORDER BY sort_order, id`,
       vehicleIds,
     ),
-    db.select<ItemRow[]>(
-      `SELECT quote_id AS parent_id, name, qty
-       FROM quote_items
-       WHERE quote_id IN (
-         SELECT id FROM quotes
-         WHERE vehicle_id IN (${placeholders}) AND status NOT IN ('draft', 'rejected')
-       )
-       ORDER BY sort_order, id`,
-      vehicleIds,
-    ),
   ]);
 
-  const orderItemsById = new Map<number, WorkshopPortalOrderItem[]>();
+  const rawItemsByOrderId = new Map<number, ItemRow[]>();
   for (const it of orderItems) {
-    const list = orderItemsById.get(it.parent_id) ?? [];
-    list.push({
-      name: it.name,
-      qty: it.qty,
-      is_labor: it.is_labor === 1,
-    });
-    orderItemsById.set(it.parent_id, list);
-  }
-
-  const quoteItemsById = new Map<number, WorkshopPortalQuoteItem[]>();
-  for (const it of quoteItems) {
-    const list = quoteItemsById.get(it.parent_id) ?? [];
-    list.push({ name: it.name, qty: it.qty });
-    quoteItemsById.set(it.parent_id, list);
+    const list = rawItemsByOrderId.get(it.parent_id) ?? [];
+    list.push(it);
+    rawItemsByOrderId.set(it.parent_id, list);
   }
 
   const byVehicle = new Map<number, WorkshopPortalVehicle>();
@@ -242,33 +337,47 @@ export async function buildWorkshopPortalVehicles(): Promise<WorkshopPortalVehic
 
   for (const o of orders) {
     const vehicle = byVehicle.get(o.vehicle_id);
-    if (!vehicle || vehicle.orders.length >= 80) continue;
+    if (!vehicle || vehicle.orders.length >= 60) continue;
+
+    // Extrae solo asignaciones (quién hizo el trabajo); nunca publica notas internas.
+    const { meta } = splitWorkMetaFromNotes(o.notes);
+    const assignees = new Set<string>();
+    const items: WorkshopPortalOrderItem[] = [];
+
+    for (const it of rawItemsByOrderId.get(o.id) ?? []) {
+      const sid = it.sync_id?.trim() || "";
+      const itemMeta = sid ? meta?.items[sid] : undefined;
+      if (itemMeta?.auth === "rejected") continue;
+      const assignee = itemMeta?.assignee?.trim() || null;
+      if (assignee) assignees.add(assignee);
+      items.push({
+        name: it.name,
+        qty: it.qty,
+        is_labor: it.is_labor === 1,
+        ...(assignee ? { assignee } : {}),
+      });
+    }
+
+    const performedBy =
+      assignees.size > 0
+        ? Array.from(assignees).slice(0, 5).join(", ")
+        : o.seller_name?.trim() || null;
+
     vehicle.orders.push({
       order_number: o.order_number,
       date: o.service_date ?? o.created_at,
       title: o.title,
       status: o.status,
       odometer_km: o.odometer_km,
-      items: orderItemsById.get(o.id) ?? [],
-    });
-  }
-
-  for (const q of quotes) {
-    const vehicle = byVehicle.get(q.vehicle_id);
-    if (!vehicle || vehicle.quotes.length >= 40) continue;
-    vehicle.quotes.push({
-      quote_number: q.quote_number,
-      date: q.created_at,
-      status: q.status,
-      valid_until: q.valid_until,
-      total: q.total,
-      items: quoteItemsById.get(q.id) ?? [],
+      ...(performedBy ? { performed_by: performedBy } : {}),
+      items,
     });
   }
 
   for (const ins of inspections) {
     const vehicle = byVehicle.get(ins.vehicle_id);
-    if (!vehicle || vehicle.inspections.length >= 30) continue;
+    if (!vehicle || vehicle.inspections.length >= 25) continue;
+    const checklist = extractPublicChecklist(ins.checklist_json);
     vehicle.inspections.push({
       inspection_number: ins.inspection_number,
       date: ins.created_at,
@@ -277,15 +386,15 @@ export async function buildWorkshopPortalVehicles(): Promise<WorkshopPortalVehic
       fuel_level: ins.fuel_level,
       exterior_condition: ins.exterior_condition,
       interior_condition: ins.interior_condition,
-      belongings: ins.belongings,
       customer_reported: ins.customer_reported,
       notes: ins.notes,
       received_by: ins.received_by,
+      ...(checklist ? { checklist } : {}),
     });
   }
 
   return Array.from(byVehicle.values()).filter(
-    (v) => v.orders.length > 0 || v.quotes.length > 0 || v.inspections.length > 0,
+    (v) => v.orders.length > 0 || v.inspections.length > 0,
   );
 }
 

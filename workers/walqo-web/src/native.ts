@@ -15,6 +15,7 @@ import { MENU_PORTAL_COMMANDS } from "./menuPortal";
 import { MP_COMMANDS } from "./mercadopago";
 import { PHOTO_COMMANDS } from "./photos";
 import { loadSaleReceipt, printerSettings } from "./receipt";
+import { WORKSHOP_PORTAL_COMMANDS } from "./workshopPortal";
 
 type Args = Record<string, unknown>;
 type Handler = (args: Args) => Promise<unknown>;
@@ -95,6 +96,7 @@ export const NATIVE_COMMANDS: Record<string, Handler> = {
   ...LICENSE_COMMANDS,
   ...MP_COMMANDS,
   ...MENU_PORTAL_COMMANDS,
+  ...WORKSHOP_PORTAL_COMMANDS,
   ...PHOTO_COMMANDS,
   ...ARCA_COMMANDS,
 

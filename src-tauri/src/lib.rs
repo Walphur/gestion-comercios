@@ -643,6 +643,12 @@ pub fn run() {
             sql: include_str!("../migrations/0088_vehicle_inspection_checklist.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 89,
+            description: "vehicle_share_code",
+            sql: include_str!("../migrations/0089_vehicle_share_code.sql"),
+            kind: MigrationKind::Up,
+        },
     ];
 
     tauri::Builder::default()

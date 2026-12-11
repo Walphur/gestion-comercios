@@ -1,11 +1,17 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getSetting, setSetting } from "../db/settings";
-import { buildWorkshopPortalVehicles, workshopSlugify } from "../db/workshopPortalData";
+import {
+  buildWorkshopPortalVehicles,
+  workshopSlugify,
+  type WorkshopPortalVehicle,
+} from "../db/workshopPortalData";
+import { normalizeShareCode } from "./vehicleShareCode";
 import { getBusinessLogoDataUrl } from "./brandingApi";
 import { getConnectionStatus } from "./tauri";
 
 const PUSH_INTERVAL_MS = 3 * 60 * 1000;
 const PUSH_AFTER_ORDER_MS = 12 * 1000;
+const TARGET_MAX_SNAPSHOT_BYTES = 540_000;
 
 export const WORKSHOP_PORTAL_ENABLED_KEY = "workshop_portal_enabled";
 export const WORKSHOP_PORTAL_SLUG_KEY = "workshop_portal_slug";
@@ -24,6 +30,17 @@ export interface WorkshopPortalStatus {
 export function workshopPortalUrl(slug: string): string {
   const s = workshopSlugify(slug);
   return `${WORKSHOP_PORTAL_PUBLIC_BASE}?t=${encodeURIComponent(s)}`;
+}
+
+export function workshopVehiclePortalUrl(
+  slug: string,
+  plate: string,
+  shareCode: string,
+): string {
+  const s = workshopSlugify(slug);
+  const p = plate.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const k = normalizeShareCode(shareCode);
+  return `${WORKSHOP_PORTAL_PUBLIC_BASE}?t=${encodeURIComponent(s)}&p=${encodeURIComponent(p)}&k=${encodeURIComponent(k)}`;
 }
 
 export async function getWorkshopPortalStatus(): Promise<WorkshopPortalStatus> {
@@ -56,11 +73,51 @@ export async function setWorkshopPortalSlug(slug: string): Promise<string> {
   return normalized;
 }
 
+function byteSize(obj: unknown): number {
+  return new TextEncoder().encode(JSON.stringify(obj)).length;
+}
+
+function fitSnapshotToBudget(snapshot: {
+  business_name: string;
+  workshop_slug: string;
+  logo_data_url?: string | null;
+  vehicles: WorkshopPortalVehicle[];
+  pushed_at: string;
+}) {
+  if (byteSize(snapshot) <= TARGET_MAX_SNAPSHOT_BYTES) return snapshot;
+
+  // Recorta progresivamente la profundidad de historial para mantenerse bajo 600 KB.
+  const tiers: [number, number][] = [
+    [30, 12],
+    [15, 6],
+    [8, 4],
+    [4, 2],
+  ];
+
+  let current = snapshot;
+  for (const [maxOrders, maxInspections] of tiers) {
+    current = {
+      ...current,
+      vehicles: current.vehicles.map((v) => ({
+        ...v,
+        orders: v.orders.slice(0, maxOrders),
+        inspections: v.inspections.slice(0, maxInspections),
+      })),
+    };
+    if (byteSize(current) <= TARGET_MAX_SNAPSHOT_BYTES) return current;
+  }
+
+  if (current.logo_data_url) {
+    current = { ...current, logo_data_url: null };
+  }
+  return current;
+}
+
 export async function buildWorkshopPortalSnapshot(): Promise<{
   business_name: string;
   workshop_slug: string;
   logo_data_url?: string | null;
-  vehicles: Awaited<ReturnType<typeof buildWorkshopPortalVehicles>>;
+  vehicles: WorkshopPortalVehicle[];
   pushed_at: string;
 }> {
   const [businessName, slugSetting, vehicles, logoDataUrl] = await Promise.all([
@@ -72,13 +129,13 @@ export async function buildWorkshopPortalSnapshot(): Promise<{
   const workshop_slug = workshopSlugify(
     slugSetting?.trim() || businessName?.trim() || "taller",
   );
-  return {
+  return fitSnapshotToBudget({
     business_name: businessName?.trim() || "Taller",
     workshop_slug,
     logo_data_url: logoDataUrl,
     vehicles,
     pushed_at: new Date().toISOString(),
-  };
+  });
 }
 
 function friendlyPushError(raw: string): string {

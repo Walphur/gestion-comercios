@@ -182,6 +182,7 @@ export interface Vehicle {
   year: number | null;
   odometer_km: number | null;
   notes: string | null;
+  share_code?: string | null;
   active: number;
   created_at: string;
   updated_at: string;
@@ -381,6 +382,7 @@ export interface ServiceOrder {
   vehicle_plate?: string | null;
   vehicle_brand?: string | null;
   vehicle_model?: string | null;
+  vehicle_share_code?: string | null;
   odometer_km: number | null;
   /** Día del trabajo (YYYY-MM-DD). Visible en listado, ficha e impresión. */
   service_date: string | null;

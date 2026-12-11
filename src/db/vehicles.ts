@@ -1,5 +1,6 @@
 import type { CustomerInput, Vehicle, VehicleInput } from "../types";
 import { notifyWorkshopSync } from "../lib/workshopSync";
+import { generateVehicleShareCode, normalizeShareCode } from "../lib/vehicleShareCode";
 import { createCustomer } from "./customers";
 import { getDb } from "./index";
 import { withImmediateTransaction } from "./tx";
@@ -63,10 +64,11 @@ export async function createVehicle(input: VehicleInput): Promise<number> {
   const plate = input.plate.trim().toUpperCase();
   if (!plate) throw new Error("Indicá la patente del vehículo.");
   const db = await getDb();
+  const shareCode = generateVehicleShareCode();
   const res = await db.execute(
     `INSERT INTO vehicles
-       (customer_id, plate, kind, brand, model, year, odometer_km, notes)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+       (customer_id, plate, kind, brand, model, year, odometer_km, notes, share_code)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
     [
       input.customer_id,
       plate,
@@ -76,11 +78,49 @@ export async function createVehicle(input: VehicleInput): Promise<number> {
       input.year ?? null,
       input.odometer_km ?? null,
       input.notes?.trim() || null,
+      shareCode,
     ],
   );
   const id = res.lastInsertId as number;
   void notifyWorkshopSync("vehicle", id);
   return id;
+}
+
+/** Garantiza que el vehículo tenga un share_code y lo devuelve. */
+export async function ensureVehicleShareCode(vehicleId: number): Promise<string> {
+  const db = await getDb();
+  const rows = await db.select<{ share_code: string | null }[]>(
+    `SELECT share_code FROM vehicles WHERE id = $1`,
+    [vehicleId],
+  );
+  const existing = normalizeShareCode(rows[0]?.share_code);
+  if (existing.length >= 6) return existing;
+  const code = generateVehicleShareCode();
+  await db.execute(
+    `UPDATE vehicles SET share_code = $1 WHERE id = $2 AND (share_code IS NULL OR TRIM(share_code) = '')`,
+    [code, vehicleId],
+  );
+  const after = await db.select<{ share_code: string | null }[]>(
+    `SELECT share_code FROM vehicles WHERE id = $1`,
+    [vehicleId],
+  );
+  return normalizeShareCode(after[0]?.share_code) || code;
+}
+
+/** Backfill de share_code para vehículos existentes que todavía no tienen código. */
+export async function backfillVehicleShareCodes(): Promise<number> {
+  const db = await getDb();
+  const missing = await db.select<{ id: number }[]>(
+    `SELECT id FROM vehicles WHERE share_code IS NULL OR TRIM(share_code) = ''`,
+  );
+  for (const row of missing) {
+    const code = generateVehicleShareCode();
+    await db.execute(
+      `UPDATE vehicles SET share_code = $1 WHERE id = $2 AND (share_code IS NULL OR TRIM(share_code) = '')`,
+      [code, row.id],
+    );
+  }
+  return missing.length;
 }
 
 /** Alta del cliente y, si viene, su vehículo, en una sola transacción. */

@@ -1,16 +1,44 @@
 import type { PortalEnv } from "./portal";
 import { portalCorsOrigin, portalOptions, verifyLicenseDeviceToken } from "./portal";
 import { modalityGate } from "./modality";
-
-type D1Database = any;
+import { clientIp as resolveClientIp, timingSafeEqual } from "./security";
 
 const MAX_WORKSHOP_PUSH_BYTES = 600_000;
-const MAX_ORDERS = 3000;
+const MAX_ORDERS_PER_VEHICLE = 60;
+const MAX_INSPECTIONS_PER_VEHICLE = 25;
 const MAX_ITEMS_PER_ORDER = 40;
 const LOOKUP_RATE = 30;
 const LOOKUP_WINDOW_MS = 60_000;
 
 const lookupBuckets = new Map<string, { count: number; resetAt: number }>();
+
+const ALLOWED_PCT_KEYS = new Set([
+  "amortiguadores_del",
+  "amortiguadores_tras",
+  "discos_freno",
+  "pastillas_freno",
+  "discos_freno_tras",
+  "pastillas_freno_tras",
+]);
+
+const ALLOWED_TEXT_KEYS = new Set([
+  "resortes",
+  "ruleman_del",
+  "ruleman_tras",
+  "fuelle_direccion",
+  "aceite_motor",
+  "aceite_transmision",
+  "aceite_direccion",
+  "abs",
+  "llantas",
+  "neumaticos",
+]);
+
+const ALLOWED_TOGGLE_KEYS = new Set(["presion_aceite", "luces_ext", "check_engine"]);
+
+const ALLOWED_OBS_KEYS = new Set(["tren", "fluidos", "tablero", "general"]);
+
+const ALLOWED_TIRE_POS = new Set(["fl", "fr", "rl", "rr", "spare"]);
 
 function json(data: unknown, status = 200, origin?: string | null): Response {
   const headers: Record<string, string> = {
@@ -18,20 +46,13 @@ function json(data: unknown, status = 200, origin?: string | null): Response {
     "access-control-allow-origin": portalCorsOrigin(origin) || "*",
     "access-control-allow-headers": "content-type, authorization",
     "access-control-allow-methods": "GET, POST, OPTIONS",
+    "cache-control": "no-store",
   };
   return new Response(JSON.stringify(data), { status, headers });
 }
 
 function err(message: string, code: string, status = 400, origin?: string | null): Response {
   return json({ ok: false, error: code, message }, status, origin);
-}
-
-function clientIp(req: Request): string {
-  return (
-    req.headers.get("cf-connecting-ip") ||
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    "unknown"
-  );
 }
 
 function rateLimit(key: string, limit: number, windowMs: number): boolean {
@@ -50,8 +71,8 @@ function normalizePlate(raw: string): string {
   return raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
-function normalizeDocument(raw: string): string {
-  return raw.replace(/\D/g, "");
+function normalizeShareCode(raw: string): string {
+  return raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
 function slugify(raw: string): string {
@@ -65,10 +86,17 @@ function slugify(raw: string): string {
   return base || "taller";
 }
 
+function fromWalqoWeb(req: Request, env: PortalEnv): boolean {
+  const secret = env.WEB_SERVICE_SECRET?.trim();
+  const header = req.headers.get("x-walqo-web-secret") || "";
+  return Boolean(secret) && timingSafeEqual(header, secret!);
+}
+
 export interface WorkshopPortalOrderItem {
   name: string;
   qty: number;
   is_labor: boolean;
+  assignee?: string | null;
 }
 
 export interface WorkshopPortalOrder {
@@ -77,21 +105,29 @@ export interface WorkshopPortalOrder {
   title: string;
   status: string;
   odometer_km?: number | null;
+  performed_by?: string | null;
   items: WorkshopPortalOrderItem[];
 }
 
-export interface WorkshopPortalQuoteItem {
-  name: string;
-  qty: number;
+export interface WorkshopPortalTireEntry {
+  pos: string;
+  label: string;
+  pct: number;
+  faults?: string[];
+  note?: string;
 }
 
-export interface WorkshopPortalQuote {
-  quote_number: string;
-  date: string;
-  status: string;
-  valid_until?: string | null;
-  total?: number | null;
-  items: WorkshopPortalQuoteItem[];
+export interface WorkshopPortalChecklist {
+  pct?: Record<string, number>;
+  bad?: Record<string, boolean>;
+  text?: Record<string, string>;
+  toggles?: Record<string, boolean>;
+  components?: string[];
+  findings?: string[];
+  tires?: WorkshopPortalTireEntry[];
+  motivo?: string;
+  fuel_pct?: number;
+  obs_public?: Record<string, string>;
 }
 
 export interface WorkshopPortalInspection {
@@ -102,21 +138,20 @@ export interface WorkshopPortalInspection {
   fuel_level?: string | null;
   exterior_condition?: string | null;
   interior_condition?: string | null;
-  belongings?: string | null;
   customer_reported?: string | null;
   notes?: string | null;
   received_by?: string | null;
+  checklist?: WorkshopPortalChecklist | null;
 }
 
 export interface WorkshopPortalVehicle {
   plate: string;
   plate_norm: string;
+  share_code: string;
   brand?: string | null;
   model?: string | null;
   year?: number | null;
-  document_norm?: string | null;
   orders: WorkshopPortalOrder[];
-  quotes: WorkshopPortalQuote[];
   inspections: WorkshopPortalInspection[];
 }
 
@@ -137,12 +172,6 @@ const STATUS_LABELS: Record<string, string> = {
   cancelled: "Cancelada",
 };
 
-const QUOTE_STATUS_LABELS: Record<string, string> = {
-  sent: "Enviado",
-  approved: "Aprobado",
-  converted: "Aprobado / convertido",
-};
-
 function sanitizeText(raw: unknown, max: number): string | null {
   if (typeof raw !== "string") return null;
   const t = raw.trim();
@@ -157,11 +186,7 @@ function sanitizeLogoDataUrl(raw: unknown): string | undefined {
   return s;
 }
 
-function sanitizeItems(
-  itemsRaw: unknown,
-  max: number,
-  withLabor = false,
-): WorkshopPortalOrderItem[] {
+function sanitizeItems(itemsRaw: unknown, max: number): WorkshopPortalOrderItem[] {
   if (!Array.isArray(itemsRaw)) return [];
   const items: WorkshopPortalOrderItem[] = [];
   for (const it of itemsRaw.slice(0, max)) {
@@ -169,13 +194,154 @@ function sanitizeItems(
     const ir = it as Record<string, unknown>;
     const name = typeof ir.name === "string" ? ir.name.trim().slice(0, 160) : "";
     if (!name) continue;
+    const assignee = sanitizeText(ir.assignee, 80);
     items.push({
       name,
       qty: typeof ir.qty === "number" && Number.isFinite(ir.qty) ? ir.qty : 1,
-      is_labor: withLabor ? ir.is_labor === true || ir.is_labor === 1 : false,
+      is_labor: ir.is_labor === true || ir.is_labor === 1,
+      ...(assignee ? { assignee } : {}),
     });
   }
   return items;
+}
+
+function sanitizeChecklist(raw: unknown): WorkshopPortalChecklist | null {
+  if (!raw || typeof raw !== "object") return null;
+  const src = raw as Record<string, unknown>;
+  const out: WorkshopPortalChecklist = {};
+  let hasAny = false;
+
+  if (src.pct && typeof src.pct === "object") {
+    const pct: Record<string, number> = {};
+    for (const [k, v] of Object.entries(src.pct as Record<string, unknown>)) {
+      if (!ALLOWED_PCT_KEYS.has(k)) continue;
+      if (typeof v === "number" && Number.isFinite(v)) {
+        pct[k] = Math.max(0, Math.min(100, Math.round(v)));
+      }
+    }
+    if (Object.keys(pct).length > 0) {
+      out.pct = pct;
+      hasAny = true;
+    }
+  }
+
+  if (src.bad && typeof src.bad === "object") {
+    const bad: Record<string, boolean> = {};
+    for (const [k, v] of Object.entries(src.bad as Record<string, unknown>)) {
+      if (!ALLOWED_PCT_KEYS.has(k) && !ALLOWED_TEXT_KEYS.has(k)) continue;
+      if (v === true) bad[k] = true;
+    }
+    if (Object.keys(bad).length > 0) {
+      out.bad = bad;
+      hasAny = true;
+    }
+  }
+
+  if (src.text && typeof src.text === "object") {
+    const text: Record<string, string> = {};
+    for (const [k, v] of Object.entries(src.text as Record<string, unknown>)) {
+      if (!ALLOWED_TEXT_KEYS.has(k)) continue;
+      const clean = sanitizeText(v, 160);
+      if (clean) text[k] = clean;
+    }
+    if (Object.keys(text).length > 0) {
+      out.text = text;
+      hasAny = true;
+    }
+  }
+
+  if (src.toggles && typeof src.toggles === "object") {
+    const toggles: Record<string, boolean> = {};
+    for (const [k, v] of Object.entries(src.toggles as Record<string, unknown>)) {
+      if (!ALLOWED_TOGGLE_KEYS.has(k)) continue;
+      if (typeof v === "boolean") toggles[k] = v;
+    }
+    if (Object.keys(toggles).length > 0) {
+      out.toggles = toggles;
+      hasAny = true;
+    }
+  }
+
+  if (Array.isArray(src.components)) {
+    const components = src.components
+      .map((c) => sanitizeText(c, 80))
+      .filter((c): c is string => Boolean(c))
+      .slice(0, 40);
+    if (components.length > 0) {
+      out.components = components;
+      hasAny = true;
+    }
+  }
+
+  if (Array.isArray(src.findings)) {
+    const findings = src.findings
+      .map((f) => sanitizeText(f, 180))
+      .filter((f): f is string => Boolean(f))
+      .slice(0, 40);
+    if (findings.length > 0) {
+      out.findings = findings;
+      hasAny = true;
+    }
+  }
+
+  if (Array.isArray(src.tires)) {
+    const tires: WorkshopPortalTireEntry[] = [];
+    for (const item of src.tires.slice(0, 6)) {
+      if (!item || typeof item !== "object") continue;
+      const t = item as Record<string, unknown>;
+      const pos = typeof t.pos === "string" && ALLOWED_TIRE_POS.has(t.pos) ? t.pos : null;
+      const label = sanitizeText(t.label, 24);
+      if (!pos || !label) continue;
+      const pct =
+        typeof t.pct === "number" && Number.isFinite(t.pct)
+          ? Math.max(0, Math.min(100, Math.round(t.pct)))
+          : 100;
+      const faults = Array.isArray(t.faults)
+        ? t.faults
+            .map((f) => sanitizeText(f, 40))
+            .filter((f): f is string => Boolean(f))
+            .slice(0, 8)
+        : [];
+      const note = sanitizeText(t.note, 120);
+      tires.push({
+        pos,
+        label,
+        pct,
+        ...(faults.length ? { faults } : {}),
+        ...(note ? { note } : {}),
+      });
+    }
+    if (tires.length > 0) {
+      out.tires = tires;
+      hasAny = true;
+    }
+  }
+
+  const motivo = sanitizeText(src.motivo, 240);
+  if (motivo) {
+    out.motivo = motivo;
+    hasAny = true;
+  }
+
+  if (typeof src.fuel_pct === "number" && Number.isFinite(src.fuel_pct)) {
+    out.fuel_pct = Math.max(0, Math.min(100, Math.round(src.fuel_pct)));
+    hasAny = true;
+  }
+
+  if (src.obs_public && typeof src.obs_public === "object") {
+    const obs: Record<string, string> = {};
+    for (const [k, v] of Object.entries(src.obs_public as Record<string, unknown>)) {
+      if (!ALLOWED_OBS_KEYS.has(k)) continue;
+      const clean = sanitizeText(v, 400);
+      if (clean) obs[k] = clean;
+    }
+    if (Object.keys(obs).length > 0) {
+      out.obs_public = obs;
+      hasAny = true;
+    }
+  }
+
+  return hasAny ? out : null;
 }
 
 function sanitizeWorkshopPayload(raw: unknown): WorkshopPortalPayload | null {
@@ -192,15 +358,18 @@ function sanitizeWorkshopPayload(raw: unknown): WorkshopPortalPayload | null {
       typeof row.plate_norm === "string"
         ? normalizePlate(row.plate_norm)
         : normalizePlate(plate);
-    if (!plateNorm) continue;
+    const shareCode =
+      typeof row.share_code === "string" ? normalizeShareCode(row.share_code) : "";
+    if (!plateNorm || shareCode.length < 6 || shareCode.length > 16) continue;
 
     const ordersRaw = Array.isArray(row.orders) ? row.orders : [];
     const orders: WorkshopPortalOrder[] = [];
-    for (const ord of ordersRaw.slice(0, MAX_ORDERS)) {
+    for (const ord of ordersRaw.slice(0, MAX_ORDERS_PER_VEHICLE)) {
       if (!ord || typeof ord !== "object") continue;
       const or = ord as Record<string, unknown>;
       const status = typeof or.status === "string" ? or.status : "pending";
       if (status === "cancelled") continue;
+      const performedBy = sanitizeText(or.performed_by, 140);
       orders.push({
         order_number:
           typeof or.order_number === "string" ? or.order_number.slice(0, 32) : "—",
@@ -211,43 +380,21 @@ function sanitizeWorkshopPayload(raw: unknown): WorkshopPortalPayload | null {
           typeof or.odometer_km === "number" && Number.isFinite(or.odometer_km)
             ? or.odometer_km
             : null,
-        items: sanitizeItems(or.items, MAX_ITEMS_PER_ORDER, true),
+        ...(performedBy ? { performed_by: performedBy } : {}),
+        items: sanitizeItems(or.items, MAX_ITEMS_PER_ORDER),
       });
     }
     orders.sort((a, b) => (a.date < b.date ? 1 : -1));
 
-    const quotesRaw = Array.isArray(row.quotes) ? row.quotes : [];
-    const quotes: WorkshopPortalQuote[] = [];
-    for (const q of quotesRaw.slice(0, 40)) {
-      if (!q || typeof q !== "object") continue;
-      const qr = q as Record<string, unknown>;
-      const status = typeof qr.status === "string" ? qr.status : "sent";
-      if (status === "draft" || status === "rejected") continue;
-      quotes.push({
-        quote_number:
-          typeof qr.quote_number === "string" ? qr.quote_number.slice(0, 32) : "—",
-        date: typeof qr.date === "string" ? qr.date.slice(0, 40) : "",
-        status,
-        valid_until:
-          typeof qr.valid_until === "string" ? qr.valid_until.slice(0, 40) : null,
-        total:
-          typeof qr.total === "number" && Number.isFinite(qr.total) ? qr.total : null,
-        items: sanitizeItems(qr.items, MAX_ITEMS_PER_ORDER, false).map((it) => ({
-          name: it.name,
-          qty: it.qty,
-        })),
-      });
-    }
-    quotes.sort((a, b) => (a.date < b.date ? 1 : -1));
-
     const inspectionsRaw = Array.isArray(row.inspections) ? row.inspections : [];
     const inspections: WorkshopPortalInspection[] = [];
-    for (const ins of inspectionsRaw.slice(0, 30)) {
+    for (const ins of inspectionsRaw.slice(0, MAX_INSPECTIONS_PER_VEHICLE)) {
       if (!ins || typeof ins !== "object") continue;
       const ir = ins as Record<string, unknown>;
       const number =
         typeof ir.inspection_number === "string" ? ir.inspection_number.slice(0, 32) : "";
       if (!number) continue;
+      const checklist = sanitizeChecklist(ir.checklist);
       inspections.push({
         inspection_number: number,
         date: typeof ir.date === "string" ? ir.date.slice(0, 40) : "",
@@ -257,36 +404,30 @@ function sanitizeWorkshopPayload(raw: unknown): WorkshopPortalPayload | null {
             ? ir.odometer_km
             : null,
         fuel_level: sanitizeText(ir.fuel_level, 120),
-        exterior_condition: sanitizeText(ir.exterior_condition, 800),
-        interior_condition: sanitizeText(ir.interior_condition, 800),
-        belongings: sanitizeText(ir.belongings, 800),
-        customer_reported: sanitizeText(ir.customer_reported, 800),
-        notes: sanitizeText(ir.notes, 800),
+        exterior_condition: sanitizeText(ir.exterior_condition, 600),
+        interior_condition: sanitizeText(ir.interior_condition, 600),
+        customer_reported: sanitizeText(ir.customer_reported, 600),
+        notes: sanitizeText(ir.notes, 600),
         received_by: sanitizeText(ir.received_by, 120),
+        ...(checklist ? { checklist } : {}),
       });
     }
     inspections.sort((a, b) => (a.date < b.date ? 1 : -1));
 
-    if (orders.length === 0 && quotes.length === 0 && inspections.length === 0) continue;
-
-    const docNorm =
-      typeof row.document_norm === "string"
-        ? normalizeDocument(row.document_norm)
-        : "";
+    if (orders.length === 0 && inspections.length === 0) continue;
 
     vehicles.push({
       plate: plate || plateNorm,
       plate_norm: plateNorm,
+      share_code: shareCode,
       brand: typeof row.brand === "string" ? row.brand.slice(0, 64) : null,
       model: typeof row.model === "string" ? row.model.slice(0, 64) : null,
       year:
         typeof row.year === "number" && Number.isFinite(row.year)
           ? Math.floor(row.year)
           : null,
-      document_norm: docNorm || null,
-      orders: orders.slice(0, 80),
-      quotes: quotes.slice(0, 40),
-      inspections: inspections.slice(0, 30),
+      orders: orders.slice(0, MAX_ORDERS_PER_VEHICLE),
+      inspections: inspections.slice(0, MAX_INSPECTIONS_PER_VEHICLE),
     });
   }
 
@@ -303,6 +444,44 @@ function sanitizeWorkshopPayload(raw: unknown): WorkshopPortalPayload | null {
   };
 }
 
+async function assertLicenseModality(
+  env: PortalEnv,
+  licenseId: string,
+  surface: "desktop" | "web",
+  origin: string | null,
+): Promise<Response | null> {
+  let modalityRow: {
+    modality?: string | null;
+    billing_type?: string | null;
+    plan?: string | null;
+  } | null;
+  try {
+    modalityRow = await env.DB.prepare(
+      `SELECT modality, billing_type, plan FROM licenses WHERE id = ?1`,
+    )
+      .bind(licenseId)
+      .first();
+  } catch {
+    modalityRow = await env.DB.prepare(`SELECT billing_type, plan FROM licenses WHERE id = ?1`)
+      .bind(licenseId)
+      .first();
+  }
+  let rubro: string | null = null;
+  try {
+    const account = await env.DB.prepare(
+      `SELECT rubro FROM accounts WHERE license_id = ?1 ORDER BY verified DESC, created_at ASC LIMIT 1`,
+    )
+      .bind(licenseId)
+      .first<{ rubro: string | null }>();
+    rubro = account?.rubro ?? null;
+  } catch {
+    rubro = null;
+  }
+  const blocked = modalityGate(modalityRow ?? {}, surface, rubro);
+  if (blocked) return err(blocked.message, "wrong_modality", 403, origin);
+  return null;
+}
+
 async function resolvePushLicense(
   env: PortalEnv,
   body: {
@@ -311,7 +490,26 @@ async function resolvePushLicense(
     machine_id?: string;
   },
   origin: string | null,
+  web = false,
 ): Promise<{ licenseId: string } | Response> {
+  if (web) {
+    const key =
+      typeof body.license_key === "string" ? body.license_key.trim().toUpperCase() : "";
+    if (!key) {
+      return err("Falta la licencia de la cuenta WalQo Web.", "bad_request", 400, origin);
+    }
+    const license = await env.DB.prepare(
+      "SELECT id, revoked FROM licenses WHERE license_key = ?1",
+    )
+      .bind(key)
+      .first<{ id: string; revoked: number }>();
+    if (!license) return err("Licencia incorrecta", "invalid_key", 404, origin);
+    if (license.revoked) return err("Licencia revocada", "revoked", 403, origin);
+    const modalityErr = await assertLicenseModality(env, license.id, "web", origin);
+    if (modalityErr) return modalityErr;
+    return { licenseId: license.id };
+  }
+
   const machineId = (body.machine_id || "").trim();
   if (machineId.length < 8) {
     return err("Faltan datos de dispositivo", "bad_request", 400, origin);
@@ -349,24 +547,8 @@ async function resolvePushLicense(
     licenseId = license.id;
   }
 
-  let modalityRow: {
-    modality?: string | null;
-    billing_type?: string | null;
-    plan?: string | null;
-  } | null;
-  try {
-    modalityRow = await env.DB.prepare(
-      `SELECT modality, billing_type, plan FROM licenses WHERE id = ?1`,
-    )
-      .bind(licenseId)
-      .first();
-  } catch {
-    modalityRow = await env.DB.prepare(`SELECT billing_type, plan FROM licenses WHERE id = ?1`)
-      .bind(licenseId)
-      .first();
-  }
-  const blocked = modalityGate(modalityRow ?? {}, "desktop");
-  if (blocked) return err(blocked.message, "wrong_modality", 403, origin);
+  const modalityErr = await assertLicenseModality(env, licenseId, "desktop", origin);
+  if (modalityErr) return modalityErr;
 
   const activation = await env.DB.prepare(
     "SELECT id FROM activations WHERE license_id = ?1 AND machine_id = ?2",
@@ -386,7 +568,8 @@ export function workshopPortalOptions(req: Request): Response {
 
 export async function handleWorkshopPortalPush(req: Request, env: PortalEnv): Promise<Response> {
   const origin = req.headers.get("origin");
-  const ip = clientIp(req);
+  const web = fromWalqoWeb(req, env);
+  const ip = resolveClientIp(req, env);
   if (!rateLimit(`workshop-push:${ip}`, 40, 60_000)) {
     return err("Demasiadas subidas. Esperá un momento.", "rate_limited", 429, origin);
   }
@@ -408,7 +591,7 @@ export async function handleWorkshopPortalPush(req: Request, env: PortalEnv): Pr
     return err("JSON inválido", "bad_json", 400, origin);
   }
 
-  const resolved = await resolvePushLicense(env, body, origin);
+  const resolved = await resolvePushLicense(env, body, origin, web);
   if (resolved instanceof Response) return resolved;
 
   const snapshot = sanitizeWorkshopPayload(body.snapshot ?? body);
@@ -443,7 +626,8 @@ export async function handleWorkshopPortalPush(req: Request, env: PortalEnv): Pr
 export async function handleWorkshopPortalInfo(req: Request, env: PortalEnv): Promise<Response> {
   const origin = req.headers.get("origin");
   const url = new URL(req.url);
-  const slug = slugify(url.searchParams.get("slug") || url.searchParams.get("t") || "");
+  const rawSlug = (url.searchParams.get("slug") || url.searchParams.get("t") || "").trim();
+  const slug = rawSlug ? slugify(rawSlug) : "";
   if (!slug) return err("Falta el código del taller", "bad_request", 400, origin);
 
   const row = await env.DB.prepare(
@@ -476,20 +660,39 @@ export async function handleWorkshopPortalInfo(req: Request, env: PortalEnv): Pr
   );
 }
 
+const GENERIC_NOT_FOUND_MESSAGE =
+  "No encontramos un historial con esa patente y código. Revisá los datos e intentá de nuevo.";
+
 export async function handleWorkshopPortalLookup(req: Request, env: PortalEnv): Promise<Response> {
   const origin = req.headers.get("origin");
-  const ip = clientIp(req);
+  const ip = resolveClientIp(req, env);
   if (!rateLimit(`workshop-lookup:${ip}`, LOOKUP_RATE, LOOKUP_WINDOW_MS)) {
     return err("Demasiados intentos. Esperá un minuto.", "rate_limited", 429, origin);
   }
 
   const url = new URL(req.url);
-  const slug = slugify(url.searchParams.get("slug") || url.searchParams.get("t") || "");
-  const query = (url.searchParams.get("q") || url.searchParams.get("query") || "").trim();
-  const mode = (url.searchParams.get("mode") || "plate").toLowerCase();
+  const rawSlug = (url.searchParams.get("slug") || url.searchParams.get("t") || "").trim();
+  const slug = rawSlug ? slugify(rawSlug) : "";
+  const rawPlate = (
+    url.searchParams.get("p") ||
+    url.searchParams.get("patente") ||
+    url.searchParams.get("plate") ||
+    ""
+  ).trim();
+  const rawCode = (
+    url.searchParams.get("k") ||
+    url.searchParams.get("codigo") ||
+    url.searchParams.get("code") ||
+    ""
+  ).trim();
 
   if (!slug) return err("Falta el código del taller", "bad_request", 400, origin);
-  if (!query) return err("Ingresá patente o DNI", "bad_request", 400, origin);
+
+  const plateNorm = normalizePlate(rawPlate);
+  const codeNorm = normalizeShareCode(rawCode);
+  if (!plateNorm || !codeNorm) {
+    return err("Ingresá la patente y el código de acceso.", "bad_request", 400, origin);
+  }
 
   const row = await env.DB.prepare(
     `SELECT payload, business_name, updated_at FROM workshop_portal_snapshots WHERE workshop_slug = ?1`,
@@ -498,7 +701,17 @@ export async function handleWorkshopPortalLookup(req: Request, env: PortalEnv): 
     .first<{ payload: string; business_name: string | null; updated_at: string }>();
 
   if (!row) {
-    return err("Taller no encontrado o sin historial publicado.", "not_found", 404, origin);
+    // Error genérico: no revela detalles del taller ni de patentes.
+    return json(
+      {
+        ok: true,
+        found: false,
+        message: GENERIC_NOT_FOUND_MESSAGE,
+        vehicles: [],
+      },
+      200,
+      origin,
+    );
   }
 
   let payload: WorkshopPortalPayload;
@@ -508,23 +721,23 @@ export async function handleWorkshopPortalLookup(req: Request, env: PortalEnv): 
     return err("Datos del taller corruptos", "server_error", 500, origin);
   }
 
-  const plateNorm = normalizePlate(query);
-  const docNorm = normalizeDocument(query);
   const matches: WorkshopPortalVehicle[] = [];
+  let compared = false;
 
   for (const v of payload.vehicles || []) {
-    if (mode === "document" || mode === "dni") {
-      if (docNorm && v.document_norm === docNorm) matches.push(v);
-    } else if (plateNorm && v.plate_norm === plateNorm) {
+    if (v.plate_norm !== plateNorm) continue;
+    const storedCode =
+      typeof v.share_code === "string" ? normalizeShareCode(v.share_code) : "";
+    if (!storedCode) continue;
+    compared = true;
+    if (timingSafeEqual(storedCode, codeNorm)) {
       matches.push(v);
     }
   }
 
-  // Si buscaron patente y no hubo match, probar DNI por si pegaron el documento.
-  if (matches.length === 0 && plateNorm.length >= 6 && /^\d+$/.test(plateNorm)) {
-    for (const v of payload.vehicles || []) {
-      if (v.document_norm === plateNorm) matches.push(v);
-    }
+  // Comparación dummy para evitar diferencia de tiempo cuando la patente no existe.
+  if (!compared) {
+    timingSafeEqual(codeNorm, "00000000");
   }
 
   if (matches.length === 0) {
@@ -532,7 +745,9 @@ export async function handleWorkshopPortalLookup(req: Request, env: PortalEnv): 
       {
         ok: true,
         found: false,
+        message: GENERIC_NOT_FOUND_MESSAGE,
         business_name: row.business_name || payload.business_name || "Taller",
+        logo_data_url: sanitizeLogoDataUrl(payload.logo_data_url),
         updated_at: row.updated_at,
         vehicles: [],
       },
@@ -543,18 +758,37 @@ export async function handleWorkshopPortalLookup(req: Request, env: PortalEnv): 
 
   const vehicles = matches.map((v) => ({
     plate: v.plate,
-    brand: v.brand,
-    model: v.model,
-    year: v.year,
-    orders: v.orders.map((o) => ({
-      ...o,
+    brand: v.brand ?? null,
+    model: v.model ?? null,
+    year: v.year ?? null,
+    orders: (v.orders || []).map((o) => ({
+      order_number: o.order_number,
+      date: o.date,
+      title: o.title,
+      status: o.status,
       status_label: STATUS_LABELS[o.status] || o.status,
+      odometer_km: o.odometer_km ?? null,
+      ...(o.performed_by ? { performed_by: o.performed_by } : {}),
+      items: (o.items || []).map((it) => ({
+        name: it.name,
+        qty: it.qty,
+        is_labor: Boolean(it.is_labor),
+        ...(it.assignee ? { assignee: it.assignee } : {}),
+      })),
     })),
-    quotes: (v.quotes || []).map((q) => ({
-      ...q,
-      status_label: QUOTE_STATUS_LABELS[q.status] || q.status,
+    inspections: (v.inspections || []).map((ins) => ({
+      inspection_number: ins.inspection_number,
+      date: ins.date,
+      order_number: ins.order_number ?? null,
+      odometer_km: ins.odometer_km ?? null,
+      fuel_level: ins.fuel_level ?? null,
+      exterior_condition: ins.exterior_condition ?? null,
+      interior_condition: ins.interior_condition ?? null,
+      customer_reported: ins.customer_reported ?? null,
+      notes: ins.notes ?? null,
+      received_by: ins.received_by ?? null,
+      ...(ins.checklist ? { checklist: sanitizeChecklist(ins.checklist) } : {}),
     })),
-    inspections: v.inspections || [],
   }));
 
   return json(

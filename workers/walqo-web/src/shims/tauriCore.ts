@@ -7,7 +7,6 @@ import { NATIVE_COMMANDS } from "../native";
 const IGNORED_ON_WEB = new Set([
   "tn_enqueue_stock_push_many",
   "queue_workshop_export",
-  "workshop_portal_push",
   "owner_portal_push",
 ]);
 
