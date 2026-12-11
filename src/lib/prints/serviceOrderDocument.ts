@@ -1,3 +1,4 @@
+import QRCode from "qrcode";
 import type { ServiceOrder, ServiceOrderItem, VehicleInspection } from "../../types";
 import { loadPrintBranding } from "../../config/printBranding";
 import { formatDateShort, formatMoney, formatQty } from "../format";
@@ -193,14 +194,60 @@ function renderCroquisSection(marks: WorkshopBodyMark[]): string {
   </div>`;
 }
 
+export interface ServiceOrderPortalAccess {
+  url: string;
+  plate: string;
+  shareCode: string;
+}
+
+function renderPortalQrSection(
+  access: ServiceOrderPortalAccess | null | undefined,
+  qrDataUrl: string | null,
+): string {
+  if (!access || !qrDataUrl) return "";
+  const plateClean = access.plate.trim().toUpperCase();
+  const codeClean = access.shareCode.trim().toUpperCase();
+  return `<div class="so-portal-card">
+    <img class="so-portal-qr" src="${qrDataUrl}" alt="QR historial del vehículo ${escapeHtml(plateClean)}" />
+    <div class="so-portal-info">
+      <div class="so-portal-title">Historia clínica del vehículo</div>
+      <p class="so-portal-desc">Escaneá el QR para ver los trabajos realizados y el detalle técnico de la revisión, o ingresá en <strong>walqo.pro/taller</strong> con estos datos:</p>
+      <div class="so-portal-creds">
+        <div class="so-portal-cred">
+          <span class="so-portal-cred-label">Patente</span>
+          <span class="so-portal-cred-value">${escapeHtml(plateClean)}</span>
+        </div>
+        <div class="so-portal-cred">
+          <span class="so-portal-cred-label">Código</span>
+          <span class="so-portal-cred-value so-portal-code">${escapeHtml(codeClean)}</span>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
 export async function printServiceOrderDocument(
   businessName: string,
   currency: string,
   order: ServiceOrder,
   items: ServiceOrderItem[],
   inspection?: VehicleInspection | null,
+  portalAccess?: ServiceOrderPortalAccess | null,
 ): Promise<void> {
   const branding = await loadPrintBranding(businessName);
+  let qrDataUrl: string | null = null;
+  if (portalAccess?.url && portalAccess.shareCode) {
+    try {
+      qrDataUrl = await QRCode.toDataURL(portalAccess.url, {
+        width: 220,
+        margin: 1,
+        errorCorrectionLevel: "M",
+        color: { dark: "#0f172a", light: "#ffffff" },
+      });
+    } catch {
+      qrDataUrl = null;
+    }
+  }
   const vehicle =
     order.vehicle_plate != null
       ? formatVehicleLabel({
@@ -288,6 +335,7 @@ export async function printServiceOrderDocument(
       <p class="grand">Total: ${formatMoney(order.total, currency)}</p>
     </div>
     ${renderNotesSection(uniqueNoteLines)}
+    ${renderPortalQrSection(portalAccess, qrDataUrl)}
     ${buildPrintFooter(branding)}
   `;
 
@@ -423,6 +471,70 @@ export async function printServiceOrderDocument(
      .so-croquis-list li { margin-top: 2px; }
 
      .so-notes-body { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
-     .so-note-line { margin: 0; line-height: 1.45; }`,
+     .so-note-line { margin: 0; line-height: 1.45; }
+
+     .so-portal-card {
+       display: flex;
+       align-items: center;
+       gap: 14px;
+       margin: 14px 0 8px;
+       padding: 10px 12px;
+       border: 1px solid #cbd5e1;
+       border-radius: 10px;
+       background: #f8fafc;
+       break-inside: avoid;
+     }
+     .so-portal-qr {
+       width: 104px;
+       height: 104px;
+       flex-shrink: 0;
+       border-radius: 6px;
+       border: 1px solid #e2e8f0;
+       background: #ffffff;
+       padding: 3px;
+     }
+     .so-portal-info { min-width: 0; flex: 1; }
+     .so-portal-title {
+       font-size: 12px;
+       font-weight: 800;
+       text-transform: uppercase;
+       letter-spacing: 0.04em;
+       color: #0f172a;
+       margin-bottom: 3px;
+     }
+     .so-portal-desc {
+       margin: 0 0 8px;
+       font-size: 11.5px;
+       line-height: 1.4;
+       color: #334155;
+     }
+     .so-portal-creds {
+       display: flex;
+       flex-wrap: wrap;
+       gap: 10px 18px;
+     }
+     .so-portal-cred {
+       display: flex;
+       flex-direction: column;
+       gap: 1px;
+     }
+     .so-portal-cred-label {
+       font-size: 10px;
+       font-weight: 700;
+       text-transform: uppercase;
+       letter-spacing: 0.05em;
+       color: #64748b;
+     }
+     .so-portal-cred-value {
+       font-size: 15px;
+       font-weight: 800;
+       color: #0f172a;
+       letter-spacing: 0.06em;
+     }
+     .so-portal-code {
+       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+       font-size: 16px;
+       letter-spacing: 0.14em;
+     }`,
   );
 }

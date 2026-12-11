@@ -3,74 +3,121 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Consultá el historial de reparaciones de tu vehículo en el taller." />
-  <title>WalQo — Historial del taller</title>
+  <meta name="description" content="Consultá la historia clínica, los trabajos realizados y las revisiones técnicas de tu vehículo." />
+  <title>WalQo — Historia clínica del vehículo</title>
   <link rel="icon" href="../favicon.ico" sizes="any" />
   <link rel="icon" href="../branding/walqo-mark.png" type="image/png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="taller.css" />
 </head>
 <body>
   <header class="top">
     <a class="brand" href="https://walqo.pro/" aria-label="WalQo">
-      <img src="../branding/walqo-mark.png" alt="" width="36" height="36" />
+      <img src="../branding/walqo-mark.png" alt="" width="32" height="32" />
       <span>Wal<span class="q">Q</span>o</span>
     </a>
+    <button
+      type="button"
+      id="btn-theme"
+      class="theme-toggle"
+      aria-label="Cambiar tema claro u oscuro"
+      title="Cambiar tema"
+    >
+      <span id="theme-label">Tema</span>
+    </button>
   </header>
 
   <main class="wrap">
+    <section id="view-loading" class="card loading-card" hidden aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <p class="loading-title">Cargando historia del vehículo…</p>
+      <p class="loading-sub">Consultando los trabajos y revisiones publicados por el taller.</p>
+    </section>
+
     <section id="view-search" class="card search-card">
       <div class="search-brand">
         <img id="biz-logo" class="biz-logo" alt="" hidden />
         <div class="min-w-0">
-          <p class="eyebrow">Portal del cliente</p>
-          <h1 id="biz-name">Mi taller</h1>
+          <p class="eyebrow">Historia clínica del vehículo</p>
+          <h1 id="biz-name">Taller</h1>
         </div>
       </div>
-      <p class="lead">Ingresá la patente o el DNI del titular para ver reparaciones, presupuestos y peritaje de ingreso.</p>
+      <p class="lead">
+        Ingresá la patente y el código de acceso de tu orden de servicio para ver los trabajos
+        realizados y el detalle técnico de la revisión.
+      </p>
 
-      <form id="search-form" class="form">
-        <label>
-          Patente o DNI
-          <input id="query" type="text" autocomplete="off" required placeholder="Ej. AB123CD o 30123456" />
-        </label>
-        <div class="mode-row">
-          <label class="mode-opt">
-            <input type="radio" name="mode" value="plate" checked />
-            Patente
-          </label>
-          <label class="mode-opt">
-            <input type="radio" name="mode" value="document" />
-            DNI
-          </label>
+      <form id="search-form" class="form" novalidate>
+        <div class="field">
+          <label for="plate">Patente</label>
+          <input
+            id="plate"
+            name="plate"
+            type="text"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            maxlength="16"
+            required
+            placeholder="Ej. AB123CD"
+          />
         </div>
-        <p id="search-error" class="error" hidden></p>
-        <button type="submit" class="btn-primary" id="btn-search">Buscar historial</button>
+
+        <div class="field">
+          <label for="code">Código de acceso</label>
+          <input
+            id="code"
+            name="code"
+            type="text"
+            class="code-input"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            maxlength="16"
+            required
+            placeholder="Ej. A7K9M2P4"
+          />
+          <p class="field-hint">Lo encontrás junto al QR de tu orden de servicio o en el mensaje del taller.</p>
+        </div>
+
+        <p id="search-error" class="error" role="alert" hidden></p>
+        <button type="submit" class="btn-primary" id="btn-search">Consultar historial</button>
       </form>
       <p id="sync-meta" class="hint">—</p>
     </section>
 
     <section id="view-results" hidden>
       <div class="results-head">
-        <button type="button" class="btn-text" id="btn-back">← Nueva búsqueda</button>
-        <div class="min-w-0">
+        <button type="button" class="btn-back" id="btn-back">← Nueva consulta</button>
+        <div class="results-workshop min-w-0">
           <img id="results-logo" class="biz-logo" alt="" hidden />
-          <p class="eyebrow" id="results-biz">Taller</p>
-          <h2 id="results-title">Historial</h2>
-          <p id="results-meta" class="meta">—</p>
+          <div class="min-w-0">
+            <p class="eyebrow" id="results-biz">Taller</p>
+            <h2 id="results-title">Historial del vehículo</h2>
+            <p id="results-meta" class="meta">—</p>
+          </div>
         </div>
       </div>
 
       <div id="not-found" class="card empty" hidden>
         <h3>Sin resultados</h3>
-        <p>No encontramos trabajos con ese dato. Revisá la patente o el DNI e intentá de nuevo.</p>
+        <p id="not-found-msg">
+          No encontramos un historial con esa patente y código. Revisá los datos e intentá de nuevo.
+        </p>
       </div>
 
       <div id="results-body" class="results-body" hidden></div>
     </section>
   </main>
+
+  <footer class="legal-foot">
+    <p>
+      Historial técnico publicado por el taller, sin precios ni datos personales. El acceso requiere
+      patente y código. <a href="../legal/privacidad.html">Política de privacidad</a>.
+    </p>
+  </footer>
 
   <script src="taller.js"></script>
 </body>

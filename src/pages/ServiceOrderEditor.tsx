@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Plus, Save, Trash2, ShoppingCart, Wrench, Printer, FileText, List, ClipboardList, Search, ClipboardCheck } from "lucide-react";
+import { ArrowLeft, Plus, Save, Trash2, ShoppingCart, Wrench, Printer, FileText, List, ClipboardList, Search, ClipboardCheck, MessageCircle } from "lucide-react";
 import {
   PageHeader,
   Card,
@@ -52,7 +52,14 @@ import QuickWriteChips, {
   SERVICE_ORDER_TITLE_CHIPS,
   SERVICE_ORDER_TITLE_CHIPS_TALLER,
 } from "../components/QuickWriteChips";
-import { getVehicle, updateVehicle } from "../db/vehicles";
+import { ensureVehicleShareCode, getVehicle, updateVehicle } from "../db/vehicles";
+import { getCustomer } from "../db/customers";
+import {
+  getWorkshopPortalStatus,
+  workshopVehiclePortalUrl,
+  type WorkshopPortalStatus,
+} from "../lib/workshopPortalPush";
+import { normalizePhoneForWhatsApp, openExternalUrl } from "../lib/openExternal";
 import {
   getLinkedDocumentsForOrder,
   getOrderPrefillFromAppointment,
@@ -132,6 +139,9 @@ export default function ServiceOrderEditor() {
     appointment: { id: number; title: string } | null;
   }>({ quote: null, appointment: null });
   const [linkedInspection, setLinkedInspection] = useState<VehicleInspection | null>(null);
+  const [portalStatus, setPortalStatus] = useState<WorkshopPortalStatus | null>(null);
+  const [vehicleShareCode, setVehicleShareCode] = useState<string | null>(null);
+  const [customerPhone, setCustomerPhone] = useState<string | null>(null);
   const usesOwnServices = rubro === "estetica" || rubro === "clinica" || rubro === "taller";
   const [serviceNames, setServiceNames] = useState<string[] | null>(null);
   const { methods: chargeMethods, surcharges: chargeSurcharges } = useChargePaymentOptions(
@@ -248,6 +258,62 @@ export default function ServiceOrderEditor() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!usesVehicles) return;
+    let cancelled = false;
+    void getWorkshopPortalStatus()
+      .then((s) => {
+        if (!cancelled) setPortalStatus(s);
+      })
+      .catch(() => {
+        if (!cancelled) setPortalStatus(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [usesVehicles]);
+
+  useEffect(() => {
+    if (!portalStatus?.enabled || !order?.vehicle_id) {
+      setVehicleShareCode(null);
+      return;
+    }
+    let cancelled = false;
+    const existing = order.vehicle_share_code?.trim();
+    if (existing && existing.length >= 6) {
+      setVehicleShareCode(existing.toUpperCase());
+      return;
+    }
+    void ensureVehicleShareCode(order.vehicle_id)
+      .then((code) => {
+        if (!cancelled) setVehicleShareCode(code);
+      })
+      .catch(() => {
+        if (!cancelled) setVehicleShareCode(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [portalStatus?.enabled, order?.vehicle_id, order?.vehicle_share_code]);
+
+  useEffect(() => {
+    if (!order?.customer_id) {
+      setCustomerPhone(null);
+      return;
+    }
+    let cancelled = false;
+    void getCustomer(order.customer_id)
+      .then((c) => {
+        if (!cancelled) setCustomerPhone(c?.phone ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) setCustomerPhone(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [order?.customer_id]);
 
   useEffect(() => {
     if (!search.trim() || search.length < 2) {
@@ -1089,20 +1155,80 @@ export default function ServiceOrderEditor() {
               variant="secondary"
               onClick={() => {
                 if (!orderId) return;
-                void getServiceOrderItems(orderId).then((lines) => {
-                  void printServiceOrderDocument(
+                void (async () => {
+                  const lines = await getServiceOrderItems(orderId);
+                  let portalAccess = null;
+                  if (portalStatus?.enabled && order.vehicle_id && order.vehicle_plate) {
+                    const code =
+                      vehicleShareCode ??
+                      (await ensureVehicleShareCode(order.vehicle_id).catch(() => null));
+                    if (code) {
+                      portalAccess = {
+                        url: workshopVehiclePortalUrl(
+                          portalStatus.slug,
+                          order.vehicle_plate,
+                          code,
+                        ),
+                        plate: order.vehicle_plate,
+                        shareCode: code,
+                      };
+                    }
+                  }
+                  await printServiceOrderDocument(
                     businessName,
                     currency,
                     order,
                     lines,
                     linkedInspection,
+                    portalAccess,
                   );
-                });
+                })();
               }}
             >
               <Printer size={16} /> Imprimir / PDF
             </Button>
           )}
+          {!isNew &&
+            order &&
+            portalStatus?.enabled &&
+            order.vehicle_id != null &&
+            order.vehicle_plate &&
+            vehicleShareCode && (() => {
+              const normalizedPhone = customerPhone
+                ? normalizePhoneForWhatsApp(customerPhone)
+                : null;
+              const plateClean = order.vehicle_plate.trim().toUpperCase();
+              const portalUrl = workshopVehiclePortalUrl(
+                portalStatus.slug,
+                plateClean,
+                vehicleShareCode,
+              );
+              const handleWhatsApp = () => {
+                if (!normalizedPhone) return;
+                const msg =
+                  `Hola, te compartimos el acceso para consultar el historial técnico y las revisiones de tu vehículo (${plateClean}) en ${businessName || "el taller"}:\n` +
+                  `${portalUrl}\n\n` +
+                  `Si ingresás de forma manual, usá la patente ${plateClean} y el código ${vehicleShareCode}.`;
+                const waUrl = `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(msg)}`;
+                void openExternalUrl(waUrl);
+              };
+              return (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={!normalizedPhone}
+                  title={
+                    normalizedPhone
+                      ? "Enviar enlace al historial del vehículo por WhatsApp"
+                      : "Cargá el teléfono del cliente para enviar por WhatsApp"
+                  }
+                  onClick={handleWhatsApp}
+                >
+                  <MessageCircle size={16} />
+                  {normalizedPhone ? "Enviar por WhatsApp" : "Enviar por WhatsApp (sin teléfono)"}
+                </Button>
+              );
+            })()}
           {order?.status === "pending" && (
             <Button
               variant="secondary"

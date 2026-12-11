@@ -129,9 +129,9 @@ export default function AdminWorkshopPortalPanel({ businessName, onFlash }: Prop
       <div style="text-align:center;padding:8px 4px 4px">
         ${logo}
         <h1 style="font-size:20px;margin:0 0 10px">${escapeHtml(name)}</h1>
-        <p style="font-size:13px;color:#334155">Escaneá el QR para ver reparaciones, presupuestos y peritaje de tu vehículo.</p>
+        <p style="font-size:13px;color:#334155">Escaneá el QR para consultar el historial técnico y las revisiones de tu vehículo.</p>
         ${qr ? `<img src="${qr}" alt="QR" style="width:220px;height:220px;margin:12px auto;display:block"/>` : "<p>QR no disponible</p>"}
-        <p style="font-size:13px">Ingresá tu <strong>patente</strong> o <strong>DNI</strong> en la web.</p>
+        <p style="font-size:13px">Ingresá tu <strong>patente</strong> y el <strong>código de acceso</strong> que figura en tu orden de servicio.</p>
         <p style="font-size:11px;color:#64748b;word-break:break-all">${escapeHtml(portalUrl)}</p>
         <p style="font-size:10px;color:#94a3b8;margin-top:16px">WalQo · walqo.pro</p>
       </div>
@@ -147,9 +147,10 @@ export default function AdminWorkshopPortalPanel({ businessName, onFlash }: Prop
     <div className="space-y-4 min-w-0">
       <div className="wt-alert wt-alert--info min-w-0">
         <p className="m-0 leading-relaxed">
-          Imprimí una tarjeta con QR para el cliente. Al escanearla entra a walqo.pro/taller,
-          pone su patente o DNI y ve reparaciones, presupuestos y el peritaje de ingreso.
-          Usa el logo de Configuración → Apariencia. Esta PC sube los datos sola cada 3 minutos.
+          Al activar el portal, cada orden de servicio imprime un QR con acceso directo a la
+          historia clínica del vehículo en walqo.pro/taller y habilita el envío por WhatsApp.
+          Si el cliente entra a mano, ingresa la patente y el código de su orden.
+          Usa el logo de Configuración → Apariencia y sube los datos solos cada 3 minutos.
         </p>
       </div>
 
@@ -160,7 +161,7 @@ export default function AdminWorkshopPortalPanel({ businessName, onFlash }: Prop
             <div className="min-w-0">
               <p className="font-semibold text-ink">Portal web del cliente</p>
               <p className="text-sm text-ink-muted leading-relaxed">
-                QR fijo para todos — cada cliente busca con su patente o documento.
+                Historial técnico sin precios ni datos personales — acceso con patente y código.
               </p>
             </div>
           </div>

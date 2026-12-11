@@ -39,6 +39,22 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.84",
+    date: "2026-12-11",
+    items: [
+      {
+        kind: "nuevo",
+        text: "En talleres con portal del cliente activado, cada orden imprime un QR y permite enviar por WhatsApp el acceso directo a la historia clínica del vehículo.",
+        to: "/ordenes",
+      },
+      {
+        kind: "mejora",
+        text: "La historia pública del vehículo en walqo.pro/taller ahora se consulta con patente y código de orden y muestra trabajos y detalle técnico del peritaje sin precios ni datos personales.",
+        to: "/admin",
+      },
+    ],
+  },
+  {
     version: "1.3.83",
     date: "2026-12-10",
     items: [
