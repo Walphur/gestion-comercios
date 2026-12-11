@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8" />
+  <base href="/taller/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="Ejemplo real de historia clínica de un vehículo y peritaje completo con QR hechos con WalQo para talleres mecánicos." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Demo Taller Mecánico · Historia clínica con QR | WalQo" />
+  <meta property="og:description" content="Mirá cómo ve tu cliente el historial de reparaciones, peritaje técnico, porcentajes, aceites, neumáticos y croquis de carrocería escaneando el QR de la orden." />
+  <meta property="og:url" content="https://walqo.pro/demo-taller/" />
+  <meta property="og:image" content="https://walqo.pro/marketing/og/walqo-og.jpg" />
+  <title>Demo Taller Mecánico · Historia clínica con QR | WalQo</title>
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" href="../branding/walqo-mark.png" type="image/png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="taller.css" />
+  <style>
+    .demo-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px 12px;
+      padding: 10px 14px;
+      background: #1d4ed8;
+      color: #fff;
+      font: 600 0.86rem/1.35 "DM Sans", system-ui, sans-serif;
+      text-align: center;
+    }
+    .demo-bar a {
+      color: #fff;
+      font-weight: 800;
+      text-decoration: underline;
+      white-space: nowrap;
+    }
+    .demo-qr-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+    }
+    .demo-qr-banner img {
+      width: 78px;
+      height: 78px;
+      border-radius: 8px;
+      background: #fff;
+      padding: 4px;
+      border: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+    .demo-qr-text {
+      flex: 1;
+      min-width: 200px;
+    }
+    .demo-qr-text strong {
+      display: block;
+      font-family: "Sora", sans-serif;
+      font-size: 0.95rem;
+      margin-bottom: 3px;
+    }
+    .demo-qr-text p {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .demo-qr-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 38px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: var(--brand);
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .demo-qr-cta:hover {
+      opacity: 0.92;
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-bar">
+    <span>Ejemplo interactivo de historia clínica y peritaje hechos con WalQo (Patente AB 123 CD · Código K7M4P9Q2).</span>
+    <a href="https://walqo.pro/software-para-talleres/">Ver todo lo que incluye para talleres</a>
+  </div>
+
+  <header class="top">
+    <a class="brand" href="https://walqo.pro/" aria-label="WalQo">
+      <img src="../branding/walqo-mark.png" alt="" width="32" height="32" />
+      <span>Wal<span class="q">Q</span>o</span>
+    </a>
+    <button
+      type="button"
+      id="btn-theme"
+      class="theme-toggle"
+      aria-label="Cambiar tema claro u oscuro"
+      title="Cambiar tema"
+    >
+      <span id="theme-label">Tema</span>
+    </button>
+  </header>
+
+  <main class="wrap">
+    <aside class="demo-qr-banner" aria-label="QR de ejemplo">
+      <img src="/demo-taller/qr-demo-taller.svg" alt="Código QR que abre esta demo de historia clínica del vehículo" width="78" height="78" />
+      <div class="demo-qr-text">
+        <strong>Así lo ve tu cliente al escanear el QR de la orden de servicio</strong>
+        <p>En tu taller, cada orden imprime un QR único por vehículo y te permite enviarlo por WhatsApp en un clic.</p>
+      </div>
+      <a class="demo-qr-cta" href="https://walqo.pro/software-para-talleres/">Quiero esto en mi taller</a>
+    </aside>
+
+    <section id="view-loading" class="card loading-card" hidden aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <p class="loading-title">Cargando historia del vehículo…</p>
+      <p class="loading-sub">Consultando los trabajos y revisiones publicados por el taller.</p>
+    </section>
+
+    <section id="view-search" class="card search-card" hidden>
+      <div class="search-brand">
+        <img id="biz-logo" class="biz-logo" alt="" hidden />
+        <div class="min-w-0">
+          <p class="eyebrow">Historia clínica del vehículo</p>
+          <h1 id="biz-name">Taller Mecánico Norte (Demo)</h1>
+        </div>
+      </div>
+      <p class="lead">
+        Ingresá la patente y el código de acceso de tu orden de servicio para ver los trabajos
+        realizados y el detalle técnico de la revisión.
+      </p>
+
+      <form id="search-form" class="form" novalidate>
+        <div class="field">
+          <label for="plate">Patente</label>
+          <input
+            id="plate"
+            name="plate"
+            type="text"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            maxlength="16"
+            required
+            placeholder="Ej. AB123CD"
+          />
+        </div>
+
+        <div class="field">
+          <label for="code">Código de acceso</label>
+          <input
+            id="code"
+            name="code"
+            type="text"
+            class="code-input"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            maxlength="16"
+            required
+            placeholder="Ej. K7M4P9Q2"
+          />
+          <p class="field-hint">En esta demo usá patente <strong>AB123CD</strong> y código <strong>K7M4P9Q2</strong>.</p>
+        </div>
+
+        <p id="search-error" class="error" role="alert" hidden></p>
+        <button type="submit" class="btn-primary" id="btn-search">Consultar historial</button>
+      </form>
+      <p id="sync-meta" class="hint">—</p>
+    </section>
+
+    <section id="view-results">
+      <div class="results-head">
+        <button type="button" class="btn-back" id="btn-back">← Probar pantalla de ingreso</button>
+        <div class="results-workshop min-w-0">
+          <img id="results-logo" class="biz-logo" alt="" hidden />
+          <div class="min-w-0">
+            <p class="eyebrow" id="results-biz">Taller Mecánico Norte (Demo)</p>
+            <h2 id="results-title">Historia clínica · AB 123 CD</h2>
+            <p id="results-meta" class="meta">Demo interactiva</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="not-found" class="card empty" hidden>
+        <h3>Sin resultados</h3>
+        <p id="not-found-msg">
+          No encontramos un historial con esa patente y código. Revisá los datos e intentá de nuevo.
+        </p>
+      </div>
+
+      <div id="results-body" class="results-body"></div>
+    </section>
+  </main>
+
+  <footer class="legal-foot">
+    <p>
+      Demo pública de <a href="https://walqo.pro/software-para-talleres/">WalQo para talleres mecánicos</a>.
+      En producción, el acceso requiere patente y código único sin mostrar precios ni datos personales.
+      <a href="../legal/privacidad.html">Política de privacidad</a>.
+    </p>
+  </footer>
+
+  <script>
+    window.WALQO_TALLER_DEMO = {
+      defaultPlate: "AB 123 CD",
+      defaultCode: "K7M4P9Q2",
+      lookup: {
+        ok: true,
+        found: true,
+        business_name: "Taller Mecánico Norte (Demo)",
+        updated_at: new Date().toISOString(),
+        vehicles: [
+          {
+            plate: "AB 123 CD",
+            brand: "Toyota",
+            model: "Corolla 2.0 XEi",
+            year: 2021,
+            orders: [
+              {
+                order_number: "OT-2026-0142",
+                date: "2026-12-10",
+                title: "Service 60.000 km + frenos delanteros",
+                status: "delivered",
+                status_label: "Entregado",
+                odometer_km: 61450,
+                performed_by: "Martín Gómez",
+                items: [
+                  { name: "Cambio de aceite sintético 5W-30 + filtro original", qty: 1, is_labor: false, assignee: "Martín Gómez" },
+                  { name: "Juego de pastillas de freno delanteras", qty: 1, is_labor: false, assignee: "Martín Gómez" },
+                  { name: "Filtro de aire y habitáculo", qty: 1, is_labor: false },
+                  { name: "Mano de obra service completo + control de tren delantero", qty: 1, is_labor: true, assignee: "Martín Gómez" }
+                ]
+              },
+              {
+                order_number: "OT-2026-0068",
+                date: "2026-06-14",
+                title: "Alineación, balanceo y rotación de neumáticos",
+                status: "delivered",
+                status_label: "Entregado",
+                odometer_km: 52100,
+                performed_by: "Lucas Fernández",
+                items: [
+                  { name: "Alineación computarizada 3D + balanceo x4", qty: 1, is_labor: true, assignee: "Lucas Fernández" },
+                  { name: "Rotación de neumáticos y control de presión", qty: 1, is_labor: true, assignee: "Lucas Fernández" }
+                ]
+              }
+            ],
+            inspections: [
+              {
+                inspection_number: "PER-2026-0094",
+                date: "2026-12-10T09:15:00Z",
+                order_number: "OT-2026-0142",
+                odometer_km: 61450,
+                fuel_level: "Medio (50%)",
+                received_by: "Lucas Fernández",
+                exterior_condition: "Buen estado general, detalles marcados en croquis",
+                interior_condition: "Limpio y completo",
+                customer_reported: "Ruido leve al frenar y service programado de los 60.000 km",
+                notes: "Se recomienda revisar bieleta izquierda en el próximo service.",
+                checklist: {
+                  pct: {
+                    amortiguadores_del: 75,
+                    amortiguadores_tras: 75,
+                    discos_freno: 75,
+                    pastillas_freno: 25,
+                    discos_freno_tras: 100,
+                    pastillas_freno_tras: 75
+                  },
+                  bad: {
+                    pastillas_freno: true
+                  },
+                  text: {
+                    aceite_motor: "oscuro",
+                    liquido_frenos: "ok",
+                    refrigerante: "ok",
+                    aceite_direccion: "ok",
+                    bateria: "12.6V · Buen estado",
+                    correas: "Sin grietas",
+                    abs: "OK"
+                  },
+                  toggles: {
+                    presion_aceite: true,
+                    check_engine: false,
+                    luces_tablero: false,
+                    aire_acondicionado: true
+                  },
+                  components: [
+                    "Bieletas (izq)",
+                    "Pastillas delanteras (reemplazadas)"
+                  ],
+                  findings: [
+                    "Bieleta delantera izquierda: juego leve, controlar a los 70.000 km",
+                    "Pastillas delanteras al 25%: reemplazadas en OT-2026-0142"
+                  ],
+                  tires: [
+                    { pos: "fl", label: "DI", pct: 75, note: "Desgaste parejo" },
+                    { pos: "fr", label: "DD", pct: 75, note: "Desgaste parejo" },
+                    { pos: "rl", label: "TI", pct: 50, faults: ["Bordes"], note: "Controlar alineación" },
+                    { pos: "rr", label: "TD", pct: 50 }
+                  ],
+                  body_marks: [
+                    { view: "front", x: 0.72, y: 0.68, kind: "rayon", note: "Roce leve en paragolpes delantero derecho" },
+                    { view: "left", x: 0.56, y: 0.58, kind: "abolladura", note: "Pequeño bollo en puerta trasera izquierda" },
+                    { view: "rear", x: 0.34, y: 0.64, kind: "golpe", note: "Marca de estacionamiento en paragolpes" }
+                  ],
+                  inventory: {
+                    items: ["Documentación", "Gato", "Rueda de auxilio", "Herramientas", "Botiquín"],
+                    missing: ["Extintor"],
+                    notes: "Se entrega con tuerca de seguridad en guantera."
+                  },
+                  motivo: "Service de 60.000 km y control de frenos delanteros",
+                  fuel_pct: 50,
+                  obs_public: {
+                    tren: "Tren delantero firme; solo juego leve en bieleta izquierda.",
+                    fluidos: "Aceite anterior oscuro: reemplazado por sintético 5W-30."
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    };
+  </script>
+  <script src="taller.js"></script>
+</body>
+</html>

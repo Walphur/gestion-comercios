@@ -640,9 +640,37 @@ ${fieldLine("Observaciones", ins.notes)}
     bindInspectionPrint();
   }
 
+  const DEMO = window.WALQO_TALLER_DEMO || null;
+
   async function runLookup(plateRaw, codeRaw, fromDeepLink) {
     const p = plateRaw.trim().toUpperCase();
     const k = codeRaw.trim().toUpperCase();
+    if (DEMO) {
+      const pNorm = p.replace(/[^A-Z0-9]/g, "");
+      const kNorm = k.replace(/[^A-Z0-9]/g, "");
+      const defP = String(DEMO.defaultPlate || "").replace(/[^A-Z0-9]/g, "");
+      const defK = String(DEMO.defaultCode || "").replace(/[^A-Z0-9]/g, "");
+      if (!pNorm || !kNorm) {
+        viewLoading.hidden = true;
+        viewSearch.hidden = false;
+        showError("Ingresá la patente y el código de acceso.");
+        return;
+      }
+      showError("");
+      if (pNorm === defP && kNorm === defK) {
+        renderResults(DEMO.lookup);
+      } else {
+        renderResults({
+          ok: true,
+          found: false,
+          business_name: DEMO.lookup.business_name,
+          updated_at: DEMO.lookup.updated_at,
+          message: `En esta demo probá con patente ${DEMO.defaultPlate} y código ${DEMO.defaultCode}.`,
+          vehicles: [],
+        });
+      }
+      return;
+    }
     if (!slug) {
       viewLoading.hidden = true;
       viewSearch.hidden = false;
@@ -700,6 +728,14 @@ ${fieldLine("Observaciones", ins.notes)}
   });
 
   initTheme();
+  if (DEMO) {
+    bizName.textContent = DEMO.lookup.business_name || "Taller Demo";
+    syncMeta.textContent = `Demo interactiva · Patente ${DEMO.defaultPlate} · Código ${DEMO.defaultCode}`;
+    plateInput.value = DEMO.defaultPlate || "";
+    codeInput.value = DEMO.defaultCode || "";
+    renderResults(DEMO.lookup);
+    return;
+  }
   if (paramPlate) plateInput.value = paramPlate.toUpperCase();
   if (paramCode) codeInput.value = paramCode.toUpperCase();
 

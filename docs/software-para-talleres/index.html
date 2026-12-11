@@ -155,14 +155,45 @@
         <span>Sistema para talleres mecánicos</span>
       </nav>
       <h1>Sistema para talleres mecánicos</h1>
-      <p class="lede">La orden, los repuestos y el historial del auto, en el mismo lugar.</p>
+      <p class="lede">Órdenes de servicio, peritaje de ingreso con croquis, historia clínica por QR, turnos, repuestos y caja en el mismo lugar.</p>
+      <div class="btn-row" style="margin-top:20px">
+        <a class="btn btn-primary" href="/demo-taller/">Ver demo de historia clínica con QR</a>
+        <a class="btn btn-ghost is-loading" data-download data-track="probar_gratis" href="https://github.com/Walphur/gestion-comercios/releases/latest" aria-busy="true">Probar gratis 30 días</a>
+        <a class="btn btn-ghost" data-buy href="https://wa.me/5492664580915?text=Hola!%20Quiero%20WalQo%20para%20mi%20taller%20mec%C3%A1nico" target="_blank" rel="noopener">Hablar por WhatsApp</a>
+      </div>
     </div>
   </section>
+
+    <section class="block" style="padding-top:12px">
+      <div class="wrap">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:20px;padding:22px;border-radius:18px;border:1px solid var(--border, #e2e8f0);background:var(--surface-2, #f8fafc)">
+          <a href="/demo-taller/" style="display:block;flex-shrink:0;background:#fff;padding:10px;border-radius:12px;border:1px solid #e2e8f0" aria-label="Abrir demo de historia clínica del vehículo">
+            <img src="/demo-taller/qr-demo-taller.svg" alt="Código QR hacia la demo de historia clínica del vehículo en WalQo" width="136" height="136" style="display:block" />
+          </a>
+          <div style="flex:1;min-width:240px">
+            <p style="margin:0 0 6px;font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#1d4ed8">Nuevo · Historia clínica del vehículo</p>
+            <h2 style="margin:0 0 8px">Escaneá este QR o abrí la demo en vivo</h2>
+            <p style="margin:0 0 14px">Cada orden de servicio imprime un <strong>código QR único</strong> en el PDF y te da un botón para enviarlo por <strong>WhatsApp</strong>. Tu cliente entra con su patente y código y ve los trabajos realizados, quién los hizo y el <strong>peritaje completo con croquis</strong>, sin exponer precios internos ni datos personales.</p>
+            <div class="btn-row">
+              <a class="btn btn-primary" href="/demo-taller/">Abrir ejemplo de peritaje y QR</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <section>
       <div class="wrap split">
         <div class="block" style="padding-top:8px">
-          <h2>Órdenes y presupuestos</h2><p>Armás el presupuesto con mano de obra y repuestos, y cuando el cliente acepta lo pasás a orden de trabajo.</p><ul><li>Vehículo por patente, con kilometraje</li><li>Servicios de mano de obra sin stock</li><li>Repuestos con código y stock</li><li>Remitos al entregar</li></ul>
+          <h2>Órdenes de servicio, reparaciones y presupuestos</h2>
+          <p>Armás el presupuesto con mano de obra y repuestos, y cuando el cliente acepta lo pasás a orden de servicio en un clic, con seguimiento por estado hasta la entrega.</p>
+          <ul>
+            <li>Estados claros: <strong>Pendiente</strong>, <strong>En reparación</strong>, <strong>Espera repuestos</strong>, <strong>Listo</strong> y <strong>Entregado</strong></li>
+            <li>Asignación de <strong>mecánico / técnico</strong> por trabajo o ítem</li>
+            <li>Servicios de mano de obra sin stock y repuestos con código y descuento automático de stock</li>
+            <li>PDF profesional con detalle de trabajos, observaciones y QR de historia clínica</li>
+            <li>Remitos al entregar, cobro en caja, medios de pago combinados y cuenta corriente</li>
+          </ul>
         </div>
         <figure class="shot">
           <img src="/assets/shots/taller/app-ordenes.jpg" alt="Órdenes de servicio del taller por estado, con patente y vehículo" width="1440" height="900" loading="lazy" />
@@ -170,45 +201,71 @@
       </div>
     </section>
 
+    <section class="block">
+      <div class="wrap">
+        <h2>Peritaje de ingreso completo (desde la PC o el celular)</h2>
+        <p>Registrá cómo entra cada vehículo para trabajar con transparencia, respaldar al taller y mostrarle al cliente el estado real de su auto.</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:16px">
+          <article style="padding:18px;border-radius:14px;border:1px solid var(--border, #e2e8f0)">
+            <h3 style="margin:0 0 6px;font-size:1.02rem">Tren delantero y frenos</h3>
+            <p style="margin:0;font-size:.92rem">Porcentajes de vida útil de amortiguadores, discos y pastillas (delanteros y traseros), más componentes configurables según tu tipo de taller.</p>
+          </article>
+          <article style="padding:18px;border-radius:14px;border:1px solid var(--border, #e2e8f0)">
+            <h3 style="margin:0 0 6px;font-size:1.02rem">Aceites, fluidos y neumáticos</h3>
+            <p style="margin:0;font-size:.92rem">Estado de aceite de motor, líquido de frenos, refrigerante, dirección, tablero, combustible y desgaste rueda por rueda.</p>
+          </article>
+          <article style="padding:18px;border-radius:14px;border:1px solid var(--border, #e2e8f0)">
+            <h3 style="margin:0 0 6px;font-size:1.02rem">Croquis de carrocería e inventario</h3>
+            <p style="margin:0;font-size:.92rem">Marcás rayones, golpes o abolladuras sobre el croquis del vehículo y registrás pertenencias al ingreso (auxilio, gato, documentación).</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <section class="block real-shots">
       <div class="wrap">
         <h2>Así se ve en el taller</h2>
-        <p>Capturas de WalQo con autos y patentes de ejemplo.</p>
+        <p>Capturas reales de WalQo en la PC del taller y en el celular del cliente.</p>
         <div class="rs-pc">
-          <figure><img src="/assets/shots/taller/app-orden-detalle.jpg" alt="Detalle de una orden de servicio con repuestos y mano de obra" width="1440" height="900" loading="lazy" decoding="async" /><figcaption>La orden con repuestos, mano de obra y kilometraje.</figcaption></figure>
+          <figure><img src="/assets/shots/taller/app-orden-detalle.jpg" alt="Detalle de una orden de servicio con repuestos y mano de obra" width="1440" height="900" loading="lazy" decoding="async" /><figcaption>La orden con repuestos, mano de obra, kilometraje y botón de WhatsApp.</figcaption></figure>
           <figure><img src="/assets/shots/taller/app-turnos.jpg" alt="Agenda de turnos del taller con patente y modelo de cada auto" width="1440" height="900" loading="lazy" decoding="async" /><figcaption>Turnos del día con la patente y el auto de cada cliente.</figcaption></figure>
         </div>
         <h3>Lo que ve tu cliente en el celular</h3>
         <div class="rs-phones">
-          <figure><img src="/assets/shots/taller/movil-consulta.jpg" alt="Portal del taller: el cliente busca por patente o DNI" width="780" height="1688" loading="lazy" decoding="async" /><figcaption>El cliente pone la patente y ve cómo va su auto.</figcaption></figure>
-          <figure><img src="/assets/shots/taller/movil-reparaciones.jpg" alt="Reparaciones del auto que ve el cliente, con estado y repuestos" width="780" height="1688" loading="lazy" decoding="async" /><figcaption>Estado de la reparación y lo que se cambió.</figcaption></figure>
-          <figure><img src="/assets/shots/taller/movil-presupuesto.jpg" alt="Presupuesto para aprobar y peritaje de ingreso en el celular" width="780" height="1688" loading="lazy" decoding="async" /><figcaption>Presupuesto para aprobar y peritaje de ingreso.</figcaption></figure>
+          <figure><img src="/assets/shots/taller/movil-consulta.jpg" alt="Portal del taller: el cliente entra con patente y código" width="780" height="1688" loading="lazy" decoding="async" /><figcaption>El cliente escanea el QR o ingresa patente y código.</figcaption></figure>
+          <figure><img src="/assets/shots/taller/movil-reparaciones.jpg" alt="Reparaciones del auto que ve el cliente, con estado y repuestos" width="780" height="1688" loading="lazy" decoding="async" /><figcaption>Historial de trabajos realizados y quién los atendió.</figcaption></figure>
+          <figure><img src="/assets/shots/taller/movil-presupuesto.jpg" alt="Peritaje de ingreso con porcentajes, fluidos y croquis en el celular" width="780" height="1688" loading="lazy" decoding="async" /><figcaption>Peritaje completo con porcentajes, aceites, neumáticos y croquis.</figcaption></figure>
         </div>
       </div>
     </section>
 
-
     <section class="block">
       <div class="wrap">
-        <h2>Historial del vehículo</h2>
-        <p>La misma patente no se duplica: el taller ve los trabajos anteriores de ese auto.</p><p>El cliente puede consultar su historial desde walqo.pro con el enlace del taller.</p>
-      </div>
-    </section>
-
-    <section class="block">
-      <div class="wrap">
-        <h2>Turnos online</h2>
-        <p>El taller puede compartir un enlace para que el cliente pida turno. La reserva llega a la agenda cuando abrís WalQo en la PC.</p>
+        <h2>Turnos online, servicios, stock y administración</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:14px">
+          <article style="padding:18px;border-radius:14px;border:1px solid var(--border, #e2e8f0)">
+            <h3 style="margin:0 0 6px;font-size:1.02rem">Turnos online</h3>
+            <p style="margin:0;font-size:.92rem">Compartí un enlace para que el cliente reserve turno según tus horarios disponibles. La reserva llega directo a la agenda de tu taller.</p>
+          </article>
+          <article style="padding:18px;border-radius:14px;border:1px solid var(--border, #e2e8f0)">
+            <h3 style="margin:0 0 6px;font-size:1.02rem">Historial unificado por patente</h3>
+            <p style="margin:0;font-size:.92rem">La misma patente no se duplica: consultás al instante kilometrajes previos, reparaciones anteriores y peritajes históricos.</p>
+          </article>
+          <article style="padding:18px;border-radius:14px;border:1px solid var(--border, #e2e8f0)">
+            <h3 style="margin:0 0 6px;font-size:1.02rem">Caja, cuentas corrientes y ARCA</h3>
+            <p style="margin:0;font-size:.92rem">Control de caja diaria, cuentas corrientes con alerta de vencimiento a los 30 días, gastos, reportes y facturación electrónica ARCA.</p>
+          </article>
+        </div>
       </div>
     </section>
 
     <section class="block">
       <div class="wrap faq">
         <h2>Preguntas frecuentes</h2>
-        <article><h3>¿Sirve para tren delantero o gomería?</h3><p>Sí. El rubro es Taller / Tren delantero y separa mano de obra de repuestos.</p></article>
-        <article><h3>¿El cliente puede ver su historial?</h3><p>Sí, desde walqo.pro con el enlace del taller.</p></article>
-        <article><h3>¿Funciona sin internet?</h3><p>Sí. WalQo se instala en la PC del local. Hace falta conexión para bajarlo y crear la cuenta; después las ventas se guardan en esa computadora aunque se corte internet.</p></article>
-        <article><h3>¿Cuánto sale?</h3><p>Este rubro viene con Pro, que sale $60.000 por mes e incluye tres PCs, presupuestos, turnos, remitos y órdenes.</p></article>
+        <article><h3>¿Sirve para mecánica general, tren delantero, lubricentro o gomería?</h3><p>Sí. Podés elegir desde Administración qué secciones del peritaje usar (tren delantero, frenos, fluidos, neumáticos, croquis) según tu especialidad, y separar mano de obra de repuestos.</p></article>
+        <article><h3>¿Cómo ve el cliente la historia clínica del auto?</h3><p>Al imprimir la orden de servicio sale un QR (y un botón para enviarlo por WhatsApp) que abre <strong>walqo.pro/taller</strong> con patente y código único. <a href="/demo-taller/">Podés ver un ejemplo en vivo acá</a>.</p></article>
+        <article><h3>¿Funciona sin internet?</h3><p>Sí. WalQo se instala en la PC del taller y trabaja de forma local aunque se corte internet. Cuando vuelve la conexión, actualiza los turnos online y el portal del cliente automáticamente.</p></article>
+        <article><h3>¿Cuánto sale y tiene prueba gratis?</h3><p>Tenés 30 días de prueba gratis sin cobro automático. Este rubro viene con el plan Pro ($60.000 por mes), que incluye tres PCs, órdenes de servicio, peritaje completo, QR de historia clínica, presupuestos, turnos y remitos.</p></article>
       </div>
     </section>
 
@@ -282,6 +339,8 @@
             <li><a href="/vendedores/">Vendedores afiliados</a></li>
             <li><a href="/legal/terminos.html">Términos y condiciones</a></li>
             <li><a href="/legal/privacidad.html">Política de privacidad</a></li>
+            <li><a href="/legal/cookies.html">Política de cookies</a></li>
+            <li><button type="button" class="footer-cookie-btn" data-cookie-settings>Configurar cookies</button></li>
           </ul>
         </nav>
       </div>
