@@ -417,15 +417,24 @@ fn attach_and_copy(live: &Connection, staging_path: &Path) -> LanResult<Snapshot
                FROM main.delivery_note_items;",
             "delivery_note_items",
         )?;
-        copy_table_if_exists(
-            live,
-            "CREATE TABLE snap.vehicle_inspections AS
-               SELECT id, inspection_number, vehicle_id, customer_id, odometer_km, fuel_level,
-                      exterior_condition, interior_condition, belongings, customer_reported,
-                      notes, received_by, service_order_id, sync_id, created_at, updated_at
-               FROM main.vehicle_inspections;",
-            "vehicle_inspections",
-        )?;
+        {
+            let vi_sql = if has_column(live, "vehicle_inspections", "checklist_json") {
+                "CREATE TABLE snap.vehicle_inspections AS
+                   SELECT id, inspection_number, vehicle_id, customer_id, odometer_km, fuel_level,
+                          exterior_condition, interior_condition, belongings, customer_reported,
+                          notes, received_by, service_order_id, checklist_json,
+                          sync_id, created_at, updated_at
+                   FROM main.vehicle_inspections;"
+            } else {
+                "CREATE TABLE snap.vehicle_inspections AS
+                   SELECT id, inspection_number, vehicle_id, customer_id, odometer_km, fuel_level,
+                          exterior_condition, interior_condition, belongings, customer_reported,
+                          notes, received_by, service_order_id, NULL AS checklist_json,
+                          sync_id, created_at, updated_at
+                   FROM main.vehicle_inspections;"
+            };
+            copy_table_if_exists(live, vi_sql, "vehicle_inspections")?;
+        }
 
         Ok(SnapshotRowCounts {
             categories: count_attached(live, "snap.categories")?,
@@ -1878,13 +1887,21 @@ pub fn validate_and_import(
         }
 
         if table_exists(&snap, "vehicle_inspections") {
+            let has_checklist = has_column(&snap, "vehicle_inspections", "checklist_json");
             let mut stmt = snap
-                .prepare(
+                .prepare(if has_checklist {
                     "SELECT id, inspection_number, vehicle_id, customer_id, odometer_km, fuel_level,
                             exterior_condition, interior_condition, belongings, customer_reported,
-                            notes, received_by, service_order_id, sync_id, created_at, updated_at
-                     FROM vehicle_inspections",
-                )
+                            notes, received_by, service_order_id, sync_id, created_at, updated_at,
+                            checklist_json
+                     FROM vehicle_inspections"
+                } else {
+                    "SELECT id, inspection_number, vehicle_id, customer_id, odometer_km, fuel_level,
+                            exterior_condition, interior_condition, belongings, customer_reported,
+                            notes, received_by, service_order_id, sync_id, created_at, updated_at,
+                            NULL AS checklist_json
+                     FROM vehicle_inspections"
+                })
                 .map_err(LanSyncError::db)?;
             let rows = stmt
                 .query_map([], |r| {
@@ -1905,6 +1922,7 @@ pub fn validate_and_import(
                         r.get::<_, Option<String>>(13)?,
                         r.get::<_, Option<String>>(14)?,
                         r.get::<_, Option<String>>(15)?,
+                        r.get::<_, Option<String>>(16)?,
                     ))
                 })
                 .map_err(LanSyncError::db)?;
@@ -1926,6 +1944,7 @@ pub fn validate_and_import(
                     sync_id,
                     created,
                     updated,
+                    checklist_json,
                 ) = row.map_err(LanSyncError::db)?;
                 let sync_id = sync_id.unwrap_or_else(super::outbox::new_uuid);
                 let veh = vehicle_id.and_then(|v| vehicle_map.get(&v).copied());
@@ -1937,10 +1956,10 @@ pub fn validate_and_import(
                 let _ = tx.execute(
                     "INSERT INTO vehicle_inspections (inspection_number, vehicle_id, customer_id, odometer_km,
                      fuel_level, exterior_condition, interior_condition, belongings, customer_reported,
-                     notes, received_by, service_order_id, sync_id, created_at, updated_at)
-                     VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,
-                             COALESCE(?14, datetime('now','localtime')),
-                             COALESCE(?15, datetime('now','localtime')))",
+                     notes, received_by, service_order_id, checklist_json, sync_id, created_at, updated_at)
+                     VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,
+                             COALESCE(?15, datetime('now','localtime')),
+                             COALESCE(?16, datetime('now','localtime')))",
                     params![
                         inspection_number,
                         veh,
@@ -1954,6 +1973,7 @@ pub fn validate_and_import(
                         notes,
                         received_by,
                         so,
+                        checklist_json,
                         sync_id,
                         created,
                         updated

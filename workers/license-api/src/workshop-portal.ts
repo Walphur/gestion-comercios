@@ -271,8 +271,14 @@ function sanitizeChecklist(raw: unknown): WorkshopPortalChecklist | null {
     const pct: Record<string, number> = {};
     for (const [k, v] of Object.entries(src.pct as Record<string, unknown>)) {
       if (!ALLOWED_PCT_KEYS.has(k)) continue;
-      if (typeof v === "number" && Number.isFinite(v)) {
-        pct[k] = Math.max(0, Math.min(100, Math.round(v)));
+      const num =
+        typeof v === "number"
+          ? v
+          : typeof v === "string" && v.trim()
+            ? Number(v)
+            : NaN;
+      if (Number.isFinite(num)) {
+        pct[k] = Math.max(0, Math.min(100, Math.round(num)));
       }
     }
     if (Object.keys(pct).length > 0) {
@@ -348,10 +354,15 @@ function sanitizeChecklist(raw: unknown): WorkshopPortalChecklist | null {
       const pos = typeof t.pos === "string" && ALLOWED_TIRE_POS.has(t.pos) ? t.pos : null;
       const label = sanitizeText(t.label, 24);
       if (!pos || !label) continue;
-      const pct =
-        typeof t.pct === "number" && Number.isFinite(t.pct)
-          ? Math.max(0, Math.min(100, Math.round(t.pct)))
-          : 100;
+      const pctRaw =
+        typeof t.pct === "number"
+          ? t.pct
+          : typeof t.pct === "string" && t.pct.trim()
+            ? Number(t.pct)
+            : NaN;
+      const pct = Number.isFinite(pctRaw)
+        ? Math.max(0, Math.min(100, Math.round(pctRaw)))
+        : 100;
       const faults = Array.isArray(t.faults)
         ? t.faults
             .map((f) => sanitizeText(f, 40))

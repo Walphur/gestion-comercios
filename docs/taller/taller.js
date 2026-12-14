@@ -652,8 +652,8 @@ ${fieldLine("Observaciones", ins.notes)}
               ${latestKm ? `<span class="stat-chip">${Math.round(latestKm).toLocaleString("es-AR")} km</span>` : ""}
             </div>
           </div>
-          ${renderOrders(v.orders)}
           ${renderInspections(v.inspections, vehicleIdx)}
+          ${renderOrders(v.orders)}
         </section>`;
       })
       .join("");

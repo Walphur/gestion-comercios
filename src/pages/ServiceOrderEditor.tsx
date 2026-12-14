@@ -61,6 +61,7 @@ import { ensureVehicleShareCode, getVehicle, updateVehicle } from "../db/vehicle
 import { getCustomer } from "../db/customers";
 import {
   getWorkshopPortalStatus,
+  pushWorkshopPortalSnapshot,
   workshopVehiclePortalUrl,
   type WorkshopPortalStatus,
 } from "../lib/workshopPortalPush";
@@ -1205,6 +1206,8 @@ export default function ServiceOrderEditor() {
                         plate: order.vehicle_plate,
                         shareCode: code,
                       };
+                      // Sube el peritaje (aceites, amortiguadores, etc.) antes de que el cliente escanee.
+                      await pushWorkshopPortalSnapshot().catch(() => null);
                     }
                   }
                   await printServiceOrderDocument(

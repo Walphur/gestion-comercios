@@ -655,6 +655,12 @@ pub fn run() {
             sql: include_str!("../migrations/0090_product_warranty.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 91,
+            description: "lan_inspection_checklist",
+            sql: include_str!("../migrations/0091_lan_inspection_checklist.sql"),
+            kind: MigrationKind::Up,
+        },
     ];
 
     tauri::Builder::default()

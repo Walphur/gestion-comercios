@@ -39,6 +39,24 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.89",
+    date: "2026-12-14",
+    items: [
+      {
+        kind: "arreglo",
+        text: "Al escanear el QR del vehículo ya se ve el peritaje (aceites, amortiguadores y estado) arriba de la orden de trabajo.",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+      {
+        kind: "mejora",
+        text: "El PDF de la orden ahora incluye el resumen técnico del peritaje vinculado.",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+    ],
+  },
+  {
     version: "1.3.88",
     date: "2026-12-14",
     items: [

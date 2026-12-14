@@ -196,9 +196,15 @@ function extractPublicChecklist(rawJson: string | null | undefined): WorkshopPor
 
   const pct: Record<string, number> = {};
   for (const key of CHECKLIST_PCT_KEYS) {
-    const val = cl.pct[key];
-    if (typeof val === "number" && Number.isFinite(val)) {
-      pct[key] = clampChecklistPct(val);
+    const raw = cl.pct[key] as unknown;
+    const num =
+      typeof raw === "number"
+        ? raw
+        : typeof raw === "string" && raw.trim()
+          ? Number(raw)
+          : NaN;
+    if (Number.isFinite(num)) {
+      pct[key] = clampChecklistPct(num);
     }
   }
   if (Object.keys(pct).length > 0) {

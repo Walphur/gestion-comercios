@@ -13,6 +13,7 @@ import {
   BODY_MARK_VIEW_LABELS,
   BODY_MARK_VIEWS,
   bodyMarkKindTone,
+  checklistSummaryLines,
   parseWorkshopChecklist,
   type BodyMarkKind,
   type WorkshopBodyMark,
@@ -195,6 +196,25 @@ function renderCroquisSection(marks: WorkshopBodyMark[]): string {
   </div>`;
 }
 
+function renderChecklistTechSection(
+  inspection: VehicleInspection | null | undefined,
+): string {
+  if (!inspection?.checklist_json?.trim()) return "";
+  const checklist = parseWorkshopChecklist(inspection.checklist_json);
+  if (!checklist) return "";
+  const lines = checklistSummaryLines(checklist);
+  if (!lines.length) return "";
+  const number = inspection.inspection_number?.trim() || "Peritaje";
+  return `<div class="so-section">
+    <div class="so-section-head">
+      <div class="so-section-title">Revisión técnica · ${escapeHtml(number)}</div>
+    </div>
+    <ul class="so-tech-list">
+      ${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}
+    </ul>
+  </div>`;
+}
+
 export interface ServiceOrderPortalAccess {
   url: string;
   plate: string;
@@ -327,6 +347,7 @@ export async function printServiceOrderDocument(
       }
     </div>
     ${renderStructuredDetails(detailLines)}
+    ${renderChecklistTechSection(inspection)}
     ${renderCroquisSection(bodyMarks)}
     <table>
       <thead>
@@ -386,6 +407,17 @@ export async function printServiceOrderDocument(
        border: 1px solid #e2e8f0;
        border-radius: 8px;
        break-inside: avoid;
+     }
+     .so-tech-list {
+       margin: 0;
+       padding-left: 1.15rem;
+       display: grid;
+       gap: 4px;
+     }
+     .so-tech-list li {
+       font-size: 12.5px;
+       color: #0f172a;
+       line-height: 1.35;
      }
      .so-section-head {
        display: flex;

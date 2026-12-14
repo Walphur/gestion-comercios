@@ -495,7 +495,7 @@ pub fn build_vehicle_inspection(conn: &Connection, sync_id: &str) -> LanResult<V
                 vi.fuel_level, vi.exterior_condition, vi.interior_condition,
                 vi.belongings, vi.customer_reported, vi.notes, vi.received_by,
                 vi.created_at, vi.updated_at,
-                v.sync_id, c.sync_id, so.sync_id
+                v.sync_id, c.sync_id, so.sync_id, vi.checklist_json
          FROM vehicle_inspections vi
          LEFT JOIN vehicles v ON v.id = vi.vehicle_id
          LEFT JOIN customers c ON c.id = vi.customer_id
@@ -519,6 +519,7 @@ pub fn build_vehicle_inspection(conn: &Connection, sync_id: &str) -> LanResult<V
                 "vehicle_sync_id":     r.get::<_, Option<String>>(12)?,
                 "customer_sync_id":    r.get::<_, Option<String>>(13)?,
                 "service_order_sync_id": r.get::<_, Option<String>>(14)?,
+                "checklist_json":      r.get::<_, Option<String>>(15)?,
             }))
         },
     )
@@ -1092,6 +1093,7 @@ pub fn apply_vehicle_inspection(conn: &Connection, event: &SyncEvent) -> LanResu
     let customer_reported = str_f(p, "customer_reported");
     let notes = str_f(p, "notes");
     let received_by = str_f(p, "received_by");
+    let checklist_json = str_f(p, "checklist_json");
     let updated_at = payload_updated_at(p);
     let created_at = str_f(p, "created_at");
 
@@ -1117,24 +1119,25 @@ pub fn apply_vehicle_inspection(conn: &Connection, event: &SyncEvent) -> LanResu
             "UPDATE vehicle_inspections SET vehicle_id = ?1, customer_id = ?2,
              odometer_km = ?3, fuel_level = ?4, exterior_condition = ?5, interior_condition = ?6,
              belongings = ?7, customer_reported = ?8, notes = ?9, received_by = ?10,
-             service_order_id = ?11,
-             updated_at = COALESCE(?12, datetime('now','localtime')) WHERE id = ?13",
+             service_order_id = ?11, checklist_json = COALESCE(?12, checklist_json),
+             updated_at = COALESCE(?13, datetime('now','localtime')) WHERE id = ?14",
             params![vehicle_id, customer_id, odometer_km, fuel_level, exterior_condition,
                     interior_condition, belongings, customer_reported, notes, received_by,
-                    service_order_id, updated_at, id],
+                    service_order_id, checklist_json, updated_at, id],
         )
         .map_err(LanSyncError::db)?;
     } else {
         conn.execute(
             "INSERT INTO vehicle_inspections (inspection_number, vehicle_id, customer_id,
              odometer_km, fuel_level, exterior_condition, interior_condition, belongings,
-             customer_reported, notes, received_by, service_order_id, sync_id, created_at, updated_at)
-             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,
-                     COALESCE(?14, datetime('now','localtime')),
-                     COALESCE(?15, datetime('now','localtime')))",
+             customer_reported, notes, received_by, service_order_id, checklist_json,
+             sync_id, created_at, updated_at)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,
+                     COALESCE(?15, datetime('now','localtime')),
+                     COALESCE(?16, datetime('now','localtime')))",
             params![inspection_number, vehicle_id, customer_id, odometer_km, fuel_level,
                     exterior_condition, interior_condition, belongings, customer_reported,
-                    notes, received_by, service_order_id, event.entity_sync_id,
+                    notes, received_by, service_order_id, checklist_json, event.entity_sync_id,
                     created_at, updated_at],
         )
         .map_err(LanSyncError::db)?;
@@ -1280,7 +1283,7 @@ mod tests {
               customer_id INTEGER, odometer_km INTEGER,
               fuel_level TEXT, exterior_condition TEXT, interior_condition TEXT,
               belongings TEXT, customer_reported TEXT, notes TEXT, received_by TEXT,
-              service_order_id INTEGER,
+              service_order_id INTEGER, checklist_json TEXT,
               sync_id TEXT, created_at TEXT, updated_at TEXT
             );
             CREATE TABLE lan_sync_applied (
