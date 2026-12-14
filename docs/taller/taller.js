@@ -484,21 +484,39 @@ ${fieldLine("Observaciones", ins.notes)}
     }
   }
 
+  function formatMoneyAr(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return "";
+    return `$ ${Math.round(n).toLocaleString("es-AR")}`;
+  }
+
   function renderOrders(orders) {
     if (!orders?.length) return "";
     return `<div class="section-block">
       <h3 class="section-title">Trabajos realizados</h3>
       ${orders
         .map((o) => {
+          const showPrices =
+            typeof o.total === "number" ||
+            (o.items || []).some(
+              (it) => typeof it.line_total === "number" || typeof it.unit_price === "number",
+            );
           const items = (o.items || [])
             .map((it) => {
               // Sin chip "Mano de obra": el taller ya lo escribe en el nombre del ítem cuando hace falta.
               const assignee = it.assignee
                 ? `<span class="item-tag">${escapeHtml(it.assignee)}</span>`
                 : "";
+              const price =
+                showPrices && typeof it.line_total === "number"
+                  ? `<span class="item-price">${escapeHtml(formatMoneyAr(it.line_total))}</span>`
+                  : "";
               return `<li>
                 <span class="item-main">${escapeHtml(it.name)}${assignee}</span>
-                <span class="item-qty">×${Number(it.qty) || 1}</span>
+                <span class="item-side">
+                  <span class="item-qty">×${Number(it.qty) || 1}</span>
+                  ${price}
+                </span>
               </li>`;
             })
             .join("");
@@ -509,6 +527,10 @@ ${fieldLine("Observaciones", ins.notes)}
           const performer = o.performed_by
             ? `<div class="performed-by">Realizado por: ${escapeHtml(o.performed_by)}</div>`
             : "";
+          const totalLine =
+            showPrices && typeof o.total === "number"
+              ? `<div class="order-total">Total: <strong>${escapeHtml(formatMoneyAr(o.total))}</strong></div>`
+              : "";
           return `<article class="order-card">
             <div class="order-head">
               <h4>${escapeHtml(o.title || "Trabajo")}</h4>
@@ -519,6 +541,7 @@ ${fieldLine("Observaciones", ins.notes)}
             <p class="order-meta">${escapeHtml(o.order_number || "")} · ${formatWhen(o.date)}${km}</p>
             ${performer}
             <ul class="items-list">${items || "<li><span class='item-main'>Sin detalle de ítems</span></li>"}</ul>
+            ${totalLine}
           </article>`;
         })
         .join("")}

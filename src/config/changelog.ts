@@ -48,6 +48,18 @@ export const CHANGELOG: ReleaseNote[] = [
         to: "/admin?section=cash",
         when: notClinic,
       },
+      {
+        kind: "mejora",
+        text: "En el historial del QR del taller, los precios se ven los primeros 30 días del trabajo y después se ocultan solos.",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+      {
+        kind: "mejora",
+        text: "El QR de la historia clínica del vehículo ahora sale al principio del PDF de la orden.",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
     ],
   },
   {

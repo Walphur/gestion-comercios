@@ -161,7 +161,7 @@ export default function AdminWorkshopPortalPanel({ businessName, onFlash }: Prop
             <div className="min-w-0">
               <p className="font-semibold text-ink">Portal web del cliente</p>
               <p className="text-sm text-ink-muted leading-relaxed">
-                Historial técnico sin precios ni datos personales — acceso con patente y código.
+                Historial técnico con precios solo los primeros 30 días — acceso con patente y código.
               </p>
             </div>
           </div>

@@ -560,11 +560,40 @@ a {
   margin-left: 6px;
 }
 
+.item-side {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
 .item-qty {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--muted);
+}
+
+.item-price {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--ink);
+  font-size: 0.86rem;
+}
+
+.order-total {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  text-align: right;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+
+.order-total strong {
+  font-variant-numeric: tabular-nums;
 }
 
 .btn-small {

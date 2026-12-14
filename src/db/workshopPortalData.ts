@@ -17,11 +17,17 @@ import {
   type ChecklistToggleKey,
 } from "../lib/workshopChecklist";
 
+/** Días durante los cuales el historial público muestra precios del trabajo. */
+export const PORTAL_PRICE_VISIBLE_DAYS = 30;
+
 export interface WorkshopPortalOrderItem {
   name: string;
   qty: number;
   is_labor: boolean;
   assignee?: string | null;
+  /** Solo se publica si el trabajo tiene menos de `PORTAL_PRICE_VISIBLE_DAYS`. */
+  unit_price?: number;
+  line_total?: number;
 }
 
 export interface WorkshopPortalOrder {
@@ -31,6 +37,8 @@ export interface WorkshopPortalOrder {
   status: string;
   odometer_km?: number | null;
   performed_by?: string | null;
+  /** Solo se publica si el trabajo tiene menos de `PORTAL_PRICE_VISIBLE_DAYS`. */
+  total?: number;
   items: WorkshopPortalOrderItem[];
 }
 
@@ -144,7 +152,34 @@ interface ItemRow {
   sync_id: string | null;
   name: string;
   qty: number;
+  unit_price: number;
+  line_total: number;
   is_labor?: number;
+}
+
+function parsePortalDateMs(raw: string | null | undefined): number | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const normalized =
+    /^\d{4}-\d{2}-\d{2}$/.test(trimmed)
+      ? `${trimmed}T12:00:00Z`
+      : /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/.test(trimmed) &&
+          !/[zZ]|[+-]\d{2}:?\d{2}$/.test(trimmed)
+        ? `${trimmed.replace(" ", "T")}Z`
+        : trimmed;
+  const ms = Date.parse(normalized);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+/** True si la fecha del trabajo está dentro de la ventana de precios públicos. */
+export function portalOrderPricesVisible(
+  date: string | null | undefined,
+  now: number = Date.now(),
+): boolean {
+  const ms = parsePortalDateMs(date);
+  if (ms === null) return false;
+  return now - ms <= PORTAL_PRICE_VISIBLE_DAYS * 24 * 60 * 60 * 1000;
 }
 
 /**
@@ -368,7 +403,7 @@ export async function buildWorkshopPortalVehicles(): Promise<WorkshopPortalVehic
       vehicleIds,
     ),
     db.select<ItemRow[]>(
-      `SELECT order_id AS parent_id, sync_id, name, qty, is_labor
+      `SELECT order_id AS parent_id, sync_id, name, qty, unit_price, line_total, is_labor
        FROM service_order_items
        WHERE order_id IN (
          SELECT id FROM service_orders
@@ -397,6 +432,9 @@ export async function buildWorkshopPortalVehicles(): Promise<WorkshopPortalVehic
     const { meta } = splitWorkMetaFromNotes(o.notes);
     const assignees = new Set<string>();
     const items: WorkshopPortalOrderItem[] = [];
+    const orderDate = o.service_date ?? o.created_at;
+    const showPrices = portalOrderPricesVisible(orderDate);
+    let orderTotal = 0;
 
     for (const it of rawItemsByOrderId.get(o.id) ?? []) {
       const sid = it.sync_id?.trim() || "";
@@ -404,11 +442,20 @@ export async function buildWorkshopPortalVehicles(): Promise<WorkshopPortalVehic
       if (itemMeta?.auth === "rejected") continue;
       const assignee = itemMeta?.assignee?.trim() || null;
       if (assignee) assignees.add(assignee);
+      const unitPrice = Number(it.unit_price) || 0;
+      const lineTotal = Number(it.line_total) || 0;
+      orderTotal += lineTotal;
       items.push({
         name: it.name,
         qty: it.qty,
         is_labor: it.is_labor === 1,
         ...(assignee ? { assignee } : {}),
+        ...(showPrices
+          ? {
+              unit_price: Math.round(unitPrice * 100) / 100,
+              line_total: Math.round(lineTotal * 100) / 100,
+            }
+          : {}),
       });
     }
 
@@ -419,11 +466,12 @@ export async function buildWorkshopPortalVehicles(): Promise<WorkshopPortalVehic
 
     vehicle.orders.push({
       order_number: o.order_number,
-      date: o.service_date ?? o.created_at,
+      date: orderDate,
       title: o.title,
       status: o.status,
       odometer_km: o.odometer_km,
       ...(performedBy ? { performed_by: performedBy } : {}),
+      ...(showPrices ? { total: Math.round(orderTotal * 100) / 100 } : {}),
       items,
     });
   }

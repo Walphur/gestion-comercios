@@ -92,11 +92,16 @@ function fromWalqoWeb(req: Request, env: PortalEnv): boolean {
   return Boolean(secret) && timingSafeEqual(header, secret!);
 }
 
+/** Días durante los cuales el historial público muestra precios del trabajo. */
+export const PORTAL_PRICE_VISIBLE_DAYS = 30;
+
 export interface WorkshopPortalOrderItem {
   name: string;
   qty: number;
   is_labor: boolean;
   assignee?: string | null;
+  unit_price?: number;
+  line_total?: number;
 }
 
 export interface WorkshopPortalOrder {
@@ -106,6 +111,7 @@ export interface WorkshopPortalOrder {
   status: string;
   odometer_km?: number | null;
   performed_by?: string | null;
+  total?: number;
   items: WorkshopPortalOrderItem[];
 }
 
@@ -202,7 +208,37 @@ function sanitizeLogoDataUrl(raw: unknown): string | undefined {
   return s;
 }
 
-function sanitizeItems(itemsRaw: unknown, max: number): WorkshopPortalOrderItem[] {
+function parsePortalDateMs(raw: string | null | undefined): number | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const normalized =
+    /^\d{4}-\d{2}-\d{2}$/.test(trimmed)
+      ? `${trimmed}T12:00:00Z`
+      : /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/.test(trimmed) &&
+          !/[zZ]|[+-]\d{2}:?\d{2}$/.test(trimmed)
+        ? `${trimmed.replace(" ", "T")}Z`
+        : trimmed;
+  const ms = Date.parse(normalized);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+function portalOrderPricesVisible(date: string | null | undefined, now = Date.now()): boolean {
+  const ms = parsePortalDateMs(date);
+  if (ms === null) return false;
+  return now - ms <= PORTAL_PRICE_VISIBLE_DAYS * 24 * 60 * 60 * 1000;
+}
+
+function sanitizeMoney(raw: unknown): number | undefined {
+  if (typeof raw !== "number" || !Number.isFinite(raw) || raw < 0) return undefined;
+  return Math.round(raw * 100) / 100;
+}
+
+function sanitizeItems(
+  itemsRaw: unknown,
+  max: number,
+  includePrices: boolean,
+): WorkshopPortalOrderItem[] {
   if (!Array.isArray(itemsRaw)) return [];
   const items: WorkshopPortalOrderItem[] = [];
   for (const it of itemsRaw.slice(0, max)) {
@@ -211,11 +247,15 @@ function sanitizeItems(itemsRaw: unknown, max: number): WorkshopPortalOrderItem[
     const name = typeof ir.name === "string" ? ir.name.trim().slice(0, 160) : "";
     if (!name) continue;
     const assignee = sanitizeText(ir.assignee, 80);
+    const unitPrice = includePrices ? sanitizeMoney(ir.unit_price) : undefined;
+    const lineTotal = includePrices ? sanitizeMoney(ir.line_total) : undefined;
     items.push({
       name,
       qty: typeof ir.qty === "number" && Number.isFinite(ir.qty) ? ir.qty : 1,
       is_labor: ir.is_labor === true || ir.is_labor === 1,
       ...(assignee ? { assignee } : {}),
+      ...(unitPrice !== undefined ? { unit_price: unitPrice } : {}),
+      ...(lineTotal !== undefined ? { line_total: lineTotal } : {}),
     });
   }
   return items;
@@ -427,10 +467,13 @@ function sanitizeWorkshopPayload(raw: unknown): WorkshopPortalPayload | null {
       const status = typeof or.status === "string" ? or.status : "pending";
       if (status === "cancelled") continue;
       const performedBy = sanitizeText(or.performed_by, 140);
+      const date = typeof or.date === "string" ? or.date.slice(0, 40) : "";
+      const includePrices = portalOrderPricesVisible(date);
+      const total = includePrices ? sanitizeMoney(or.total) : undefined;
       orders.push({
         order_number:
           typeof or.order_number === "string" ? or.order_number.slice(0, 32) : "—",
-        date: typeof or.date === "string" ? or.date.slice(0, 40) : "",
+        date,
         title: typeof or.title === "string" ? or.title.slice(0, 200) : "Trabajo",
         status,
         odometer_km:
@@ -438,7 +481,8 @@ function sanitizeWorkshopPayload(raw: unknown): WorkshopPortalPayload | null {
             ? or.odometer_km
             : null,
         ...(performedBy ? { performed_by: performedBy } : {}),
-        items: sanitizeItems(or.items, MAX_ITEMS_PER_ORDER),
+        ...(total !== undefined ? { total } : {}),
+        items: sanitizeItems(or.items, MAX_ITEMS_PER_ORDER, includePrices),
       });
     }
     orders.sort((a, b) => (a.date < b.date ? 1 : -1));
@@ -818,21 +862,31 @@ export async function handleWorkshopPortalLookup(req: Request, env: PortalEnv): 
     brand: v.brand ?? null,
     model: v.model ?? null,
     year: v.year ?? null,
-    orders: (v.orders || []).map((o) => ({
-      order_number: o.order_number,
-      date: o.date,
-      title: o.title,
-      status: o.status,
-      status_label: STATUS_LABELS[o.status] || o.status,
-      odometer_km: o.odometer_km ?? null,
-      ...(o.performed_by ? { performed_by: o.performed_by } : {}),
-      items: (o.items || []).map((it) => ({
-        name: it.name,
-        qty: it.qty,
-        is_labor: Boolean(it.is_labor),
-        ...(it.assignee ? { assignee: it.assignee } : {}),
-      })),
-    })),
+    orders: (v.orders || []).map((o) => {
+      const includePrices = portalOrderPricesVisible(o.date);
+      return {
+        order_number: o.order_number,
+        date: o.date,
+        title: o.title,
+        status: o.status,
+        status_label: STATUS_LABELS[o.status] || o.status,
+        odometer_km: o.odometer_km ?? null,
+        ...(o.performed_by ? { performed_by: o.performed_by } : {}),
+        ...(includePrices && typeof o.total === "number" ? { total: o.total } : {}),
+        items: (o.items || []).map((it) => ({
+          name: it.name,
+          qty: it.qty,
+          is_labor: Boolean(it.is_labor),
+          ...(it.assignee ? { assignee: it.assignee } : {}),
+          ...(includePrices && typeof it.unit_price === "number"
+            ? { unit_price: it.unit_price }
+            : {}),
+          ...(includePrices && typeof it.line_total === "number"
+            ? { line_total: it.line_total }
+            : {}),
+        })),
+      };
+    }),
     inspections: (v.inspections || []).map((ins) => ({
       inspection_number: ins.inspection_number,
       date: ins.date,

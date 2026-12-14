@@ -290,6 +290,7 @@ export async function printServiceOrderDocument(
 
   const body = `
     ${header}
+    ${renderPortalQrSection(portalAccess, qrDataUrl)}
     <div class="so-meta-grid">
       <div class="so-meta-item">
         <span class="so-meta-label">Trabajo</span>
@@ -335,7 +336,6 @@ export async function printServiceOrderDocument(
       <p class="grand">Total: ${formatMoney(order.total, currency)}</p>
     </div>
     ${renderNotesSection(uniqueNoteLines)}
-    ${renderPortalQrSection(portalAccess, qrDataUrl)}
     ${buildPrintFooter(branding)}
   `;
 
@@ -477,7 +477,7 @@ export async function printServiceOrderDocument(
        display: flex;
        align-items: center;
        gap: 14px;
-       margin: 14px 0 8px;
+       margin: 8px 0 14px;
        padding: 10px 12px;
        border: 1px solid #cbd5e1;
        border-radius: 10px;
