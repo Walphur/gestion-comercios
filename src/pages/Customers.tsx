@@ -37,7 +37,16 @@ import type { Customer, CustomerInput, CustomerPayment, Vehicle } from "../types
 import { formatVehicleLabel } from "../lib/vehicleFormat";
 import VehicleFormModal from "../components/VehicleFormModal";
 import { formatDateShort, formatMoney, formatTime } from "../lib/format";
-import { getOverdueDays, isOverdueAccount } from "../lib/overdueAccount";
+import {
+  DEFAULT_OVERDUE_MODE,
+  OVERDUE_MODE_SETTING_KEY,
+  getOverdueDays,
+  isOverdueAccount,
+  overdueAccountHint,
+  parseOverdueMode,
+  type OverdueMode,
+} from "../lib/overdueAccount";
+import { getSetting } from "../db/settings";
 import { formatPaymentMethod } from "../lib/paymentLabels";
 import { logAuditAction } from "../lib/tauri";
 import { confirmAction } from "../lib/confirm";
@@ -115,6 +124,7 @@ export default function Customers() {
   const [orgFilter, setOrgFilter] = useState("");
   const [organizations, setOrganizations] = useState<string[]>([]);
   const [fiadoReportOpen, setFiadoReportOpen] = useState(false);
+  const [overdueMode, setOverdueMode] = useState<OverdueMode>(DEFAULT_OVERDUE_MODE);
   const payLock = useSubmitLock();
   const savePayment = () => payLock.run(submitPayment);
 
@@ -126,6 +136,12 @@ export default function Customers() {
     setCustomers(list);
     setOrganizations(orgs);
   }, [search, orgFilter]);
+
+  useEffect(() => {
+    void getSetting(OVERDUE_MODE_SETTING_KEY)
+      .then((v) => setOverdueMode(parseOverdueMode(v)))
+      .catch(() => setOverdueMode(DEFAULT_OVERDUE_MODE));
+  }, []);
 
   useEffect(() => {
     const t = setTimeout(reload, 200);
@@ -322,7 +338,16 @@ export default function Customers() {
   const overdueCount = clinic
     ? 0
     : customers.reduce(
-        (acc, c) => acc + (isOverdueAccount({ balance: c.balance, lastZeroAt: c.last_zero_at }) ? 1 : 0),
+        (acc, c) =>
+          acc +
+          (isOverdueAccount({
+            balance: c.balance,
+            lastZeroAt: c.last_zero_at,
+            lastPaymentAt: c.last_payment_at,
+            mode: overdueMode,
+          })
+            ? 1
+            : 0),
         0,
       );
 
@@ -433,10 +458,21 @@ export default function Customers() {
                 </tr>
               )}
               {customers.map((c) => {
-                const overdue = isOverdueAccount({ balance: c.balance, lastZeroAt: c.last_zero_at });
-                const overdueDays = overdue
-                  ? getOverdueDays({ balance: c.balance, lastZeroAt: c.last_zero_at })
-                  : null;
+                const overdueInput = {
+                  balance: c.balance,
+                  lastZeroAt: c.last_zero_at,
+                  lastPaymentAt: c.last_payment_at,
+                  mode: overdueMode,
+                };
+                const overdue = isOverdueAccount(overdueInput);
+                const overdueDays = overdue ? getOverdueDays(overdueInput) : null;
+                const debtTone = overdue
+                  ? "text-danger"
+                  : c.balance > 0
+                    ? overdueMode === "since_payment"
+                      ? "text-semantic-success"
+                      : "text-amber-700 dark:text-amber-400"
+                    : "text-ink";
                 return (
                 <tr key={c.id}>
                   <td className="w-[38%] max-w-0 font-medium text-ink">
@@ -464,14 +500,12 @@ export default function Customers() {
                     </span>
                   </td>
                   <td
-                    className={`text-right tabular-nums font-semibold ${
-                      overdue
-                        ? "text-danger"
-                        : c.balance > 0
-                          ? "text-amber-700 dark:text-amber-400"
-                          : "text-ink"
-                    }`}
-                    title={overdue && overdueDays !== null ? `Sin saldar hace ${overdueDays} días` : undefined}
+                    className={`text-right tabular-nums font-semibold ${debtTone}`}
+                    title={
+                      overdue && overdueDays !== null
+                        ? overdueAccountHint(overdueDays, overdueMode)
+                        : undefined
+                    }
                   >
                     <div>{formatMoney(c.balance, currency)}</div>
                     {overdue && overdueDays !== null && (

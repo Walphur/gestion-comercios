@@ -1,7 +1,15 @@
-import { Eye, EyeOff, Lock, Wallet } from "lucide-react";
+import { Eye, EyeOff, Lock, Wallet, CircleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getDb } from "../../db/index";
-import { Card, Input } from "../ui";
+import { getSetting, setSetting } from "../../db/settings";
+import {
+  DEFAULT_OVERDUE_MODE,
+  OVERDUE_DAYS,
+  OVERDUE_MODE_SETTING_KEY,
+  parseOverdueMode,
+  type OverdueMode,
+} from "../../lib/overdueAccount";
+import { Card, Input, Select } from "../ui";
 import { useAppConfig } from "../../context/AppConfig";
 import AdminPaymentSurchargesCard from "./AdminPaymentSurchargesCard";
 
@@ -13,6 +21,7 @@ export default function AdminCashPanel({ onFlash }: Props) {
   const cfg = useAppConfig();
   const [showPin, setShowPin] = useState(false);
   const [pinValue, setPinValue] = useState(cfg.adminPin);
+  const [overdueMode, setOverdueMode] = useState<OverdueMode>(DEFAULT_OVERDUE_MODE);
   const [arqueos, setArqueos] = useState<
     { id: number; closed_at: string; declared_cash: number; cash_difference: number }[]
   >([]);
@@ -20,6 +29,12 @@ export default function AdminCashPanel({ onFlash }: Props) {
   useEffect(() => {
     setPinValue(cfg.adminPin);
   }, [cfg.adminPin]);
+
+  useEffect(() => {
+    void getSetting(OVERDUE_MODE_SETTING_KEY)
+      .then((v) => setOverdueMode(parseOverdueMode(v)))
+      .catch(() => setOverdueMode(DEFAULT_OVERDUE_MODE));
+  }, []);
 
   useEffect(() => {
     void getDb().then(async (db) => {
@@ -33,9 +48,48 @@ export default function AdminCashPanel({ onFlash }: Props) {
     });
   }, []);
 
+  async function saveOverdueMode(next: OverdueMode) {
+    setOverdueMode(next);
+    await setSetting(OVERDUE_MODE_SETTING_KEY, next);
+    onFlash("Regla de cuentas corrientes guardada");
+  }
+
   return (
     <div className="space-y-6">
       <AdminPaymentSurchargesCard onFlash={onFlash} />
+
+      <Card>
+        <h3 className="mb-1 flex items-center gap-2 text-base font-semibold text-ink">
+          <CircleAlert size={18} className="text-brand-600" />
+          Cuentas corrientes vencidas
+        </h3>
+        <p className="mb-4 text-sm text-ink-muted">
+          Elegí cuándo marcar en rojo la deuda de un cliente en Clientes. El cambio aplica en PC y
+          en WalQo Web.
+        </p>
+        <div className="max-w-xl">
+          <Select
+            label="Marcar en rojo cuando…"
+            value={overdueMode}
+            onChange={(e) => {
+              const next = parseOverdueMode(e.target.value);
+              void saveOverdueMode(next);
+            }}
+          >
+            <option value="since_zero">
+              No saldó (o dejó cerca de $0) en los últimos {OVERDUE_DAYS} días
+            </option>
+            <option value="since_payment">
+              No hubo ningún cobro en los últimos {OVERDUE_DAYS} días
+            </option>
+          </Select>
+          <p className="mt-2 text-xs text-ink-muted">
+            {overdueMode === "since_payment"
+              ? "Si cobra algo —aunque quede saldo—, la deuda deja de verse en rojo y pasa a verde hasta que pasen 30 días sin un nuevo cobro."
+              : "La deuda se pone en rojo si llevan 30 días o más sin haber dejado la cuenta en 0 (o cerca de 0). Un cobro parcial no alcanza si sigue debiendo bastante."}
+          </p>
+        </div>
+      </Card>
 
       <Card>
         <h3 className="mb-1 flex items-center gap-2 text-base font-semibold text-ink">

@@ -39,6 +39,18 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.87",
+    date: "2026-12-14",
+    items: [
+      {
+        kind: "nuevo",
+        text: "En Caja podés elegir cómo marcar las cuentas corrientes en rojo: si no saldaron en 30 días, o si no hubo ningún cobro en 30 días.",
+        to: "/admin?section=cash",
+        when: notClinic,
+      },
+    ],
+  },
+  {
     version: "1.3.85",
     date: "2026-12-11",
     items: [

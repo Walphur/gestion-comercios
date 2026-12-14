@@ -35,6 +35,17 @@ const LAST_ZERO_CTE = `
       ) AS last_zero_at
     FROM movs
     GROUP BY customer_id
+  ),
+  last_payment AS (
+    SELECT p.customer_id, MAX(p.created_at) AS last_payment_at
+    FROM customer_payments p
+    WHERE NOT EXISTS (
+      SELECT 1 FROM customer_balance_movements pv
+      WHERE pv.reason = 'payment_void' AND pv.reference_type = 'customer_payment'
+        AND pv.reference_id = p.id AND pv.customer_id = p.customer_id
+        AND ABS(pv.delta - p.amount) < 0.005
+    )
+    GROUP BY p.customer_id
   )
 `;
 
@@ -45,9 +56,12 @@ export async function listCustomers(search = "", organization = ""): Promise<Cus
     const q = `%${search.trim()}%`;
     return db.select<Customer[]>(
       `${LAST_ZERO_CTE}
-       SELECT DISTINCT c.*, COALESCE(lz.last_zero_at, c.created_at) AS last_zero_at
+       SELECT DISTINCT c.*,
+              COALESCE(lz.last_zero_at, c.created_at) AS last_zero_at,
+              lp.last_payment_at
        FROM customers c
        LEFT JOIN last_zero lz ON lz.customer_id = c.id
+       LEFT JOIN last_payment lp ON lp.customer_id = c.id
        LEFT JOIN vehicles v ON v.customer_id = c.id AND v.active = 1
        WHERE c.active = 1
        AND ($2 = '' OR TRIM(c.organization) = $2 COLLATE NOCASE)
@@ -60,9 +74,12 @@ export async function listCustomers(search = "", organization = ""): Promise<Cus
   if (org) {
     return db.select<Customer[]>(
       `${LAST_ZERO_CTE}
-       SELECT c.*, COALESCE(lz.last_zero_at, c.created_at) AS last_zero_at
+       SELECT c.*,
+              COALESCE(lz.last_zero_at, c.created_at) AS last_zero_at,
+              lp.last_payment_at
        FROM customers c
        LEFT JOIN last_zero lz ON lz.customer_id = c.id
+       LEFT JOIN last_payment lp ON lp.customer_id = c.id
        WHERE c.active = 1 AND TRIM(c.organization) = $1 COLLATE NOCASE
        ORDER BY c.name LIMIT 500`,
       [org],
@@ -70,9 +87,12 @@ export async function listCustomers(search = "", organization = ""): Promise<Cus
   }
   return db.select<Customer[]>(
     `${LAST_ZERO_CTE}
-     SELECT c.*, COALESCE(lz.last_zero_at, c.created_at) AS last_zero_at
+     SELECT c.*,
+            COALESCE(lz.last_zero_at, c.created_at) AS last_zero_at,
+            lp.last_payment_at
      FROM customers c
      LEFT JOIN last_zero lz ON lz.customer_id = c.id
+     LEFT JOIN last_payment lp ON lp.customer_id = c.id
      WHERE c.active = 1
      ORDER BY c.id DESC LIMIT 500`,
   );
