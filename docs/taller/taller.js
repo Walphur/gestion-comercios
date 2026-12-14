@@ -492,13 +492,12 @@ ${fieldLine("Observaciones", ins.notes)}
         .map((o) => {
           const items = (o.items || [])
             .map((it) => {
-              const tags = [];
-              if (it.is_labor) tags.push('<span class="item-tag">Mano de obra</span>');
-              if (it.assignee) {
-                tags.push(`<span class="item-tag">${escapeHtml(it.assignee)}</span>`);
-              }
+              // Sin chip "Mano de obra": el taller ya lo escribe en el nombre del ítem cuando hace falta.
+              const assignee = it.assignee
+                ? `<span class="item-tag">${escapeHtml(it.assignee)}</span>`
+                : "";
               return `<li>
-                <span class="item-main">${escapeHtml(it.name)}${tags.join("")}</span>
+                <span class="item-main">${escapeHtml(it.name)}${assignee}</span>
                 <span class="item-qty">×${Number(it.qty) || 1}</span>
               </li>`;
             })
