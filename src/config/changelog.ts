@@ -39,6 +39,27 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.88",
+    date: "2026-12-14",
+    items: [
+      {
+        kind: "nuevo",
+        text: "Podés poner garantía en meses a cada producto o repuesto; sale debajo del ítem en el ticket y en el PDF de la orden.",
+        to: "/productos",
+      },
+      {
+        kind: "nuevo",
+        text: "En Funciones adicionales hay un valor por defecto de garantía para productos nuevos (después lo cambiás en cada uno).",
+        to: "/admin?section=features",
+      },
+      {
+        kind: "nuevo",
+        text: "En Productos podés seleccionar varios (por ejemplo todos los frenos) y ponerles la misma garantía de una sola vez.",
+        to: "/productos",
+      },
+    ],
+  },
+  {
     version: "1.3.87",
     date: "2026-12-14",
     items: [

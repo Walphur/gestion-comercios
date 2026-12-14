@@ -22,7 +22,8 @@ struct SaleReceipt {
     total: f64,
     paid: Option<f64>,
     change_due: Option<f64>,
-    items: Vec<(String, f64, f64, f64)>,
+    /// (nombre, qty, unit_price, line_total, warranty_months)
+    items: Vec<(String, f64, f64, f64, Option<i64>)>,
     note: Option<String>,
     /// (modelo, IMEI/serie, tipo, garantía hasta YYYY-MM-DD)
     warranties: Vec<(String, String, String, Option<String>)>,
@@ -59,6 +60,24 @@ fn ymd_to_dmy(ymd: &str) -> String {
     } else {
         ymd.to_string()
     }
+}
+
+fn warranty_months_label(months: i64) -> Option<String> {
+    if months <= 0 {
+        return None;
+    }
+    if months == 1 {
+        return Some("Garantia: 1 mes".to_string());
+    }
+    if months % 12 == 0 {
+        let years = months / 12;
+        return Some(if years == 1 {
+            "Garantia: 1 ano".to_string()
+        } else {
+            format!("Garantia: {years} anos")
+        });
+    }
+    Some(format!("Garantia: {months} meses"))
 }
 
 fn load_sale_receipt(sale_id: i64) -> Result<SaleReceipt, String> {
@@ -101,7 +120,8 @@ fn load_sale_receipt(sale_id: i64) -> Result<SaleReceipt, String> {
 
     let mut stmt = conn
         .prepare(
-            "SELECT name, qty, unit_price, line_total FROM sale_items WHERE sale_id = ?1 ORDER BY id",
+            "SELECT name, qty, unit_price, line_total, warranty_months
+             FROM sale_items WHERE sale_id = ?1 ORDER BY id",
         )
         .map_err(|e| e.to_string())?;
     let rows = stmt
@@ -111,14 +131,16 @@ fn load_sale_receipt(sale_id: i64) -> Result<SaleReceipt, String> {
                 r.get::<_, f64>(1)?,
                 r.get::<_, f64>(2)?,
                 r.get::<_, f64>(3)?,
+                r.get::<_, Option<i64>>(4)?,
             ))
         })
         .map_err(|e| e.to_string())?;
 
     let mut items = Vec::new();
     for row in rows {
-        let (name, qty, unit_price, line_total) = row.map_err(|e| e.to_string())?;
-        items.push((name, qty, unit_price, line_total));
+        let (name, qty, unit_price, line_total, warranty_months) =
+            row.map_err(|e| e.to_string())?;
+        items.push((name, qty, unit_price, line_total, warranty_months));
     }
     drop(stmt);
     let warranties = load_unit_warranties(&conn, sale_id);
@@ -251,7 +273,7 @@ fn build_receipt_bytes(receipt: &SaleReceipt, width: usize) -> Vec<u8> {
     data.extend(text_line(&receipt.created_at));
     data.extend(text_line(&"-".repeat(width.min(48))));
 
-    for (name, qty, unit_price, line_total) in &receipt.items {
+    for (name, qty, unit_price, line_total, warranty_months) in &receipt.items {
         let name_trim = if name.chars().count() > width {
             name.chars().take(width - 3).collect::<String>() + "..."
         } else {
@@ -264,6 +286,13 @@ fn build_receipt_bytes(receipt: &SaleReceipt, width: usize) -> Vec<u8> {
             &format!("{:.2}", line_total),
             width,
         )));
+        if let Some(months) = warranty_months {
+            if let Some(label) = warranty_months_label(*months) {
+                for line in wrap_text(&label, width.min(48)) {
+                    data.extend(text_line(&line));
+                }
+            }
+        }
     }
 
     data.extend(text_line(&"-".repeat(width.min(48))));

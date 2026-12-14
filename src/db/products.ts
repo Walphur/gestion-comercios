@@ -336,9 +336,9 @@ export async function createProduct(
           cost, price, stock, min_stock, unit, tax_rate, expires_at, track_batches, scale_plu,
           image_path, is_kit, is_daily_menu, track_stock, show_on_menu,
           product_kind, prepare_mode, menu_schedule, duration_min, kitchen_station_id,
-          sync_id, catalog_source)
+          warranty_months, sync_id, catalog_source)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,
-               COALESCE($21, ${SHOW_ON_MENU_DEFAULT_SQL}),$22,$23,$24,$25,$26,$27,$28)`,
+               COALESCE($21, ${SHOW_ON_MENU_DEFAULT_SQL}),$22,$23,$24,$25,$26,$27,$28,$29)`,
       [
         input.sku ?? null,
         input.barcode ?? null,
@@ -366,6 +366,9 @@ export async function createProduct(
         input.menu_schedule ?? null,
         input.duration_min && input.duration_min > 0 ? Math.round(input.duration_min) : null,
         input.kitchen_station_id ?? null,
+        input.warranty_months != null && input.warranty_months > 0
+          ? Math.round(input.warranty_months)
+          : null,
         productSyncId,
         options.demo ? "demo" : null,
       ],
@@ -417,9 +420,9 @@ export async function updateProduct(id: number, input: ProductInput): Promise<vo
          expires_at=$14, track_batches=$15, scale_plu=$16, image_path=$17, is_kit=$18,
          is_daily_menu=$19, track_stock=$20, show_on_menu=COALESCE($21, show_on_menu),
          product_kind=$22, prepare_mode=$23, menu_schedule=$24, duration_min=$25,
-         kitchen_station_id=$26,
+         kitchen_station_id=$26, warranty_months=$27,
          updated_at=datetime('now','localtime')
-       WHERE id=$27`,
+       WHERE id=$28`,
       [
         input.sku ?? null,
         input.barcode ?? null,
@@ -447,6 +450,9 @@ export async function updateProduct(id: number, input: ProductInput): Promise<vo
         input.menu_schedule ?? null,
         input.duration_min && input.duration_min > 0 ? Math.round(input.duration_min) : null,
         input.kitchen_station_id ?? null,
+        input.warranty_months != null && input.warranty_months > 0
+          ? Math.round(input.warranty_months)
+          : null,
         id,
       ],
     );
@@ -702,6 +708,8 @@ export interface BulkFieldUpdate {
   brand_id?: number | null;
   supplier_id?: number | null;
   unit?: string;
+  /** Meses de garantía; null o ≤0 quita la garantía. */
+  warranty_months?: number | null;
 }
 
 export async function bulkUpdateProductFieldsByIds(
@@ -727,6 +735,12 @@ export async function bulkUpdateProductFieldsByIds(
   if (fields.unit != null && fields.unit.trim() !== "") {
     params.push(fields.unit.trim());
     sets.push(`unit = $${params.length}`);
+  }
+  if ("warranty_months" in fields) {
+    const raw = fields.warranty_months;
+    const n = raw == null ? null : Math.round(Number(raw));
+    params.push(n != null && Number.isFinite(n) && n > 0 ? n : null);
+    sets.push(`warranty_months = $${params.length}`);
   }
 
   if (sets.length === 0) return 0;

@@ -1,5 +1,6 @@
 import { escapeHtml, printHtml } from "../printHtml";
 import { formatMoney, formatQty } from "../format";
+import { formatWarrantyMonthsLabel } from "../productWarranty";
 
 export interface SaleReceiptData {
   businessName: string;
@@ -11,7 +12,14 @@ export interface SaleReceiptData {
   changeDue: number | null;
   /** Detalle libre de la venta (quién retiró, para qué…). */
   note?: string | null;
-  items: { name: string; qty: number; unitPrice: number; lineTotal: number }[];
+  items: {
+    name: string;
+    qty: number;
+    unitPrice: number;
+    lineTotal: number;
+    /** Garantía del repuesto en meses (snapshot). */
+    warrantyMonths?: number | null;
+  }[];
   /** Equipos vendidos con IMEI o serie. */
   warranties: { name: string; code: string; kind: string; until: string | null }[];
 }
@@ -53,10 +61,12 @@ export function printTestReceipt(widthChars: number): void {
 export function printSaleReceipt(data: SaleReceiptData, widthChars: number, title = "Ticket de venta"): void {
   const paperMm = widthChars <= 34 ? 58 : 80;
   const items = data.items
-    .map(
-      (it) => `<p class="item">${escapeHtml(it.name)}</p>
-        ${row(`${escapeHtml(formatQty(it.qty))} × ${escapeHtml(formatMoney(it.unitPrice))}`, escapeHtml(formatMoney(it.lineTotal)))}`,
-    )
+    .map((it) => {
+      const warranty = formatWarrantyMonthsLabel(it.warrantyMonths);
+      return `<p class="item">${escapeHtml(it.name)}</p>
+        ${row(`${escapeHtml(formatQty(it.qty))} × ${escapeHtml(formatMoney(it.unitPrice))}`, escapeHtml(formatMoney(it.lineTotal)))}
+        ${warranty ? `<p class="warranty">${escapeHtml(warranty)}</p>` : ""}`;
+    })
     .join("");
 
   const payment = [
@@ -101,6 +111,7 @@ export function printSaleReceipt(data: SaleReceiptData, widthChars: number, titl
     .receipt .center { text-align: center; }
     .receipt hr { border: 0; border-top: 1px dashed #64748b; margin: 6px 0; }
     .receipt .item { font-weight: 600; overflow-wrap: anywhere; }
+    .receipt .warranty { font-size: 0.92em; color: #475569; margin: 0 0 4px; }
     .receipt .row { display: flex; justify-content: space-between; gap: 8px; }
     .receipt .row .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
     .receipt .total { font-size: 1.25em; font-weight: 800; margin: 2px 0 4px; }

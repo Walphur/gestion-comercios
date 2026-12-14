@@ -31,8 +31,10 @@ export async function loadSaleReceipt(saleId: number): Promise<SaleReceiptData> 
       ? `${sale.payment_method} - ${installments} cuotas`
       : sale.payment_method;
 
-  const items = await db.select<{ name: string; qty: number; unit_price: number; line_total: number }[]>(
-    "SELECT name, qty, unit_price, line_total FROM sale_items WHERE sale_id = ?1 ORDER BY id",
+  const items = await db.select<
+    { name: string; qty: number; unit_price: number; line_total: number; warranty_months: number | null }[]
+  >(
+    "SELECT name, qty, unit_price, line_total, warranty_months FROM sale_items WHERE sale_id = ?1 ORDER BY id",
     [saleId],
   );
   const warranties = await db.select<{ name: string; identifier: string; identifier_kind: string; warranty_until: string | null }[]>(
@@ -56,6 +58,10 @@ export async function loadSaleReceipt(saleId: number): Promise<SaleReceiptData> 
       qty: Number(i.qty),
       unitPrice: Number(i.unit_price),
       lineTotal: Number(i.line_total),
+      warrantyMonths:
+        i.warranty_months != null && Number(i.warranty_months) > 0
+          ? Math.round(Number(i.warranty_months))
+          : null,
     })),
     warranties: warranties.map((w) => ({
       name: w.name,

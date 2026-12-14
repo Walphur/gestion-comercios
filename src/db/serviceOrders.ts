@@ -24,6 +24,8 @@ export interface ServiceOrderItemInput {
   discount_pct: number;
   line_total: number;
   is_labor: boolean;
+  /** Snapshot de garantía en meses (repuestos). */
+  warranty_months?: number | null;
 }
 
 export interface ServiceOrderInput {
@@ -82,6 +84,7 @@ export function buildServiceItem(
   discountPct: number,
   productId: number | null = null,
   isLabor = false,
+  warrantyMonths: number | null = null,
 ): ServiceOrderItemInput {
   return {
     product_id: productId,
@@ -92,6 +95,7 @@ export function buildServiceItem(
     discount_pct: discountPct,
     line_total: qty * unitPrice * (1 - discountPct / 100),
     is_labor: isLabor,
+    warranty_months: isLabor ? null : warrantyMonths,
   };
 }
 
@@ -166,8 +170,8 @@ async function replaceItems(orderId: number, items: ServiceOrderItemInput[]): Pr
         : `${Date.now().toString(16)}${Math.random().toString(16).slice(2, 10)}`);
     await db.execute(
       `INSERT INTO service_order_items
-         (order_id, product_id, variant_id, name, qty, unit_price, discount_pct, line_total, is_labor, sort_order, sync_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+         (order_id, product_id, variant_id, name, qty, unit_price, discount_pct, line_total, is_labor, sort_order, sync_id, warranty_months)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
       [
         orderId,
         it.product_id,
@@ -180,6 +184,11 @@ async function replaceItems(orderId: number, items: ServiceOrderItemInput[]): Pr
         it.is_labor ? 1 : 0,
         order++,
         syncId,
+        it.is_labor
+          ? null
+          : it.warranty_months != null && it.warranty_months > 0
+            ? Math.round(it.warranty_months)
+            : null,
       ],
     );
   }
@@ -378,6 +387,11 @@ export async function deliverServiceOrder(
     discount_pct: it.discount_pct,
     line_total: it.line_total,
     stock_qty: it.is_labor ? 0 : it.qty,
+    warranty_months: it.is_labor
+      ? null
+      : it.warranty_months != null && it.warranty_months > 0
+        ? Math.round(it.warranty_months)
+        : null,
   }));
 
   const cuotas = normalizeInstallments(paymentMethod, installments);

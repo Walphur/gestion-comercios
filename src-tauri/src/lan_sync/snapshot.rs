@@ -1732,7 +1732,7 @@ pub fn validate_and_import(
                 let mut stmt = snap
                     .prepare(
                         "SELECT order_id, product_id, name, qty, unit_price, discount_pct, line_total,
-                                is_labor, sort_order, sync_id FROM service_order_items",
+                                is_labor, sort_order, sync_id, warranty_months FROM service_order_items",
                     )
                     .map_err(LanSyncError::db)?;
                 let rows = stmt
@@ -1748,24 +1748,37 @@ pub fn validate_and_import(
                             r.get::<_, i64>(7).unwrap_or(0),
                             r.get::<_, i64>(8).unwrap_or(0),
                             r.get::<_, Option<String>>(9)?,
+                            r.get::<_, Option<i64>>(10)?,
                         ))
                     })
                     .map_err(LanSyncError::db)?;
                 for row in rows {
-                    let (oid, pid, name, qty, unit_price, disc, line_total, is_labor, sort_order, sync_id) =
-                        row.map_err(LanSyncError::db)?;
+                    let (
+                        oid,
+                        pid,
+                        name,
+                        qty,
+                        unit_price,
+                        disc,
+                        line_total,
+                        is_labor,
+                        sort_order,
+                        sync_id,
+                        warranty_months,
+                    ) = row.map_err(LanSyncError::db)?;
                     let Some(&dest_o) = so_map.get(&oid) else {
                         continue;
                     };
                     let prod = pid.and_then(|p| prod_map.get(&p).copied());
                     let sync_id = sync_id.unwrap_or_else(super::outbox::new_uuid);
+                    let warranty = warranty_months.filter(|n| *n > 0);
                     let _ = tx.execute(
                         "INSERT INTO service_order_items (order_id, product_id, name, qty, unit_price,
-                         discount_pct, line_total, is_labor, sort_order, sync_id)
-                         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)",
+                         discount_pct, line_total, is_labor, sort_order, sync_id, warranty_months)
+                         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)",
                         params![
                             dest_o, prod, name, qty, unit_price, disc, line_total, is_labor,
-                            sort_order, sync_id
+                            sort_order, sync_id, warranty
                         ],
                     );
                 }

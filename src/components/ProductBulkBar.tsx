@@ -1,5 +1,19 @@
 import { useState } from "react";
-import { Percent, Trash2, Package, TrendingUp, DollarSign, Tags, Truck, Shirt, Scale, Star, Printer, Globe } from "lucide-react";
+import {
+  Percent,
+  Trash2,
+  Package,
+  TrendingUp,
+  DollarSign,
+  Tags,
+  Truck,
+  Shirt,
+  Scale,
+  Star,
+  Printer,
+  Globe,
+  Shield,
+} from "lucide-react";
 import { Button } from "./ui";
 import {
   bulkAdjustCostsByIds,
@@ -19,10 +33,12 @@ import type { Brand, Category, Supplier } from "../types";
 import PercentPromptModal from "./PercentPromptModal";
 import StockAdjustModal from "./StockAdjustModal";
 import ProductBulkAssignModal, { type BulkAssignField } from "./ProductBulkAssignModal";
+import WarrantyBulkModal from "./WarrantyBulkModal";
 import { addPosFavorites } from "../db/posQuickPick";
 import { printProductLabels } from "../lib/prints/productLabels";
 import { useAppConfig } from "../context/AppConfig";
 import { showUserError } from "../lib/notice";
+import { formatWarrantyMonthsLabel } from "../lib/productWarranty";
 
 interface Props {
   selectedIds: number[];
@@ -63,6 +79,7 @@ export default function ProductBulkBar({
   const n = selectedIds.length;
   const [prompt, setPrompt] = useState<PromptKind>(null);
   const [stockOpen, setStockOpen] = useState(false);
+  const [warrantyOpen, setWarrantyOpen] = useState(false);
   const [assignField, setAssignField] = useState<BulkAssignField | null>(null);
   const [webOpen, setWebOpen] = useState(false);
   const [webAllFiltered, setWebAllFiltered] = useState(false);
@@ -214,6 +231,9 @@ export default function ProductBulkBar({
         <Button variant="secondary" onClick={() => setStockOpen(true)}>
           <Package size={16} /> Stock
         </Button>
+        <Button variant="secondary" onClick={() => setWarrantyOpen(true)}>
+          <Shield size={16} /> Garantía
+        </Button>
         <Button variant="secondary" onClick={() => setAssignField("category")}>
           <Tags size={16} /> Categoría
         </Button>
@@ -306,6 +326,21 @@ export default function ProductBulkBar({
           void wrapDb(
             () => bulkAdjustStockByIds(selectedIds, mode, value),
             (u) => `Stock actualizado en ${u} producto(s).`,
+          )
+        }
+      />
+
+      <WarrantyBulkModal
+        open={warrantyOpen}
+        productCount={n}
+        onClose={() => setWarrantyOpen(false)}
+        onConfirm={(months) =>
+          void wrapDb(
+            () => bulkUpdateProductFieldsByIds(selectedIds, { warranty_months: months }),
+            (u) =>
+              months == null
+                ? `Garantía quitada en ${u} producto(s).`
+                : `${formatWarrantyMonthsLabel(months) ?? `Garantía: ${months} meses`} aplicada a ${u} producto(s).`,
           )
         }
       />

@@ -46,6 +46,10 @@ import { useAuth } from "../context/AuthContext";
 import { usePlanEntitlements } from "../hooks/usePlanEntitlements";
 import { useIsMobile } from "../hooks/useIsMobile";
 import { getSetting } from "../db/settings";
+import {
+  getProductWarrantyDefaultMonths,
+  resolveLineWarrantyMonths,
+} from "../db/productWarrantySettings";
 import { maybeTrackFirstSale } from "../lib/appEvents";
 import { findActiveProductByName, findProductForScan, getProduct, listProducts } from "../db/products";
 import { listWorkshopResources } from "../db/workshopResources";
@@ -1862,6 +1866,7 @@ export default function POS() {
       }
     }
 
+    const warrantyDefault = await getProductWarrantyDefaultMonths().catch(() => 0);
     const items = [
       ...cart.map((i) => {
         const lineFinal = cartLineFinal(i);
@@ -1882,6 +1887,11 @@ export default function POS() {
           discount_pct: i.discountPct,
           line_total: lineFinal,
           sale_mode: i.bagLooseMode ?? null,
+          warranty_months: resolveLineWarrantyMonths(
+            i.product.warranty_months,
+            warrantyDefault,
+            { hasProduct: i.product.id != null, isLabor: false },
+          ),
           side_json: (() => {
             const sides = i.modifiers
               .filter((m) => m.linked_product_id)

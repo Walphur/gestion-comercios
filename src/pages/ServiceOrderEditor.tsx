@@ -24,6 +24,10 @@ import { useAppConfig } from "../context/AppConfig";
 import { useAuth } from "../context/AuthContext";
 import { listProducts } from "../db/products";
 import {
+  getProductWarrantyDefaultMonths,
+  resolveLineWarrantyMonths,
+} from "../db/productWarrantySettings";
+import {
   buildServiceItem,
   createServiceOrder,
   deleteServiceOrder,
@@ -34,6 +38,7 @@ import {
   updateServiceOrder,
   type ServiceOrderItemInput,
 } from "../db/serviceOrders";
+import { formatWarrantyMonthsLabel } from "../lib/productWarranty";
 import { logAuditAction } from "../lib/tauri";
 import type { Product, ServiceOrder, ServiceOrderStatus, VehicleInspection } from "../types";
 import { formatMoney, formatQty, todayYmd } from "../lib/format";
@@ -142,6 +147,7 @@ export default function ServiceOrderEditor() {
   const [portalStatus, setPortalStatus] = useState<WorkshopPortalStatus | null>(null);
   const [vehicleShareCode, setVehicleShareCode] = useState<string | null>(null);
   const [customerPhone, setCustomerPhone] = useState<string | null>(null);
+  const [warrantyDefaultMonths, setWarrantyDefaultMonths] = useState(0);
   const usesOwnServices = rubro === "estetica" || rubro === "clinica" || rubro === "taller";
   const [serviceNames, setServiceNames] = useState<string[] | null>(null);
   const { methods: chargeMethods, surcharges: chargeSurcharges } = useChargePaymentOptions(
@@ -250,6 +256,10 @@ export default function ServiceOrderEditor() {
           discount_pct: it.discount_pct,
           line_total: it.line_total,
           is_labor: !!it.is_labor,
+          warranty_months:
+            it.is_labor || it.warranty_months == null || Number(it.warranty_months) <= 0
+              ? null
+              : Math.round(Number(it.warranty_months)),
         })),
       );
     }
@@ -258,6 +268,12 @@ export default function ServiceOrderEditor() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    void getProductWarrantyDefaultMonths()
+      .then(setWarrantyDefaultMonths)
+      .catch(() => setWarrantyDefaultMonths(0));
+  }, []);
 
   useEffect(() => {
     if (!usesVehicles) return;
@@ -334,9 +350,16 @@ export default function ServiceOrderEditor() {
 
   function addProduct(p: Product) {
     const syncId = newWorkshopSyncId();
+    const warrantyMonths = resolveLineWarrantyMonths(p.warranty_months, warrantyDefaultMonths, {
+      hasProduct: true,
+      isLabor: false,
+    });
     setItems((prev) => [
       ...prev,
-      { ...buildServiceItem(p.name, 1, p.price, 0, p.id, false), sync_id: syncId },
+      {
+        ...buildServiceItem(p.name, 1, p.price, 0, p.id, false, warrantyMonths),
+        sync_id: syncId,
+      },
     ]);
     if (workshopFlow) {
       setWorkMeta((prev) =>
@@ -871,6 +894,11 @@ export default function ServiceOrderEditor() {
                           ) : null}
                         </p>
                       )}
+                      {!it.is_labor && formatWarrantyMonthsLabel(it.warranty_months) ? (
+                        <p className="mt-1 text-xs text-ink-muted">
+                          {formatWarrantyMonthsLabel(it.warranty_months)}
+                        </p>
+                      ) : null}
                       <div className="mt-2 grid grid-cols-2 gap-2">
                         <label className="text-xs text-ink-muted">
                           Autorización
@@ -1025,6 +1053,11 @@ export default function ServiceOrderEditor() {
                               )}
                             </>
                           )}
+                          {!it.is_labor && formatWarrantyMonthsLabel(it.warranty_months) ? (
+                            <p className="mt-1 text-xs text-ink-muted">
+                              {formatWarrantyMonthsLabel(it.warranty_months)}
+                            </p>
+                          ) : null}
                           {workshopFlow ? (
                             <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
                               {editable ? (

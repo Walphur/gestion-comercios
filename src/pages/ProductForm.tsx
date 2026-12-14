@@ -20,8 +20,10 @@ import {
   X,
 } from "lucide-react";
 import { getPhoneSettings, saveProductPhoneFields } from "../db/phoneUnits";
+import { getProductWarrantyDefaultMonths } from "../db/productWarrantySettings";
 import { getUsdRate, usdToArs } from "../lib/usdRate";
 import { formatMoney, formatQty } from "../lib/format";
+import { normalizeWarrantyMonths } from "../lib/productWarranty";
 import { Modal, Input, NumericField, NumericInput, Select, Button, Switch } from "../components/ui";
 import ListPriceField from "../components/ListPriceField";
 import QtyDiscountField from "../components/QtyDiscountField";
@@ -118,6 +120,7 @@ const EMPTY: ProductInput = {
   is_daily_menu: false,
   track_stock: true,
   show_on_menu: true,
+  warranty_months: null,
 };
 
 const variantCellClass =
@@ -367,6 +370,7 @@ export default function ProductForm({
         is_daily_menu: Boolean(product.is_daily_menu),
         track_stock: product.track_stock !== 0,
         show_on_menu: product.show_on_menu !== 0,
+        warranty_months: product.warranty_months ?? null,
       });
       const main = product.image_path?.trim() || null;
       const savedSlot = (file: string): GallerySlot => ({ key: file, file, sourcePath: null, previewUrl: null });
@@ -454,7 +458,13 @@ export default function ProductForm({
         prepare_mode: serviceCreate ? "on_demand" : null,
         show_on_menu: rubroDef.id === "gastronomia" && !supplyCreate,
         price: supplyCreate ? 0 : 0,
+        warranty_months: null,
       });
+      void getProductWarrantyDefaultMonths()
+        .then((months) => {
+          if (months > 0) setForm((f) => ({ ...f, warranty_months: f.warranty_months ?? months }));
+        })
+        .catch(() => {});
       setVariants([]);
       setBatches([]);
       setKitItems([]);
@@ -681,6 +691,10 @@ export default function ProductForm({
         prepare_mode: serviceItem ? "on_demand" : form.prepare_mode ?? null,
         duration_min: catalogService && durationMin >= 5 ? Math.round(durationMin) : null,
         image_path: product?.image_path ?? null,
+        warranty_months:
+          catalogService || serviceItem
+            ? null
+            : normalizeWarrantyMonths(form.warranty_months),
       };
       const id = product
         ? (await updateProduct(product.id, payload), product.id)
@@ -1438,6 +1452,15 @@ export default function ProductForm({
             {catalogService ? "Precio" : "Precio y stock"}
           </h3>
           <div className="pf-price-flow">
+            {!catalogService && !serviceItem ? (
+              <NumericInput
+                label="Garantía (meses)"
+                value={form.warranty_months ?? 0}
+                min={0}
+                onChange={(v) => set("warranty_months", Math.round(Math.max(0, v)) || null)}
+                hint="Ej.: frenos 12, general 3. Sale debajo del ítem en el ticket y en el PDF de la orden. 0 = sin garantía."
+              />
+            ) : null}
             {canViewCost ? (
               <>
                 <NumericInput

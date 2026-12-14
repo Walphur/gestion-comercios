@@ -88,6 +88,8 @@ export interface Product {
   price_usd?: number | null;
   warranty_months_new?: number | null;
   warranty_months_used?: number | null;
+  /** Garantía del repuesto/producto en meses (taller y ventas generales). */
+  warranty_months?: number | null;
   /** Precio de lista (antes) en pesos: la tienda web lo muestra tachado si es mayor al de venta. */
   list_price?: number | null;
   /** Igual, en dólares, para los productos con precio en US$. */
@@ -409,6 +411,8 @@ export interface ServiceOrderItem {
   is_labor: number;
   sort_order: number;
   sync_id?: string | null;
+  /** Snapshot al guardar la OT (meses). */
+  warranty_months?: number | null;
 }
 
 export interface WorkshopResource {
@@ -505,6 +509,8 @@ export interface SaleItem {
   /** 'bag' | 'loose' si el producto vende bolsa/suelto. */
   sale_mode?: string | null;
   bags_opened?: number | null;
+  /** Snapshot al vender (meses). */
+  warranty_months?: number | null;
 }
 
 export interface ProductInput {
@@ -538,6 +544,8 @@ export interface ProductInput {
   duration_min?: number | null;
   /** Estación KDS; NULL = por defecto. */
   kitchen_station_id?: number | null;
+  /** Garantía del producto en meses (0 o vacío = sin garantía). */
+  warranty_months?: number | null;
 }
 
 /** Funciones/módulos que se pueden prender o apagar por rubro. */

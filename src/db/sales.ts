@@ -37,6 +37,8 @@ export interface SaleItemInput {
   side_json?: string | null;
   /** Bolsa / suelto. */
   sale_mode?: BagLooseMode | null;
+  /** Snapshot de garantía en meses. */
+  warranty_months?: number | null;
 }
 
 type SideDeduction = { product_id: number; qty: number };
@@ -265,8 +267,8 @@ export async function recordSaleWithinTransaction(
     await db.execute(
       `INSERT INTO sale_items
          (sale_id, product_id, variant_id, name, qty, unit_price, discount_pct, line_total,
-          stock_qty, sync_id, side_json, sale_mode, bags_opened)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+          stock_qty, sync_id, side_json, sale_mode, bags_opened, warranty_months)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
       [
         saleId,
         it.product_id,
@@ -281,6 +283,9 @@ export async function recordSaleWithinTransaction(
         it.side_json ?? null,
         saleMode,
         bagsOpened,
+        it.warranty_months != null && it.warranty_months > 0
+          ? Math.round(it.warranty_months)
+          : null,
       ],
     );
 
@@ -719,9 +724,21 @@ export async function updateSale(
         }
         await db.execute(
           `UPDATE sale_items
-           SET name=$2, qty=$3, unit_price=$4, discount_pct=$5, line_total=$6, stock_qty=$7
+           SET name=$2, qty=$3, unit_price=$4, discount_pct=$5, line_total=$6, stock_qty=$7,
+               warranty_months=$8
            WHERE id=$1`,
-          [it.id, it.name, it.qty, it.unit_price, it.discount_pct, it.line_total, stockQty],
+          [
+            it.id,
+            it.name,
+            it.qty,
+            it.unit_price,
+            it.discount_pct,
+            it.line_total,
+            stockQty,
+            it.warranty_months != null && it.warranty_months > 0
+              ? Math.round(it.warranty_months)
+              : null,
+          ],
         );
         continue;
       }
@@ -729,8 +746,8 @@ export async function updateSale(
       const itemSyncId = crypto.randomUUID().replace(/-/g, "");
       await db.execute(
         `INSERT INTO sale_items
-           (sale_id, product_id, variant_id, name, qty, unit_price, discount_pct, line_total, stock_qty, sync_id)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+           (sale_id, product_id, variant_id, name, qty, unit_price, discount_pct, line_total, stock_qty, sync_id, warranty_months)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
         [
           saleId,
           it.product_id,
@@ -742,6 +759,9 @@ export async function updateSale(
           it.line_total,
           stockQty,
           itemSyncId,
+          it.warranty_months != null && it.warranty_months > 0
+            ? Math.round(it.warranty_months)
+            : null,
         ],
       );
       if (it.variant_id != null) {

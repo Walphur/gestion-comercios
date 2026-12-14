@@ -56,6 +56,7 @@ import AdminWhatsAppPanel from "../components/admin/AdminWhatsAppPanel";
 import AdminLanSyncPanel from "../components/admin/AdminLanSyncPanel";
 import AdminOwnerPortalPanel from "../components/admin/AdminOwnerPortalPanel";
 import AdminWorkshopPortalPanel from "../components/admin/AdminWorkshopPortalPanel";
+import AdminProductWarrantyPanel from "../components/admin/AdminProductWarrantyPanel";
 import AdminPeritajeSectionsPanel from "../components/admin/AdminPeritajeSectionsPanel";
 import AdminMenuPortalPanel from "../components/admin/AdminMenuPortalPanel";
 import AdminClinicAppsPanel from "../components/admin/AdminClinicAppsPanel";
@@ -401,6 +402,9 @@ export default function Admin() {
           {section === "features" && (
             <div className="space-y-4">
               <AdminModulesPanel onFlash={flash} />
+              <Card variant="elevated">
+                <AdminProductWarrantyPanel onFlash={flash} />
+              </Card>
               {rubroUsesWorkshopFlow(cfg.rubro) && (
                 <>
                   <AdminPeritajeSectionsPanel onFlash={flash} />

@@ -2,6 +2,7 @@ import QRCode from "qrcode";
 import type { ServiceOrder, ServiceOrderItem, VehicleInspection } from "../../types";
 import { loadPrintBranding } from "../../config/printBranding";
 import { formatDateShort, formatMoney, formatQty } from "../format";
+import { formatWarrantyMonthsLabel } from "../productWarranty";
 import { formatVehicleLabel } from "../vehicleFormat";
 import { printHtml, escapeHtml } from "../printHtml";
 import { buildPrintFooter, buildPrintHeader } from "./printLayout";
@@ -260,8 +261,16 @@ export async function printServiceOrderDocument(
   const rows = items
     .map((it) => {
       const label = printItemLabel(it.name);
+      const warranty =
+        !it.is_labor && it.warranty_months != null && Number(it.warranty_months) > 0
+          ? formatWarrantyMonthsLabel(Number(it.warranty_months))
+          : null;
       return `<tr>
-        <td>${escapeHtml(label)}</td>
+        <td>${escapeHtml(label)}${
+          warranty
+            ? `<div class="so-item-warranty">${escapeHtml(warranty)}</div>`
+            : ""
+        }</td>
         <td class="num">${formatQty(it.qty)}</td>
         <td class="num">${formatMoney(it.unit_price, currency)}</td>
         <td class="num">${formatMoney(it.line_total, currency)}</td>
@@ -472,6 +481,12 @@ export async function printServiceOrderDocument(
 
      .so-notes-body { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
      .so-note-line { margin: 0; line-height: 1.45; }
+     .so-item-warranty {
+       margin-top: 2px;
+       font-size: 10.5px;
+       font-weight: 600;
+       color: #475569;
+     }
 
      .so-portal-card {
        display: flex;

@@ -397,7 +397,7 @@ pub fn build_service_order(conn: &Connection, sync_id: &str) -> LanResult<Value>
     let mut stmt = conn
         .prepare(
             "SELECT soi.sync_id, soi.name, soi.qty, soi.unit_price, soi.discount_pct,
-                    soi.line_total, soi.is_labor, soi.sort_order, p.sync_id
+                    soi.line_total, soi.is_labor, soi.sort_order, p.sync_id, soi.warranty_months
              FROM service_order_items soi
              LEFT JOIN products p ON p.id = soi.product_id
              WHERE soi.order_id = ?1
@@ -416,6 +416,7 @@ pub fn build_service_order(conn: &Connection, sync_id: &str) -> LanResult<Value>
                 "is_labor":        r.get::<_, i64>(6)?,
                 "sort_order":      r.get::<_, i64>(7)?,
                 "product_sync_id": r.get::<_, Option<String>>(8)?,
+                "warranty_months": r.get::<_, Option<i64>>(9)?,
             }))
         })
         .map_err(LanSyncError::db)?
@@ -972,11 +973,15 @@ pub fn apply_service_order(conn: &Connection, event: &SyncEvent) -> LanResult<()
             let line_total = f64_f(item, "line_total", 0.0);
             let is_labor = i64_f(item, "is_labor", 0);
             let sort_order = i64_f(item, "sort_order", 0);
+            let warranty_months = item
+                .get("warranty_months")
+                .and_then(|v| v.as_i64())
+                .filter(|n| *n > 0);
             let product_id = resolve_id(conn, "products", str_f(item, "product_sync_id"))?;
             conn.execute(
                 "INSERT INTO service_order_items (order_id, product_id, name, qty, unit_price,
-                 discount_pct, line_total, is_labor, sort_order, sync_id)
-                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)",
+                 discount_pct, line_total, is_labor, sort_order, sync_id, warranty_months)
+                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)",
                 params![
                     order_id,
                     product_id,
@@ -987,7 +992,8 @@ pub fn apply_service_order(conn: &Connection, event: &SyncEvent) -> LanResult<()
                     line_total,
                     is_labor,
                     sort_order,
-                    item_sync
+                    item_sync,
+                    warranty_months
                 ],
             )
             .map_err(LanSyncError::db)?;

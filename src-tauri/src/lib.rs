@@ -649,6 +649,12 @@ pub fn run() {
             sql: include_str!("../migrations/0089_vehicle_share_code.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 90,
+            description: "product_warranty",
+            sql: include_str!("../migrations/0090_product_warranty.sql"),
+            kind: MigrationKind::Up,
+        },
     ];
 
     tauri::Builder::default()
