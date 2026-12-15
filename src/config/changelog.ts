@@ -39,6 +39,18 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.90",
+    date: "2026-12-15",
+    items: [
+      {
+        kind: "arreglo",
+        text: "En Resultado, el costo de lo vendido ya no cuenta una bolsa entera cuando vendés suelto por kilo",
+        to: "/reportes",
+        when: withStore,
+      },
+    ],
+  },
+  {
     version: "1.3.89",
     date: "2026-12-14",
     items: [

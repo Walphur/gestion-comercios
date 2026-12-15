@@ -1,3 +1,4 @@
+import { SALE_ITEM_ESTIMATED_COST_SQL } from "../../lib/bagLoose";
 import { getDb } from "../index";
 import { INTELLIGENCE_WINDOWS } from "./constants";
 import type { CatalogMarginRow, SoldMarginRow } from "./types";
@@ -31,9 +32,9 @@ export async function getWorstSoldMargins(
        si.name,
        SUM(si.qty) AS units_sold,
        SUM(si.line_total) AS revenue,
-       SUM(si.qty * COALESCE(p.cost, 0)) AS cost,
+       SUM(${SALE_ITEM_ESTIMATED_COST_SQL}) AS cost,
        CASE WHEN SUM(si.line_total) > 0
-         THEN ((SUM(si.line_total) - SUM(si.qty * COALESCE(p.cost, 0))) / SUM(si.line_total)) * 100
+         THEN ((SUM(si.line_total) - SUM(${SALE_ITEM_ESTIMATED_COST_SQL})) / SUM(si.line_total)) * 100
          ELSE 0
        END AS margin_pct
      FROM sale_items si

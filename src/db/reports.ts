@@ -1,5 +1,6 @@
 import { PAYMENT_NOT_VOIDED_SQL } from "./customerPaymentSql";
 import { getDb } from "./index";
+import { SALE_ITEM_ESTIMATED_COST_SQL } from "../lib/bagLoose";
 import { shiftYmd } from "../lib/format";
 
 export type ReportPeriod = "week" | "month" | "quarter" | "year";
@@ -849,14 +850,10 @@ export async function getPeriodProfit(
   const rows = await db.select<{ revenue: number; cost: number }[]>(
     `SELECT
        COALESCE(SUM(si.line_total), 0) AS revenue,
-       COALESCE(SUM(
-         si.qty * COALESCE(
-           (SELECT cost FROM products WHERE id = si.product_id),
-           0
-         )
-       ), 0) AS cost
+       COALESCE(SUM(${SALE_ITEM_ESTIMATED_COST_SQL}), 0) AS cost
      FROM sale_items si
      JOIN sales s ON s.id = si.sale_id
+     LEFT JOIN products p ON p.id = si.product_id
      WHERE ${clause}`,
     params,
   );
@@ -949,7 +946,7 @@ export interface TopProductMarginRow {
   margin: number;
 }
 
-/** Ranking por rentabilidad estimada (precio línea − qty × costo actual del producto). */
+/** Ranking por rentabilidad estimada (precio línea − costo estimado; suelto prorratea por bag_kg). */
 export async function getTopProductsByMargin(
   days: ReportWindow = 30,
   limit = 12,
@@ -962,14 +959,14 @@ export async function getTopProductsByMargin(
     `SELECT COALESCE(si.name, p.name, 'Sin nombre') AS name,
             COALESCE(SUM(si.qty), 0) AS qty,
             COALESCE(SUM(si.line_total), 0) AS total,
-            COALESCE(SUM(si.qty * COALESCE(p.cost, 0)), 0) AS cost,
-            COALESCE(SUM(si.line_total), 0) - COALESCE(SUM(si.qty * COALESCE(p.cost, 0)), 0) AS margin
+            COALESCE(SUM(${SALE_ITEM_ESTIMATED_COST_SQL}), 0) AS cost,
+            COALESCE(SUM(si.line_total), 0) - COALESCE(SUM(${SALE_ITEM_ESTIMATED_COST_SQL}), 0) AS margin
      FROM sale_items si
      JOIN sales s ON s.id = si.sale_id
      LEFT JOIN products p ON p.id = si.product_id
      WHERE ${clause}
      GROUP BY COALESCE(si.name, p.name, 'Sin nombre')
-     ORDER BY COALESCE(SUM(si.line_total), 0) - COALESCE(SUM(si.qty * COALESCE(p.cost, 0)), 0) DESC
+     ORDER BY COALESCE(SUM(si.line_total), 0) - COALESCE(SUM(${SALE_ITEM_ESTIMATED_COST_SQL}), 0) DESC
      LIMIT $${params.length}`,
     params,
   );

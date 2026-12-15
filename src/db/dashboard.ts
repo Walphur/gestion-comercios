@@ -1,5 +1,6 @@
 import type { Product } from "../types";
 import type { Sale } from "../types";
+import { SALE_ITEM_ESTIMATED_COST_SQL } from "../lib/bagLoose";
 import { getDb } from "./index";
 import { listProducts } from "./products";
 import { getSalesByDay, type SalesByDayRow } from "./reports";
@@ -16,14 +17,10 @@ export async function getTodayProfit(): Promise<TodayProfit> {
   const rows = await db.select<{ revenue: number; cost: number }[]>(
     `SELECT
        COALESCE(SUM(si.line_total), 0) AS revenue,
-       COALESCE(SUM(
-         si.qty * COALESCE(
-           (SELECT cost FROM products WHERE id = si.product_id),
-           0
-         )
-       ), 0) AS cost
+       COALESCE(SUM(${SALE_ITEM_ESTIMATED_COST_SQL}), 0) AS cost
      FROM sale_items si
      JOIN sales s ON s.id = si.sale_id
+     LEFT JOIN products p ON p.id = si.product_id
      WHERE s.voided = 0 AND date(s.created_at) = date('now','localtime')`,
   );
   const revenue = rows[0]?.revenue ?? 0;

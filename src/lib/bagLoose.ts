@@ -138,3 +138,32 @@ export function looseSaleHint(
   const word = n === 1 ? "bolsa" : "bolsas";
   return `Se abre ${n} ${word} · quedan ${formatQty(preview.openKgAfter)} kg`;
 }
+
+/**
+ * Costo estimado de una línea de venta (para reportes / margen).
+ * En suelto, `qty` es kg y `cost` del producto es por bolsa → prorratea por `bag_kg`.
+ */
+export function estimatedSaleLineCost(opts: {
+  qty: number;
+  saleMode: string | null | undefined;
+  productCost: number | null | undefined;
+  bagKg: number | null | undefined;
+}): number {
+  const qty = Number(opts.qty) || 0;
+  const cost = Number(opts.productCost) || 0;
+  const bagKg = Number(opts.bagKg) || 0;
+  if (opts.saleMode === "loose" && bagKg > EPS) {
+    return (qty * cost) / bagKg;
+  }
+  return qty * cost;
+}
+
+/**
+ * Fragmento SQL del costo estimado por línea.
+ * Requiere alias `si` = sale_items y `p` = products (con bag_kg y cost).
+ */
+export const SALE_ITEM_ESTIMATED_COST_SQL = `(CASE
+  WHEN si.sale_mode = 'loose' AND COALESCE(p.bag_kg, 0) > 0
+    THEN (si.qty * COALESCE(p.cost, 0)) / p.bag_kg
+  ELSE si.qty * COALESCE(p.cost, 0)
+END)`;
