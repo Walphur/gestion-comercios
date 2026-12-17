@@ -901,10 +901,209 @@ input[type="search"].search {
   .finance, .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .bar-row { grid-template-columns: minmax(0, 88px) minmax(0, 1fr) auto; }
   .fin-card__note, .finance button small { display: none !important; }
+  .topbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+  .topbar .search,
+  input[type="search"].search {
+    width: 100% !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+  .toolbar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  .toolbar > select,
+  .toolbar > .btn,
+  .toolbar > .btn-primary {
+    width: 100%;
+    min-height: 44px;
+  }
+  .chips {
+    width: 100%;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+  }
+  .chips button {
+    flex: 0 0 auto;
+    min-height: 36px;
+  }
+  .pager {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .pager > div {
+    display: flex;
+    gap: 8px;
+    justify-content: space-between;
+  }
+  .pager .btn {
+    flex: 1;
+    min-height: 40px;
+  }
+
+  /* Listas → tarjetas (celular): no aplastar columnas */
+  .table-wrap {
+    overflow-x: hidden !important;
+  }
+  .licenses-table {
+    table-layout: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .licenses-table thead {
+    display: none !important;
+  }
+  .licenses-table tbody {
+    display: flex !important;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .licenses-table tbody tr {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 12px;
+    margin: 0;
+    padding: 14px;
+    border: 1px solid var(--border) !important;
+    border-radius: 12px;
+    background: var(--surface-2) !important;
+    align-items: start;
+  }
+  .licenses-table tbody tr.row-attention {
+    border-color: rgba(251, 191, 36, 0.4) !important;
+    background: rgba(251, 191, 36, 0.06) !important;
+  }
+  .licenses-table tbody tr:hover {
+    background: var(--surface-2) !important;
+  }
+  .licenses-table th,
+  .licenses-table td {
+    display: block !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
+    white-space: normal !important;
+    word-break: normal !important;
+    border: 0 !important;
+    padding: 0 !important;
+    vertical-align: top !important;
+  }
+  .licenses-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 3px;
+    font-size: 0.65rem;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .licenses-table td[colspan] {
+    grid-column: 1 / -1;
+  }
+  .licenses-table td[colspan]::before {
+    display: none;
+  }
+  .licenses-table .col-client,
+  .licenses-table td[data-label="Cliente"],
+  .licenses-table td[data-label="Vendedor"] {
+    grid-column: 1 / -1;
+  }
+  .licenses-table .col-plan,
+  .licenses-table td[data-label="Plan"],
+  .licenses-table td[data-label="Cómo cobra"],
+  .licenses-table td[data-label="Período cubierto"] {
+    grid-column: 1 / -1;
+  }
+  .licenses-table .col-client strong,
+  .licenses-table td[data-label="Cliente"] strong {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
+    font-size: 1.02rem !important;
+    line-height: 1.25;
+  }
+  .licenses-table .col-plan .sub {
+    display: block !important;
+  }
+  .licenses-table .col-amt,
+  .licenses-table td[data-label="Importe"],
+  .licenses-table td[data-label="Comisión"],
+  .licenses-table td[data-label="Pagaron este mes"],
+  .licenses-table td[data-label="Debe"] {
+    white-space: nowrap !important;
+    font-variant-numeric: tabular-nums;
+  }
+  .licenses-table .col-status,
+  .licenses-table .col-pay,
+  .licenses-table td[data-label="Licencia"],
+  .licenses-table td[data-label="Pago"],
+  .licenses-table td[data-label="Medio"] {
+    display: flex !important;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .licenses-table .col-act,
+  .licenses-table td[data-label="Acciones"],
+  .licenses-table td[data-label="Detalle"] {
+    grid-column: 1 / -1;
+    width: 100% !important;
+    margin-top: 2px;
+    padding-top: 10px !important;
+    border-top: 1px solid var(--border) !important;
+  }
+  .licenses-table .col-act::before,
+  .licenses-table td[data-label="Acciones"]::before,
+  .licenses-table td[data-label="Detalle"]::before {
+    display: none;
+  }
+  .licenses-table .key {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    overflow: hidden;
+    word-break: break-all;
+    max-width: 100%;
+  }
+  .licenses-table td.col-act .actions,
+  .licenses-table td[data-label="Acciones"] .actions,
+  .licenses-table td[data-label="Detalle"] .actions,
+  .actions {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: stretch !important;
+    gap: 8px !important;
+    width: 100%;
+  }
+  .licenses-table .actions .icon-btn,
+  .licenses-table .actions .btn,
+  .licenses-table .actions .btn-more {
+    flex: 1 1 calc(33.33% - 8px);
+    min-width: 44px;
+    min-height: 44px !important;
+    height: 44px !important;
+  }
+  .badge {
+    white-space: nowrap;
+    max-width: 100%;
+  }
 }
 @media (max-width: 480px) {
   .finance, .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .icon-btn { width: 36px !important; height: 36px !important; min-width: 36px; }
   .side .brand strong { font-size: 0.95rem; }
-  .licenses-table .col-plan .sub { display: none; }
+  .licenses-table tbody tr {
+    padding: 12px;
+    gap: 8px 10px;
+  }
+  .panel { padding: 12px !important; }
 }

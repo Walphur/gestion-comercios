@@ -294,10 +294,11 @@
       flex-wrap: wrap;
     }
     .table-wrap {
-      overflow-x: hidden;
+      overflow-x: auto;
       min-width: 0;
       width: 100%;
       max-width: 100%;
+      -webkit-overflow-scrolling: touch;
     }
     .licenses-table {
       width: 100%;
@@ -483,12 +484,24 @@
     .custom-fields[hidden] { display: none !important; }
     @media (max-width: 900px) {
       .finance { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .table-wrap { overflow-x: auto; }
     }
     @media (max-width: 700px) {
       .form-grid { grid-template-columns: minmax(0, 1fr); }
       table { font-size: 12px; }
       .finance { grid-template-columns: minmax(0, 1fr); }
+      .topbar { align-items: stretch; }
+      .topbar .search { width: 100%; min-width: 0; flex: 1 1 auto; }
+      .toolbar { align-items: stretch; }
+      .toolbar > select,
+      .toolbar > .btn-primary { width: 100%; }
+      .chips {
+        width: 100%;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 2px;
+      }
+      .chips button { flex: 0 0 auto; }
     }
 
     :root {
@@ -2219,20 +2232,20 @@
         const due = L.balance_ars > 0 ? '<div class="sub">Debe ' + fmtMoney(L.balance_ars) + "</div>" : "";
         const versions = versionsCompact(L);
         tr.innerHTML =
-          '<td class="col-client"><strong title="' + esc(name) + '">' + esc(name) + "</strong>" +
+          '<td class="col-client" data-label="Cliente"><strong title="' + esc(name) + '">' + esc(name) + "</strong>" +
           (L.client_phone ? '<div class="sub">' + esc(L.client_phone) + "</div>" : "") +
           '<div class="sub key" title="' + esc(L.license_key) + '">' + esc(L.license_key) + "</div>" +
           (L.seller_code ? '<div class="sub">Vend. ' + esc(L.seller_code) + "</div>" : "") + "</td>" +
-          '<td class="col-plan"><span class="plan-name">' + esc(planProductLabel(L)) + "</span>" +
+          '<td class="col-plan" data-label="Plan"><span class="plan-name">' + esc(planProductLabel(L)) + "</span>" +
           '<div class="sub">' + L.activations + "/" + L.max_devices + " PCs" +
           (versions ? " · " + versions : "") + " · " + esc(modalityLabel(L)) + "</div>" +
           (productLimitLabel(L) ? '<div class="sub">' + esc(productLimitLabel(L)) + "</div>" : "") + "</td>" +
-          '<td class="col-amt">' + fmtMoney(L.amount_ars) + due + "</td>" +
-          '<td class="col-exp' + (L.status === "expiring" || L.status === "expired" ? " is-warn" : "") + '">' +
+          '<td class="col-amt" data-label="Importe">' + fmtMoney(L.amount_ars) + due + "</td>" +
+          '<td class="col-exp' + (L.status === "expiring" || L.status === "expired" ? " is-warn" : "") + '" data-label="Vencimiento">' +
           (L.status === "perpetual" ? "—" : fmtDate(L.expires_at) + days) + "</td>" +
-          '<td class="col-status">' + badge(L.status) + "</td>" +
-          '<td class="col-pay">' + payBadge(L.payment_status) + "</td>" +
-          '<td class="col-act"></td>';
+          '<td class="col-status" data-label="Licencia">' + badge(L.status) + "</td>" +
+          '<td class="col-pay" data-label="Pago">' + payBadge(L.payment_status) + "</td>" +
+          '<td class="col-act" data-label="Acciones"></td>';
         if (L.status === "expiring" || L.status === "expired" || (L.balance_ars > 0 && L.status === "expired")) {
           tr.classList.add("row-attention");
         }
@@ -2279,12 +2292,12 @@
         const tr = document.createElement("tr");
         if (hasExpiring || owed > 0) tr.classList.add("row-attention");
         tr.innerHTML =
-          "<td><strong>" + esc(g.name) + "</strong></td>" +
-          "<td>" + esc(g.phone) + "</td>" +
-          "<td>" + g.rows.length + "</td>" +
-          "<td>" + (owed > 0 ? fmtMoney(owed) : "—") + "</td>" +
-          "<td>" + (next ? fmtDate(next) : "—") + "</td>" +
-          "<td></td>";
+          '<td data-label="Cliente"><strong>' + esc(g.name) + "</strong></td>" +
+          '<td data-label="Teléfono">' + esc(g.phone) + "</td>" +
+          '<td data-label="Licencias">' + g.rows.length + "</td>" +
+          '<td data-label="Debe">' + (owed > 0 ? fmtMoney(owed) : "—") + "</td>" +
+          '<td data-label="Próximo vencimiento">' + (next ? fmtDate(next) : "—") + "</td>" +
+          '<td data-label="Acciones"></td>';
         tr.lastElementChild.appendChild(btn("Ver", "btn-sm", () => showClient(g)));
         tr.style.cursor = "pointer";
         tr.addEventListener("click", (e) => {
@@ -2385,13 +2398,13 @@
           p.recorded_by ? ("por " + p.recorded_by) : null,
         ].filter(Boolean).join(" · ");
         tr.innerHTML =
-          "<td>" + fmtDate(p.paid_at) + "</td>" +
-          "<td><strong>" + esc(p.client_name || "—") + "</strong>" +
+          '<td data-label="Fecha">' + fmtDate(p.paid_at) + "</td>" +
+          '<td data-label="Cliente"><strong>' + esc(p.client_name || "—") + "</strong>" +
           '<div class="sub key">' + esc(p.license_key) + "</div></td>" +
-          "<td>" + fmtMoney(p.amount_ars) + "</td>" +
-          "<td>" + esc(methods[p.method] || p.method || "—") + "</td>" +
-          "<td>" + period + (detail ? '<div class="sub">' + esc(detail) + "</div>" : "") + "</td>" +
-          "<td></td>";
+          '<td data-label="Importe">' + fmtMoney(p.amount_ars) + "</td>" +
+          '<td data-label="Medio">' + esc(methods[p.method] || p.method || "—") + "</td>" +
+          '<td data-label="Período cubierto">' + period + (detail ? '<div class="sub">' + esc(detail) + "</div>" : "") + "</td>" +
+          '<td data-label="Detalle"></td>';
         const act = document.createElement("div");
         act.className = "actions";
         act.appendChild(btn("Ficha", "btn-sm", () => openClientCard(p.license_key)));
@@ -2444,17 +2457,17 @@
             ? '<div class="sub"><b>' + (s.months_earned || 0) + " mes(es) gratis ganados</b> en total. Sumáselos a su licencia y anotalo en la nota.</div>"
             : "";
         tr.innerHTML =
-          "<td><strong>" + esc(s.name) + "</strong>" + (s.active ? "" : ' <span class="sub">(pausado)</span>') +
+          '<td data-label="Vendedor"><strong>' + esc(s.name) + "</strong>" + (s.active ? "" : ' <span class="sub">(pausado)</span>') +
           '<div class="sub key">' + esc(s.code) + "</div>" +
           (s.phone ? '<div class="sub">' + esc(s.phone) + "</div>" : "") +
           (s.source === "web" ? '<div class="sub">Se anotó en walqo.pro · ' + fmtDate(s.created_at) + "</div>" : "") +
           (s.source === "referral" ? '<div class="sub">Código de «Recomendá WalQo» · ' + fmtDate(s.created_at) + "</div>" : "") +
           (s.note ? '<div class="sub">' + esc(s.note) + "</div>" : "") + "</td>" +
-          "<td>" + esc(sellerModelLabel(s)) + nextOwn + "</td>" +
-          "<td>" + s.paying + " pagando<div class=\"sub\">" + s.locales + " en total</div></td>" +
-          "<td>" + fmtMoney(s.month_collected_ars) + "</td>" +
-          "<td><strong>" + fmtMoney(s.commission_ars) + "</strong></td>" +
-          '<td><div class="actions"></div></td>';
+          '<td data-label="Cómo cobra">' + esc(sellerModelLabel(s)) + nextOwn + "</td>" +
+          '<td data-label="Locales">' + s.paying + ' pagando<div class="sub">' + s.locales + " en total</div></td>" +
+          '<td data-label="Pagaron este mes">' + fmtMoney(s.month_collected_ars) + "</td>" +
+          '<td data-label="Comisión"><strong>' + fmtMoney(s.commission_ars) + "</strong></td>" +
+          '<td data-label="Acciones"><div class="actions"></div></td>';
         const act = tr.querySelector(".actions");
         act.appendChild(btn("Locales", "btn-sm", () => showSeller(s.code)));
         act.appendChild(btn("Editar", "btn-sm", () => openSeller(s)));
