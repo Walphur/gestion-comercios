@@ -295,7 +295,7 @@ export async function findActiveProductByName(name: string): Promise<Product | n
   return rows[0] ?? null;
 }
 
-/** Producto + factor de cantidad para un código escaneado (una sola búsqueda). */
+/** Producto + factor de cantidad para un código escaneado (1 viaje IPC en el caso habitual). */
 export async function findProductForScan(
   code: string,
 ): Promise<{
@@ -304,15 +304,69 @@ export async function findProductForScan(
   /** Variante concreta si el código era de esa variante. */
   variantId: number | null;
 } | null> {
-  const lookup = await findProductByBarcode(code);
-  if (!lookup) return null;
-  const product = await getProduct(lookup.product_id);
-  if (!product || product.active === 0) return null;
-  return {
-    product,
-    quantityFactor: lookup.quantity_factor || 1,
-    variantId: lookup.variant_id ?? null,
-  };
+  const trimmed = code.trim();
+  if (!trimmed) return null;
+  const db = await getDb();
+
+  // Caso más común: código en product_barcodes → trae el producto en una sola consulta.
+  const fromBarcodes = await db.select<(Product & { _qf: number | null })[]>(
+    `SELECT p.*,
+            c.name AS category_name,
+            b.name AS brand_name,
+            s.name AS supplier_name,
+            pb.quantity_factor AS _qf
+       FROM product_barcodes pb
+       INNER JOIN products p ON p.id = pb.product_id
+       LEFT JOIN categories c ON c.id = p.category_id
+       LEFT JOIN brands b ON b.id = p.brand_id
+       LEFT JOIN suppliers s ON s.id = p.supplier_id
+      WHERE pb.barcode = $1 COLLATE NOCASE AND p.active = 1
+      ORDER BY p.id DESC
+      LIMIT 1`,
+    [trimmed],
+  );
+  if (fromBarcodes.length) {
+    const { _qf, ...product } = fromBarcodes[0];
+    return { product, quantityFactor: _qf || 1, variantId: null };
+  }
+
+  // Fallback: variantes o barcode/sku legacy.
+  const fromVariant = await db.select<(Product & { _vid: number })[]>(
+    `SELECT p.*,
+            c.name AS category_name,
+            b.name AS brand_name,
+            s.name AS supplier_name,
+            v.id AS _vid
+       FROM product_variants v
+       INNER JOIN products p ON p.id = v.product_id
+       LEFT JOIN categories c ON c.id = p.category_id
+       LEFT JOIN brands b ON b.id = p.brand_id
+       LEFT JOIN suppliers s ON s.id = p.supplier_id
+      WHERE p.active = 1
+        AND (
+          (v.barcode IS NOT NULL AND TRIM(v.barcode) <> '' AND v.barcode = $1 COLLATE NOCASE)
+          OR (v.sku IS NOT NULL AND TRIM(v.sku) <> '' AND v.sku = $1 COLLATE NOCASE)
+        )
+      ORDER BY v.id DESC
+      LIMIT 1`,
+    [trimmed],
+  );
+  if (fromVariant.length) {
+    const { _vid, ...product } = fromVariant[0];
+    return { product, quantityFactor: 1, variantId: _vid };
+  }
+
+  const legacy = await db.select<Product[]>(
+    `${PRODUCT_SELECT}
+      WHERE (p.barcode = $1 COLLATE NOCASE OR p.sku = $1 COLLATE NOCASE) AND p.active = 1
+      ORDER BY p.id DESC
+      LIMIT 1`,
+    [trimmed],
+  );
+  if (legacy.length) {
+    return { product: legacy[0], quantityFactor: 1, variantId: null };
+  }
+  return null;
 }
 
 export async function getProduct(id: number): Promise<Product | null> {

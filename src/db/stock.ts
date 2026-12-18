@@ -8,17 +8,26 @@ function notifyTnStock(productId: number) {
   tnEnqueueStockPush(productId);
 }
 
-async function loadExpandNode(productId: number): Promise<StockExpandNode | undefined> {
+type LoadedExpandNode = StockExpandNode & {
+  trackBatches: number;
+  batchPolicy: string | null;
+  rawTrackStock: number | null;
+};
+
+async function loadExpandNode(productId: number): Promise<LoadedExpandNode | undefined> {
   const db = await getDb();
   const rows = await db.select<
-    { is_kit: number; track_stock: number | null }[]
-  >("SELECT is_kit, track_stock FROM products WHERE id = $1", [productId]);
+    { is_kit: number; track_stock: number | null; track_batches: number; batch_policy: string | null }[]
+  >("SELECT is_kit, track_stock, track_batches, batch_policy FROM products WHERE id = $1", [productId]);
   if (!rows.length) return undefined;
   const p = rows[0];
-  const node: StockExpandNode = {
+  const node: LoadedExpandNode = {
     id: productId,
     isKit: p.is_kit === 1,
     trackStock: p.track_stock !== 0,
+    trackBatches: p.track_batches,
+    batchPolicy: p.batch_policy,
+    rawTrackStock: p.track_stock,
   };
   if (node.isKit) {
     const kits = await db.select<{ kit_id: number }[]>(
@@ -137,7 +146,7 @@ export async function deductStockForReference(
   referenceId: number,
   userId: number | null,
 ): Promise<void> {
-  const cache = new Map<number, StockExpandNode | undefined>();
+  const cache = new Map<number, LoadedExpandNode | undefined>();
   const resolve = (id: number) => {
     if (!cache.has(id)) {
       // sync placeholder — filled below via pre-walk
@@ -158,7 +167,11 @@ export async function deductStockForReference(
   const deductions = expandStockDeductions(productId, qty, resolve);
   const ref: StockRef = { movementType, referenceType, referenceId };
   for (const d of deductions) {
-    await applyProductStockDelta(d.productId, -d.qty, ref, userId);
+    const cached = cache.get(d.productId);
+    const meta = cached
+      ? { track_batches: cached.trackBatches, batch_policy: cached.batchPolicy, track_stock: cached.rawTrackStock }
+      : undefined;
+    await applyProductStockDelta(d.productId, -d.qty, ref, userId, meta);
   }
 }
 
@@ -280,16 +293,23 @@ export async function produceProduct(
   });
 }
 
+type ProductTrackMeta = {
+  track_batches: number;
+  batch_policy: string | null;
+  track_stock: number | null;
+};
+
 /** Aplica delta de stock a un producto hoja (ya expandido kit/receta). delta>0 suma, delta<0 resta. */
 async function applyProductStockDelta(
   productId: number,
   delta: number,
   ref: StockRef,
   userId: number | null,
+  preloadedMeta?: ProductTrackMeta,
 ): Promise<void> {
   if (Math.abs(delta) <= 1e-12) return;
   if (delta < 0) {
-    await deductSingleProduct(productId, -delta, ref, userId);
+    await deductSingleProduct(productId, -delta, ref, userId, preloadedMeta);
   } else {
     await restoreSingleProduct(productId, delta, ref, userId);
   }
@@ -300,13 +320,18 @@ async function deductSingleProduct(
   qty: number,
   ref: StockRef,
   userId: number | null,
+  preloadedMeta?: ProductTrackMeta,
 ): Promise<void> {
   const db = await getDb();
 
-  const track = await db.select<
-    { track_batches: number; batch_policy: string | null; track_stock: number | null }[]
-  >("SELECT track_batches, batch_policy, track_stock FROM products WHERE id = $1", [productId]);
-  const p = track[0];
+  const p =
+    preloadedMeta ??
+    (
+      await db.select<ProductTrackMeta[]>(
+        "SELECT track_batches, batch_policy, track_stock FROM products WHERE id = $1",
+        [productId],
+      )
+    )[0];
   // Hoja sin inventario (solo si quedó como no-op tras expansión).
   if (p && p.track_stock === 0) return;
 

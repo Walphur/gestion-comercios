@@ -103,6 +103,20 @@ impl DbPool {
                             sqlx::query("PRAGMA foreign_keys = ON")
                                 .execute(&mut *conn)
                                 .await?;
+                            // Misma configuración que db_manager.rs: evita fsync por commit (HDD/PCs lentas)
+                            // y mantiene temporales e índices calientes en memoria.
+                            let _ = sqlx::query("PRAGMA journal_mode = WAL")
+                                .execute(&mut *conn)
+                                .await;
+                            let _ = sqlx::query("PRAGMA synchronous = NORMAL")
+                                .execute(&mut *conn)
+                                .await;
+                            let _ = sqlx::query("PRAGMA temp_store = MEMORY")
+                                .execute(&mut *conn)
+                                .await;
+                            let _ = sqlx::query("PRAGMA cache_size = -16000")
+                                .execute(&mut *conn)
+                                .await;
                             Ok(())
                         })
                     })

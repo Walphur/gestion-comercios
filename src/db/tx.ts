@@ -13,6 +13,8 @@ import { getDb } from "./index";
  */
 
 let txChain: Promise<unknown> = Promise.resolve();
+/** Solo ejecutar ROLLBACK preventivo si la TX previa terminó con error (ahorra 1 IPC por TX). */
+let needsOrphanCleanup = false;
 
 function rawMsg(e: unknown): string {
   if (e instanceof Error) return e.message;
@@ -66,14 +68,19 @@ export async function withImmediateTransaction<T>(fn: () => Promise<T>): Promise
     let lastError: unknown;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      await clearOrphanTransaction();
+      if (needsOrphanCleanup || attempt > 1) {
+        await clearOrphanTransaction();
+        needsOrphanCleanup = false;
+      }
 
       try {
         await db.execute("BEGIN IMMEDIATE");
       } catch (error) {
         lastError = error;
+        needsOrphanCleanup = true;
         if ((isBusyError(error) || isNestedTxError(error)) && attempt < maxAttempts) {
           await clearOrphanTransaction();
+          needsOrphanCleanup = false;
           await sleep(50 * attempt * attempt);
           continue;
         }
@@ -93,10 +100,13 @@ export async function withImmediateTransaction<T>(fn: () => Promise<T>): Promise
       try {
         const result = await fn();
         await db.execute("COMMIT");
+        needsOrphanCleanup = false;
         return result;
       } catch (error) {
+        needsOrphanCleanup = true;
         try {
           await db.execute("ROLLBACK");
+          needsOrphanCleanup = false;
         } catch {
           /* ok */
         }

@@ -12,6 +12,8 @@ interface Props {
   topSellers: Product[];
   currency: string;
   onPick: (product: Product) => void;
+  /** Solo gastronomía carga el menú del día (evita consultar 200 productos en otros rubros). */
+  showDailyMenu?: boolean;
 }
 
 function ProductTile({
@@ -66,13 +68,23 @@ function ProductTile({
   );
 }
 
-export default function PosQuickPickGrid({ favorites, topSellers, currency, onPick }: Props) {
+export default function PosQuickPickGrid({
+  favorites,
+  topSellers,
+  currency,
+  onPick,
+  showDailyMenu = true,
+}: Props) {
   const [dailyMenu, setDailyMenu] = useState<Product[]>([]);
   useEffect(() => {
+    if (!showDailyMenu) {
+      setDailyMenu([]);
+      return;
+    }
     void listProducts({ limit: 200 })
       .then((rows) => setDailyMenu(rows.filter((p) => p.is_daily_menu)))
       .catch(() => setDailyMenu([]));
-  }, [favorites, topSellers]);
+  }, [favorites, topSellers, showDailyMenu]);
 
   const hasFavorites = favorites.length > 0;
   const hasTop = topSellers.length > 0;

@@ -5,27 +5,39 @@ export async function pickProductImageFile(): Promise<string | null> {
   return invoke<string | null>("pick_product_image");
 }
 
+const MAX_IMAGE_URL_CACHE = 500;
+const imageUrlCache = new Map<string, string | null>();
+
 export async function saveProductImageFile(
   productId: number,
   sourcePath: string,
 ): Promise<string> {
+  imageUrlCache.clear();
   return invoke<string>("save_product_image", { productId, sourcePath });
 }
 
 export async function removeProductImageFile(productId: number): Promise<void> {
+  imageUrlCache.clear();
   return invoke("remove_product_image", { productId });
 }
 
 export async function resolveProductImageUrl(
   imagePath: string | null | undefined,
 ): Promise<string | null> {
-  if (!imagePath?.trim()) return null;
+  const key = imagePath?.trim();
+  if (!key) return null;
+  if (imageUrlCache.has(key)) return imageUrlCache.get(key) ?? null;
   try {
     const abs = await invoke<string | null>("get_product_image_abs_path", {
-      imagePath: imagePath.trim(),
+      imagePath: key,
     });
-    if (!abs) return null;
-    return convertFileSrc(abs);
+    const url = abs ? convertFileSrc(abs) : null;
+    if (imageUrlCache.size >= MAX_IMAGE_URL_CACHE) {
+      const oldest = imageUrlCache.keys().next().value;
+      if (oldest !== undefined) imageUrlCache.delete(oldest);
+    }
+    imageUrlCache.set(key, url);
+    return url;
   } catch {
     return null;
   }

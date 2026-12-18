@@ -1,6 +1,6 @@
 # WalTech patch (sobre tauri-plugin-sql 2.4.0)
 
-SQLite pool con `max_connections(1)` + `PRAGMA busy_timeout = 3000` / `foreign_keys` en `after_connect`.
+SQLite pool con `max_connections(1)` + `PRAGMA busy_timeout = 3000` / `foreign_keys = ON` + `journal_mode = WAL` / `synchronous = NORMAL` / `temp_store = MEMORY` / `cache_size = -16000` (best-effort, igual que `db_manager.rs`) en `after_connect`.
 
 Motivo: el guest JS hace `BEGIN` / statements / `COMMIT` con `pool.execute()` por separado.
 Con el pool default (10 conexiones) cada statement puede usar otro handle → transacciones

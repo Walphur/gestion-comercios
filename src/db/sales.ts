@@ -115,17 +115,19 @@ export function isFiado(method: string): boolean {
   return FIADO_METHODS.includes(method.toLowerCase());
 }
 
-async function allocateSaleDocNumber(): Promise<string> {
+async function allocateSaleDocAndDeviceMeta(): Promise<{
+  docNumber: string;
+  device_code: string;
+  device_name: string | null;
+}> {
   const db = await getDb();
-  const codeRows = await db.select<{ value: string }[]>(
-    "SELECT value FROM settings WHERE key = 'lan_sync_device_code' LIMIT 1",
+  const metaRows = await db.select<{ key: string; value: string }[]>(
+    "SELECT key, value FROM settings WHERE key IN ('lan_sync_device_code', 'lan_sync_device_name', 'lan_sync_device_id')",
   );
-  let code = (codeRows[0]?.value || "").trim().toUpperCase();
+  const meta = new Map(metaRows.map((r) => [r.key, r.value]));
+  let code = (meta.get("lan_sync_device_code") || "").trim().toUpperCase();
   if (!code) {
-    const idRows = await db.select<{ value: string }[]>(
-      "SELECT value FROM settings WHERE key = 'lan_sync_device_id' LIMIT 1",
-    );
-    const id = (idRows[0]?.value || "").trim();
+    const id = (meta.get("lan_sync_device_id") || "").trim();
     code = id.length >= 4 ? `PC${id.slice(0, 4).toUpperCase()}` : "PC00";
     await db.execute(
       `INSERT INTO settings (key, value) VALUES ('lan_sync_device_code', $1)
@@ -145,16 +147,12 @@ async function allocateSaleDocNumber(): Promise<string> {
      ON CONFLICT(device_code, doc_type) DO UPDATE SET next_value = excluded.next_value`,
     [code, next + 1],
   );
-  return `${code}-V-${String(next).padStart(8, "0")}`;
-}
-
-async function currentSaleDeviceMeta(): Promise<{ device_name: string | null }> {
-  const db = await getDb();
-  const rows = await db.select<{ value: string }[]>(
-    "SELECT value FROM settings WHERE key = 'lan_sync_device_name' LIMIT 1",
-  );
-  const n = (rows[0]?.value || "").trim();
-  return { device_name: n || null };
+  const deviceName = (meta.get("lan_sync_device_name") || "").trim();
+  return {
+    docNumber: `${code}-V-${String(next).padStart(8, "0")}`,
+    device_code: code || "PC00",
+    device_name: deviceName || null,
+  };
 }
 
 /**
@@ -195,10 +193,8 @@ export async function recordSaleWithinTransaction(
   );
 
   const db = await getDb();
-  const docNumber = await allocateSaleDocNumber();
+  const { docNumber, device_code, device_name } = await allocateSaleDocAndDeviceMeta();
   const saleSyncId = crypto.randomUUID().replace(/-/g, "");
-  const device_code = docNumber.split("-V-")[0]?.trim().toUpperCase() || "PC00";
-  const { device_name } = await currentSaleDeviceMeta();
 
   const orderType = sale.order_type ?? "counter";
   const pickupName = sale.pickup_name?.trim() || null;

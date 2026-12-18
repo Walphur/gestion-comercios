@@ -739,17 +739,20 @@ export default function POS() {
     saleTabs.find((t) => t.id === activeTabId)?.number ?? 1;
 
   useEffect(() => {
-    const snapshotTabs = saleTabs.map((t) =>
-      t.id === activeTabId ? { ...t, draft: captureCurrentDraft() } : t,
-    );
-    try {
-      sessionStorage.setItem(
-        POS_TABS_STORAGE_KEY,
-        JSON.stringify({ tabs: snapshotTabs, activeTabId }),
+    const timer = window.setTimeout(() => {
+      const snapshotTabs = saleTabs.map((t) =>
+        t.id === activeTabId ? { ...t, draft: captureCurrentDraft() } : t,
       );
-    } catch {
-      // Si sessionStorage no está disponible o está lleno, las pestañas siguen en memoria.
-    }
+      try {
+        sessionStorage.setItem(
+          POS_TABS_STORAGE_KEY,
+          JSON.stringify({ tabs: snapshotTabs, activeTabId }),
+        );
+      } catch {
+        // Si sessionStorage no está disponible o está lleno, las pestañas siguen en memoria.
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- captura todos los campos del borrador activo
   }, [
     saleTabs,
@@ -805,10 +808,23 @@ export default function POS() {
     (m) => m !== "mercadopago" && m !== "payway" && m !== "fiado",
   );
 
+  const quickPickTimerRef = useRef<number | null>(null);
   const reloadQuickPick = useCallback(() => {
     getPosQuickPickProducts()
       .then(setQuickPick)
       .catch(console.error);
+  }, []);
+  const scheduleQuickPickReload = useCallback(() => {
+    if (quickPickTimerRef.current != null) window.clearTimeout(quickPickTimerRef.current);
+    quickPickTimerRef.current = window.setTimeout(() => {
+      quickPickTimerRef.current = null;
+      reloadQuickPick();
+    }, 800);
+  }, [reloadQuickPick]);
+  useEffect(() => {
+    return () => {
+      if (quickPickTimerRef.current != null) window.clearTimeout(quickPickTimerRef.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -1120,10 +1136,12 @@ export default function POS() {
     variant: ProductVariant | null = null,
   ) {
     if (!ensureOnMenuSchedule(p)) return;
-    const mods = await listProductModifiers(p.id);
-    if (mods.length > 0) {
-      setModifierPick({ product: p, modifiers: mods, cook, variant });
-      return;
+    if (rubroDef.id === "gastronomia") {
+      const mods = await listProductModifiers(p.id);
+      if (mods.length > 0) {
+        setModifierPick({ product: p, modifiers: mods, cook, variant });
+        return;
+      }
     }
     addItem(p, variant, stockFactor, qty, null, [], cook);
   }
@@ -2081,7 +2099,7 @@ export default function POS() {
     showUserSuccess("Venta registrada.");
     notifyIntelligenceDataChanged("sale");
     scheduleOwnerPortalPush();
-    reloadQuickPick();
+    scheduleQuickPickReload();
     window.setTimeout(() => scanRef.current?.focus(), 0);
 
     void printSaleReceipt(saleId, printCashDrawer).catch(() => {
@@ -2159,7 +2177,7 @@ export default function POS() {
     shareAfterSaleAuto,
     offerShareAfter,
     resolvePaidAmount,
-    reloadQuickPick,
+    scheduleQuickPickReload,
     saleGlobalDiscount,
     posKitchenTicket,
     printKitchen,
@@ -2552,6 +2570,7 @@ export default function POS() {
                 favorites={quickPick.favorites}
                 topSellers={quickPick.topSellers}
                 currency={currency}
+                showDailyMenu={rubroDef.id === "gastronomia"}
                 onPick={(p) => void addProduct(p)}
               />
             )
@@ -3733,18 +3752,20 @@ export default function POS() {
               onClick={() => {
                 void (async () => {
                   if (!picker) return;
-                  const mods = await listProductModifiers(picker.product.id);
-                  if (mods.length > 0) {
-                    setModifierPick({
-                      product: picker.product,
-                      modifiers: mods,
-                      variant: v,
-                    });
-                    setPicker(null);
-                  } else {
-                    addItem(picker.product, v);
-                    setPicker(null);
+                  if (rubroDef.id === "gastronomia") {
+                    const mods = await listProductModifiers(picker.product.id);
+                    if (mods.length > 0) {
+                      setModifierPick({
+                        product: picker.product,
+                        modifiers: mods,
+                        variant: v,
+                      });
+                      setPicker(null);
+                      return;
+                    }
                   }
+                  addItem(picker.product, v);
+                  setPicker(null);
                 })();
               }}
               className="pos-product-card disabled:opacity-40"

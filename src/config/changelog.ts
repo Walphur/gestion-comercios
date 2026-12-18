@@ -39,6 +39,18 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.91",
+    date: "2026-12-18",
+    items: [
+      {
+        kind: "mejora",
+        text: "El punto de venta responde más rápido al escanear, buscar productos y confirmar el cobro, sobre todo en computadoras más lentas",
+        to: "/pos",
+        when: withStore,
+      },
+    ],
+  },
+  {
     version: "1.3.90",
     date: "2026-12-15",
     items: [
