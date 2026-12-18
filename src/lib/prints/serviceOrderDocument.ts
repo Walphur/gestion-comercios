@@ -7,18 +7,6 @@ import { formatVehicleLabel } from "../vehicleFormat";
 import { printHtml, escapeHtml } from "../printHtml";
 import { buildPrintFooter, buildPrintHeader } from "./printLayout";
 import { splitWorkMetaFromNotes } from "../workshopWorkMeta";
-import {
-  BODY_MARK_KIND_GLYPHS,
-  BODY_MARK_KIND_LABELS,
-  BODY_MARK_VIEW_LABELS,
-  BODY_MARK_VIEWS,
-  bodyMarkKindTone,
-  checklistSummaryLines,
-  parseWorkshopChecklist,
-  type BodyMarkKind,
-  type WorkshopBodyMark,
-} from "../workshopChecklist";
-import { BODY_CROQUIS_IMAGES } from "../../components/workshop/bodySvgData";
 
 const STATUS: Record<string, string> = {
   pending: "Pendiente",
@@ -37,16 +25,11 @@ function printItemLabel(name: string): string {
     .trim();
 }
 
-function normalizeLine(line: string): string {
-  return line.replace(/\s+/g, " ").trim();
-}
-
-/** Divide un bloque de texto en líneas limpias sin duplicados consecutivos/exactos. */
 function splitUniqueLines(text: string): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const raw of text.split(/\r?\n/)) {
-    const clean = normalizeLine(raw);
+    const clean = raw.replace(/\s+/g, " ").trim();
     if (!clean) continue;
     const key = clean.toLowerCase();
     if (seen.has(key)) continue;
@@ -56,162 +39,12 @@ function splitUniqueLines(text: string): string[] {
   return out;
 }
 
-/**
- * Quita de `humanNotes` cualquier línea o bloque que ya esté incluido en `detailText`,
- * evitando que el resumen de pericia salga repetido en Observaciones.
- */
-function deduplicateNotesAgainstDetail(detailText: string, humanNotes: string): string[] {
-  const noteLines = splitUniqueLines(humanNotes);
-  if (!noteLines.length) return [];
-  const detailLines = splitUniqueLines(detailText);
-  if (!detailLines.length) return noteLines;
-
-  const detailNormFull = normalizeLine(detailText).toLowerCase();
-  const notesNormFull = normalizeLine(humanNotes).toLowerCase();
-  if (notesNormFull === detailNormFull) return [];
-
-  const detailSet = new Set(detailLines.map((l) => l.toLowerCase()));
-  return noteLines.filter((line) => !detailSet.has(line.toLowerCase()));
-}
-
-function renderStructuredDetails(lines: string[]): string {
-  if (!lines.length) return "";
-  const itemsHtml = lines
-    .map((line) => {
-      const colonIdx = line.indexOf(":");
-      const hasLabel = colonIdx > 0 && colonIdx <= 42 && colonIdx < line.length - 1;
-      if (hasLabel) {
-        const label = line.slice(0, colonIdx).trim();
-        const value = line.slice(colonIdx + 1).trim();
-        const isWide = line.length > 68 || value.includes(",");
-        return `<div class="so-detail-item${isWide ? " so-detail-item--wide" : ""}">
-          <span class="so-detail-label">${escapeHtml(label)}</span>
-          <span class="so-detail-value">${escapeHtml(value)}</span>
-        </div>`;
-      }
-      return `<div class="so-detail-item so-detail-item--wide">
-        <span class="so-detail-value">${escapeHtml(line)}</span>
-      </div>`;
-    })
-    .join("");
-
-  return `<div class="so-section">
-    <div class="so-section-title">Detalle / pericia</div>
-    <div class="so-detail-grid">${itemsHtml}</div>
-  </div>`;
-}
-
 function renderNotesSection(lines: string[]): string {
   if (!lines.length) return "";
   const itemsHtml = lines.map((line) => `<p class="so-note-line">${escapeHtml(line)}</p>`).join("");
   return `<div class="notes so-notes">
     <strong>Observaciones</strong>
     <div class="so-notes-body">${itemsHtml}</div>
-  </div>`;
-}
-
-function markColorHex(kind: BodyMarkKind): string {
-  const tone = bodyMarkKindTone(kind);
-  if (tone === "warning") return "#d97706";
-  if (tone === "danger") return "#dc2626";
-  if (tone === "info") return "#2563eb";
-  return "#475569";
-}
-
-function renderMarkSvgGlyph(kind: BodyMarkKind): string {
-  if (kind === "rayon") {
-    return `<text text-anchor="middle" dominant-baseline="central" font-size="15" font-weight="800" fill="currentColor">×</text>`;
-  }
-  if (kind === "golpe") {
-    return `<circle r="5.5" fill="none" stroke="currentColor" stroke-width="2.2" />`;
-  }
-  if (kind === "abolladura") {
-    return `<polygon points="0,-7 7,0 0,7 -7,0" fill="none" stroke="currentColor" stroke-width="2" />`;
-  }
-  if (kind === "faltante") {
-    return `<polygon points="0,-7 6.5,5.5 -6.5,5.5" fill="none" stroke="currentColor" stroke-width="2" />`;
-  }
-  if (kind === "rotura") {
-    return `<g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M-5.5 0 H5.5" /><path d="M0 -5.5 V5.5" /></g>`;
-  }
-  return `<rect x="-5" y="-5" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" />`;
-}
-
-function renderCroquisSection(marks: WorkshopBodyMark[]): string {
-  if (!marks.length) return "";
-
-  const viewsWithMarks = BODY_MARK_VIEWS.filter((view) => marks.some((m) => m.view === view));
-  if (!viewsWithMarks.length) return "";
-
-  const usedKinds = Array.from(new Set(marks.map((m) => m.kind)));
-  const legendHtml = usedKinds
-    .map(
-      (k) =>
-        `<span class="so-croquis-legend-item" style="color:${markColorHex(k)}"><strong>${escapeHtml(
-          BODY_MARK_KIND_GLYPHS[k],
-        )}</strong> ${escapeHtml(BODY_MARK_KIND_LABELS[k])}</span>`,
-    )
-    .join("");
-
-  const cardsHtml = viewsWithMarks
-    .map((view) => {
-      const viewMarks = marks.filter((m) => m.view === view);
-      const imgHref = BODY_CROQUIS_IMAGES[view];
-      const svgMarks = viewMarks
-        .map((m) => {
-          const x = Number((m.x * 120).toFixed(2));
-          const y = Number((m.y * 100).toFixed(2));
-          const color = markColorHex(m.kind);
-          return `<g transform="translate(${x}, ${y})" style="color:${color}">${renderMarkSvgGlyph(m.kind)}</g>`;
-        })
-        .join("");
-
-      const markDetails = viewMarks
-        .map((m) => {
-          const label = `${BODY_MARK_KIND_GLYPHS[m.kind]} ${BODY_MARK_KIND_LABELS[m.kind]}`;
-          const note = m.note?.trim() ? `: ${m.note.trim()}` : "";
-          return `<li><span style="color:${markColorHex(m.kind)};font-weight:700">${escapeHtml(label)}</span>${escapeHtml(note)}</li>`;
-        })
-        .join("");
-
-      return `<div class="so-croquis-card">
-        <div class="so-croquis-title">${escapeHtml(BODY_MARK_VIEW_LABELS[view])}</div>
-        <div class="so-croquis-frame">
-          <img class="so-croquis-img" src="${escapeHtml(imgHref)}" alt="Croquis ${escapeHtml(BODY_MARK_VIEW_LABELS[view])}" />
-          <svg class="so-croquis-overlay" viewBox="0 0 120 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-            ${svgMarks}
-          </svg>
-        </div>
-        <ul class="so-croquis-list">${markDetails}</ul>
-      </div>`;
-    })
-    .join("");
-
-  return `<div class="so-section so-croquis-section">
-    <div class="so-section-head">
-      <div class="so-section-title">Croquis de carrocería (detalles registrados)</div>
-      <div class="so-croquis-legend">${legendHtml}</div>
-    </div>
-    <div class="so-croquis-grid">${cardsHtml}</div>
-  </div>`;
-}
-
-function renderChecklistTechSection(
-  inspection: VehicleInspection | null | undefined,
-): string {
-  if (!inspection?.checklist_json?.trim()) return "";
-  const checklist = parseWorkshopChecklist(inspection.checklist_json);
-  if (!checklist) return "";
-  const lines = checklistSummaryLines(checklist);
-  if (!lines.length) return "";
-  const number = inspection.inspection_number?.trim() || "Peritaje";
-  return `<div class="so-section">
-    <div class="so-section-head">
-      <div class="so-section-title">Revisión técnica · ${escapeHtml(number)}</div>
-    </div>
-    <ul class="so-tech-list">
-      ${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}
-    </ul>
   </div>`;
 }
 
@@ -232,7 +65,7 @@ function renderPortalQrSection(
     <img class="so-portal-qr" src="${qrDataUrl}" alt="QR historial del vehículo ${escapeHtml(plateClean)}" />
     <div class="so-portal-info">
       <div class="so-portal-title">Historia clínica del vehículo</div>
-      <p class="so-portal-desc">Escaneá el QR para ver los trabajos realizados y el detalle técnico de la revisión, o ingresá en <strong>walqo.pro/taller</strong> con estos datos:</p>
+      <p class="so-portal-desc">Escaneá el QR para ver el peritaje completo (qué estaba sano y qué requiere revisión) y los trabajos del vehículo, o ingresá en <strong>walqo.pro/taller</strong> con estos datos:</p>
       <div class="so-portal-creds">
         <div class="so-portal-cred">
           <span class="so-portal-cred-label">Patente</span>
@@ -269,6 +102,9 @@ export async function printServiceOrderDocument(
       qrDataUrl = null;
     }
   }
+
+  const isWorkshopOrder = order.vehicle_id != null || inspection != null;
+
   const vehicle =
     order.vehicle_plate != null
       ? formatVehicleLabel({
@@ -306,16 +142,10 @@ export async function printServiceOrderDocument(
     `Fecha del trabajo: ${formatDateShort(order.service_date ?? order.created_at)}`,
   ]);
 
-  const rawDetailText =
-    order.subject_notes?.trim() && order.vehicle_id != null ? order.subject_notes.trim() : "";
-  const detailLines = rawDetailText ? splitUniqueLines(rawDetailText) : [];
+  // En taller el PDF de la OT lleva solo QR, datos básicos y la tabla de trabajos/valores.
+  // El detalle del peritaje vive en el portal QR (y en la impresión individual del peritaje).
   const humanNotes = splitWorkMetaFromNotes(order.notes).notes.trim();
-  const uniqueNoteLines = deduplicateNotesAgainstDetail(rawDetailText, humanNotes);
-
-  const checklist = inspection?.checklist_json
-    ? parseWorkshopChecklist(inspection.checklist_json)
-    : null;
-  const bodyMarks = checklist?.body_marks ?? [];
+  const nonWorkshopNoteLines = !isWorkshopOrder && humanNotes ? splitUniqueLines(humanNotes) : [];
 
   const body = `
     ${header}
@@ -332,7 +162,7 @@ export async function printServiceOrderDocument(
       ${
         vehicle
           ? `<div class="so-meta-item">
-              <span class="so-meta-label">Vehículo</span>
+              <span class="so-meta-label">${isWorkshopOrder ? "Vehículo" : "Equipo / detalle"}</span>
               <span class="so-meta-value">${escapeHtml(vehicle)}</span>
             </div>`
           : ""
@@ -346,10 +176,7 @@ export async function printServiceOrderDocument(
           : ""
       }
     </div>
-    ${renderStructuredDetails(detailLines)}
-    ${renderChecklistTechSection(inspection)}
-    ${renderCroquisSection(bodyMarks)}
-    <table>
+    <table class="so-items-table">
       <thead>
         <tr>
           <th>Ítem</th>
@@ -360,12 +187,12 @@ export async function printServiceOrderDocument(
       </thead>
       <tbody>${rows}</tbody>
     </table>
-    <div class="totals">
+    <div class="totals so-totals">
       <p>Subtotal: ${formatMoney(order.subtotal, currency)}</p>
       ${discountLine}
       <p class="grand">Total: ${formatMoney(order.total, currency)}</p>
     </div>
-    ${renderNotesSection(uniqueNoteLines)}
+    ${renderNotesSection(nonWorkshopNoteLines)}
     ${buildPrintFooter(branding)}
   `;
 
@@ -380,11 +207,15 @@ export async function printServiceOrderDocument(
      .totals .grand { font-size: 19px !important; }
      .muted, .print-contact, .print-footer { font-size: 11.5px !important; }
 
+     .so-items-table thead { display: table-header-group; }
+     .so-items-table tbody tr { break-inside: avoid; }
+     .so-totals { break-inside: avoid; }
+
      .so-meta-grid {
        display: grid;
        grid-template-columns: repeat(2, minmax(0, 1fr));
        gap: 8px 16px;
-       margin: 12px 0 14px;
+       margin: 10px 0 14px;
        padding: 10px 12px;
        border: 1px solid #e2e8f0;
        border-radius: 8px;
@@ -401,116 +232,6 @@ export async function printServiceOrderDocument(
      }
      .so-meta-value { font-size: 13px; font-weight: 600; color: #0f172a; }
 
-     .so-section {
-       margin: 12px 0 14px;
-       padding: 10px 12px;
-       border: 1px solid #e2e8f0;
-       border-radius: 8px;
-       break-inside: avoid;
-     }
-     .so-tech-list {
-       margin: 0;
-       padding-left: 1.15rem;
-       display: grid;
-       gap: 4px;
-     }
-     .so-tech-list li {
-       font-size: 12.5px;
-       color: #0f172a;
-       line-height: 1.35;
-     }
-     .so-section-head {
-       display: flex;
-       flex-wrap: wrap;
-       align-items: center;
-       justify-content: space-between;
-       gap: 6px 12px;
-       margin-bottom: 8px;
-     }
-     .so-section-title {
-       font-size: 11.5px;
-       font-weight: 700;
-       text-transform: uppercase;
-       letter-spacing: 0.04em;
-       color: #334155;
-       margin-bottom: 8px;
-     }
-     .so-section-head .so-section-title { margin-bottom: 0; }
-
-     .so-detail-grid {
-       display: grid;
-       grid-template-columns: repeat(2, minmax(0, 1fr));
-       gap: 6px 14px;
-     }
-     .so-detail-item {
-       display: flex;
-       flex-direction: column;
-       gap: 1px;
-       padding: 4px 0;
-       border-bottom: 1px dashed #e2e8f0;
-       min-width: 0;
-     }
-     .so-detail-item--wide { grid-column: 1 / -1; }
-     .so-detail-label { font-size: 11px; font-weight: 700; color: #475569; }
-     .so-detail-value { font-size: 12.5px; color: #0f172a; line-height: 1.4; }
-
-     .so-croquis-legend {
-       display: flex;
-       flex-wrap: wrap;
-       gap: 8px;
-       font-size: 11px;
-     }
-     .so-croquis-legend-item { display: inline-flex; align-items: center; gap: 3px; }
-     .so-croquis-grid {
-       display: grid;
-       grid-template-columns: repeat(3, minmax(0, 1fr));
-       gap: 10px;
-     }
-     .so-croquis-card {
-       border: 1px solid #e2e8f0;
-       border-radius: 8px;
-       padding: 8px;
-       background: #ffffff;
-       break-inside: avoid;
-     }
-     .so-croquis-title {
-       font-size: 11px;
-       font-weight: 700;
-       text-align: center;
-       color: #334155;
-       margin-bottom: 4px;
-     }
-     .so-croquis-frame {
-       position: relative;
-       width: 100%;
-       aspect-ratio: 120 / 100;
-       overflow: hidden;
-       border-radius: 6px;
-       background: #f8fafc;
-     }
-     .so-croquis-img {
-       width: 100%;
-       height: 100%;
-       object-fit: contain;
-       display: block;
-     }
-     .so-croquis-overlay {
-       position: absolute;
-       inset: 0;
-       width: 100%;
-       height: 100%;
-       pointer-events: none;
-     }
-     .so-croquis-list {
-       list-style: none;
-       margin: 6px 0 0;
-       padding: 0;
-       font-size: 11px;
-       line-height: 1.35;
-       color: #334155;
-     }
-     .so-croquis-list li { margin-top: 2px; }
-
      .so-notes-body { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
      .so-note-line { margin: 0; line-height: 1.45; }
      .so-item-warranty {
@@ -524,7 +245,7 @@ export async function printServiceOrderDocument(
        display: flex;
        align-items: center;
        gap: 14px;
-       margin: 8px 0 14px;
+       margin: 8px 0 12px;
        padding: 10px 12px;
        border: 1px solid #cbd5e1;
        border-radius: 10px;

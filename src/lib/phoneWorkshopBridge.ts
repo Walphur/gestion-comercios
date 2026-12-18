@@ -221,7 +221,8 @@ async function applyWorkshopIngreso(op: WorkshopIngresoOp) {
   ]
     .map((s) => s?.trim())
     .filter(Boolean) as string[];
-  const humanNotes = [built.summary, ...extraObs].filter(Boolean).join("\n") || null;
+  // Solo guardar observaciones manuales cortas; el checklist estructurado ya queda en checklist_json y en el QR.
+  const humanNotes = extraObs.join("\n") || null;
 
   const exterior =
     [bodyMarksExterior || intake.exterior, intake.damages].filter(Boolean).join(" · ") || null;
@@ -256,7 +257,7 @@ async function applyWorkshopIngreso(op: WorkshopIngresoOp) {
     vehicle_id: vehicle.id,
     odometer_km: odometer,
     title: built.title,
-    subject_notes: built.summary || null,
+    subject_notes: null,
     discount_pct: 0,
     notes: notesWithInspection,
     items: built.items,

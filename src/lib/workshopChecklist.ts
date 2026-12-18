@@ -1134,6 +1134,41 @@ export function checklistHasContent(checklist: WorkshopChecklist | null | undefi
   return checklistSummaryLines(checklist).length > 0;
 }
 
+/** Quita de un bloque de notas las líneas que ya salen del resumen del checklist (evita duplicados largos). */
+export function stripChecklistSummaryFromNotes(
+  rawNotes: string | null | undefined,
+  checklist: WorkshopChecklist | null | undefined,
+  extraKnownLines: string[] = [],
+): string {
+  const text = (rawNotes ?? "").trim();
+  if (!text) return "";
+  const normalize = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
+  const known = new Set<string>();
+  if (checklist) {
+    for (const line of checklistSummaryLines(checklist)) {
+      const k = normalize(line);
+      if (k) known.add(k);
+    }
+  }
+  for (const line of extraKnownLines) {
+    for (const part of line.split(/\r?\n/)) {
+      const k = normalize(part);
+      if (k) known.add(k);
+    }
+  }
+  const seen = new Set<string>();
+  const kept: string[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const clean = raw.replace(/\s+/g, " ").trim();
+    if (!clean) continue;
+    const k = clean.toLowerCase();
+    if (known.has(k) || seen.has(k)) continue;
+    seen.add(k);
+    kept.push(clean);
+  }
+  return kept.join("\n");
+}
+
 export function newBodyMarkId(): string {
   return `bm_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 }

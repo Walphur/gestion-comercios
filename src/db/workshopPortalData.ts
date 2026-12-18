@@ -13,6 +13,7 @@ import {
   formatFindingsSummaryLines,
   listFlaggedComponentEntries,
   parseWorkshopChecklist,
+  stripChecklistSummaryFromNotes,
   type ChecklistTextKey,
   type ChecklistToggleKey,
 } from "../lib/workshopChecklist";
@@ -485,7 +486,11 @@ export async function buildWorkshopPortalVehicles(): Promise<WorkshopPortalVehic
   for (const ins of inspections) {
     const vehicle = byVehicle.get(ins.vehicle_id);
     if (!vehicle || vehicle.inspections.length >= 25) continue;
+    const parsedChecklist = parseWorkshopChecklist(ins.checklist_json);
     const checklist = extractPublicChecklist(ins.checklist_json);
+    const obsValues = checklist?.obs_public ? Object.values(checklist.obs_public) : [];
+    const cleanNotes =
+      stripChecklistSummaryFromNotes(ins.notes, parsedChecklist, obsValues) || null;
     vehicle.inspections.push({
       inspection_number: ins.inspection_number,
       date: ins.created_at,
@@ -495,7 +500,7 @@ export async function buildWorkshopPortalVehicles(): Promise<WorkshopPortalVehic
       exterior_condition: ins.exterior_condition,
       interior_condition: ins.interior_condition,
       customer_reported: ins.customer_reported,
-      notes: ins.notes,
+      notes: cleanNotes,
       received_by: ins.received_by,
       ...(checklist ? { checklist } : {}),
     });

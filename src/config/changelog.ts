@@ -39,6 +39,30 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.92",
+    date: "2026-12-18",
+    items: [
+      {
+        kind: "mejora",
+        text: "El PDF de la orden de servicio ahora muestra solo el QR, los datos del vehículo y el detalle de trabajos, repuestos y valores, sin el texto largo del peritaje ni las notas internas",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+      {
+        kind: "mejora",
+        text: "Al escanear o imprimir desde el QR del vehículo, el cliente ve la orden de servicio junto al peritaje en formato visual (verde bien, amarillo a revisar, rojo mal estado)",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+      {
+        kind: "arreglo",
+        text: "Los peritajes cargados desde el celular ya no llenan las notas internas ni el detalle de la orden con texto repetido",
+        to: "/ordenes",
+        when: (ctx) => ctx.rubroId === "taller",
+      },
+    ],
+  },
+  {
     version: "1.3.91",
     date: "2026-12-18",
     items: [

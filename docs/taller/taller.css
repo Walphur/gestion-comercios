@@ -614,6 +614,114 @@ a {
   border-color: var(--brand);
 }
 
+.btn-small--primary {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #ffffff;
+}
+
+.btn-small--primary:hover {
+  background: var(--brand-hover);
+  border-color: var(--brand-hover);
+}
+
+.status-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.sum-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 999px;
+}
+
+.sum-pill--ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.sum-pill--warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.sum-pill--danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.pct-name {
+  font-weight: 600;
+  min-width: 0;
+}
+
+.pct-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.state-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  white-space: nowrap;
+  border-radius: 6px;
+}
+
+.state-badge--ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.state-badge--warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.state-badge--danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.kv-item--ok {
+  border-left: 3px solid var(--ok);
+}
+
+.kv-item--warn {
+  border-left: 3px solid var(--warn);
+}
+
+.kv-item--danger {
+  border-left: 3px solid var(--danger);
+}
+
+.tire-faults {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.tire-note {
+  font-size: 0.76rem;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.chip.chip-danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
 .tech-group {
   margin-top: 12px;
   padding-top: 10px;
@@ -899,5 +1007,32 @@ a {
   .pct-grid,
   .kv-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media print {
+  .top,
+  .btn-back,
+  .btn-small,
+  .legal-foot {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .card {
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  .tech-group,
+  .pct-row,
+  .kv-item,
+  .croquis-card,
+  .status-summary {
+    break-inside: avoid;
   }
 }

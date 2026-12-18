@@ -18,6 +18,10 @@ import {
   composeWorkMetaNotes,
 } from "../lib/workshopWorkMeta";
 import {
+  parseWorkshopChecklist,
+  stripChecklistSummaryFromNotes,
+} from "../lib/workshopChecklist";
+import {
   buildItemsFromInspectionChecklist,
   reuseLinkedServiceOrderIfAny,
   type CreateOrderFromInspectionResult,
@@ -141,17 +145,16 @@ export async function createServiceOrderFromInspection(
     inspection.customer_reported,
     inspection.id,
   );
-  const notes = composeWorkMetaNotes(
-    [built.summary, inspection.notes?.trim()].filter(Boolean).join("\n") || null,
-    built.workMeta,
-  );
+  const parsedChecklist = parseWorkshopChecklist(inspection.checklist_json);
+  const cleanInspectionNotes = stripChecklistSummaryFromNotes(inspection.notes, parsedChecklist);
+  const notes = composeWorkMetaNotes(cleanInspectionNotes || null, built.workMeta);
 
   const orderId = await createServiceOrder({
     customer_id: inspection.customer_id,
     vehicle_id: inspection.vehicle_id,
     odometer_km: inspection.odometer_km,
     title: built.title,
-    subject_notes: built.summary || null,
+    subject_notes: null,
     discount_pct: 0,
     notes,
     items: built.items,
