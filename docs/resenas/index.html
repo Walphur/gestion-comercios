@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dejá tu reseña — WalQo</title>
+  <meta name="description" content="Si usás WalQo en tu comercio, contanos tu experiencia. Subí el logo de tu negocio y fotos o videos del sistema en acción." />
+  <link rel="canonical" href="https://walqo.pro/resenas/" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" href="/branding/walqo-mark.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" />
+  <link rel="stylesheet" href="/assets/walqo.css" />
+  <link rel="stylesheet" href="/assets/shell.css" />
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+  <header class="site-header" id="nav">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="WalQo, inicio">
+        <img src="/branding/walqo-wordmark-light-288.png" alt="WalQo" width="112" height="27" />
+      </a>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-panel">
+        <svg class="icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <svg class="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        <span class="nav-toggle-label">Menú</span>
+      </button>
+      <div class="nav-panel" id="nav-panel">
+        <nav class="nav-links" aria-label="Principal">
+          <a href="/">Inicio</a>
+          <a href="/#resenas">Reseñas</a>
+          <a href="/guias/">Ayuda</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido" class="review-form-page section" tabindex="-1">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <h1>¿Usás WalQo? Contanos tu experiencia</h1>
+        <p>Publicamos reseñas de comercios reales en walqo.pro. Revisamos cada envío antes de mostrarlo.</p>
+      </div>
+
+      <div id="review-form-success" class="review-form-success reveal" hidden role="status"></div>
+
+      <form id="review-submit-form" class="panel-form reveal" enctype="multipart/form-data" novalidate>
+        <div id="review-form-err" class="hero-alert" role="alert" hidden></div>
+
+        <label for="business_name">Nombre del comercio</label>
+        <input id="business_name" name="business_name" type="text" required maxlength="120" autocomplete="organization" />
+
+        <label for="rubro_id">Rubro</label>
+        <select id="rubro_id" name="rubro_id" required>
+          <option value="">Elegí un rubro…</option>
+          <option value="kiosco" data-label="Kiosco / Almacén">Kiosco / Almacén</option>
+          <option value="gastronomia" data-label="Gastronomía / Restó">Gastronomía / Restó</option>
+          <option value="peluqueria" data-label="Peluquería / Estética">Peluquería / Estética</option>
+          <option value="taller" data-label="Taller mecánico">Taller mecánico</option>
+          <option value="ferreteria" data-label="Ferretería">Ferretería</option>
+          <option value="farmacia" data-label="Farmacia">Farmacia</option>
+          <option value="gimnasio" data-label="Gimnasio">Gimnasio</option>
+          <option value="consultorio" data-label="Consultorio / Clínica">Consultorio / Clínica</option>
+          <option value="general" data-label="Otro comercio">Otro comercio</option>
+        </select>
+        <input type="hidden" name="rubro_label" id="rubro_label" value="" />
+
+        <label for="city">Ciudad (opcional)</label>
+        <input id="city" name="city" type="text" maxlength="80" autocomplete="address-level2" />
+
+        <label for="contact_name">Tu nombre (opcional)</label>
+        <input id="contact_name" name="contact_name" type="text" maxlength="80" autocomplete="name" />
+
+        <p class="field-hint" id="rating-label">Calificación</p>
+        <div class="star-input" role="group" aria-labelledby="rating-label">
+          <button type="button" data-star="1" aria-label="1 estrella"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M12 2l3.1 6.9 7.5.7-5.7 4.9 1.7 7.3L12 18.8 5.4 21.8l1.7-7.3L1.4 9.6l7.5-.7z"/></svg></button>
+          <button type="button" data-star="2" aria-label="2 estrellas"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M12 2l3.1 6.9 7.5.7-5.7 4.9 1.7 7.3L12 18.8 5.4 21.8l1.7-7.3L1.4 9.6l7.5-.7z"/></svg></button>
+          <button type="button" data-star="3" aria-label="3 estrellas"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M12 2l3.1 6.9 7.5.7-5.7 4.9 1.7 7.3L12 18.8 5.4 21.8l1.7-7.3L1.4 9.6l7.5-.7z"/></svg></button>
+          <button type="button" data-star="4" aria-label="4 estrellas"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M12 2l3.1 6.9 7.5.7-5.7 4.9 1.7 7.3L12 18.8 5.4 21.8l1.7-7.3L1.4 9.6l7.5-.7z"/></svg></button>
+          <button type="button" data-star="5" aria-label="5 estrellas"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M12 2l3.1 6.9 7.5.7-5.7 4.9 1.7 7.3L12 18.8 5.4 21.8l1.7-7.3L1.4 9.6l7.5-.7z"/></svg></button>
+        </div>
+        <input type="hidden" name="rating" id="review-rating" value="" />
+
+        <label for="body">Tu reseña</label>
+        <textarea id="body" name="body" required minlength="20" maxlength="4000" placeholder="Contanos qué rubro tenés, qué usás de WalQo y qué mejoró en el día a día…"></textarea>
+
+        <label for="website_url">Sitio web (opcional)</label>
+        <input id="website_url" name="website_url" type="url" inputmode="url" placeholder="https://…" />
+
+        <label for="instagram_url">Instagram (opcional)</label>
+        <input id="instagram_url" name="instagram_url" type="text" placeholder="@tucomercio o link completo" />
+
+        <label for="logo">Logo del comercio (opcional)</label>
+        <input id="logo" name="logo" type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" />
+        <p class="field-hint">JPG, PNG, WebP o SVG. Máximo 2 MB.</p>
+
+        <label for="media">Fotos o videos de WalQo en tu negocio (opcional)</label>
+        <input id="media" name="media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple />
+        <p class="field-hint">Hasta 6 archivos. Fotos hasta 6 MB; videos MP4/WebM hasta 25 MB.</p>
+
+        <button type="submit" class="btn btn-primary btn-lg">Enviar reseña</button>
+        <p class="field-hint">Al enviar aceptás que revisemos el contenido antes de publicarlo en walqo.pro.</p>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    document.getElementById("rubro_id").addEventListener("change", function () {
+      var opt = this.options[this.selectedIndex];
+      document.getElementById("rubro_label").value = opt && opt.dataset.label ? opt.dataset.label : "";
+    });
+  </script>
+  <script src="/assets/site.js"></script>
+</body>
+</html>

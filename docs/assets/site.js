@@ -1166,3 +1166,264 @@
     });
   });
 })();
+
+/* Reseñas de clientes: marquee + tarjetas en la home */
+(function () {
+  var API = "https://gestion-comercios-license.walphur.workers.dev";
+  var grid = document.querySelector("[data-reviews-grid]");
+  var marqueeBar = document.getElementById("client-marquee-bar");
+  var marqueeTrack = document.querySelector("[data-marquee-track]");
+  var section = document.getElementById("resenas");
+  if (!grid && !marqueeTrack) return;
+
+  var STAR =
+    '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.1 6.9 7.5.7-5.7 4.9 1.7 7.3L12 18.8 5.4 21.8l1.7-7.3L1.4 9.6l7.5-.7z"/></svg>';
+
+  function esc(s) {
+    return String(s || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function stars(n) {
+    var html = '<span class="review-stars" role="img" aria-label="' + n + ' de 5 estrellas">';
+    var i;
+    for (i = 1; i <= 5; i += 1) {
+      html += '<span style="opacity:' + (i <= n ? "1" : "0.25") + '">' + STAR + "</span>";
+    }
+    return html + "</span>";
+  }
+
+  function openLightbox(url, type) {
+    var box = document.getElementById("review-lightbox");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "review-lightbox";
+      box.className = "review-lightbox";
+      box.hidden = true;
+      box.innerHTML =
+        '<button type="button" class="review-lightbox__close" aria-label="Cerrar">&times;</button><div class="review-lightbox__inner"></div>';
+      document.body.appendChild(box);
+      box.querySelector(".review-lightbox__close").addEventListener("click", function () {
+        box.hidden = true;
+        box.querySelector(".review-lightbox__inner").innerHTML = "";
+      });
+      box.addEventListener("click", function (e) {
+        if (e.target !== box) return;
+        box.hidden = true;
+        box.querySelector(".review-lightbox__inner").innerHTML = "";
+      });
+    }
+    var inner = box.querySelector(".review-lightbox__inner");
+    inner.innerHTML =
+      type === "video"
+        ? '<video src="' + esc(url) + '" controls playsinline></video>'
+        : '<img src="' + esc(url) + '" alt="" />';
+    box.hidden = false;
+  }
+
+  function buildMarqueeItem(r) {
+    var href = r.website_url || r.instagram_url || "";
+    var inner = r.logo_url
+      ? '<img src="' +
+        esc(r.logo_url) +
+        '" alt="" width="120" height="40" loading="lazy" decoding="async" />'
+      : '<span class="client-marquee__item--text">' + esc(r.business_name) + "</span>";
+    if (href) {
+      return (
+        '<a class="client-marquee__item" href="' +
+        esc(href) +
+        '" target="_blank" rel="noopener noreferrer" title="' +
+        esc(r.business_name) +
+        '">' +
+        inner +
+        "</a>"
+      );
+    }
+    return '<div class="client-marquee__item">' + inner + "</div>";
+  }
+
+  function buildCard(r) {
+    var sub = [r.rubro_label, r.city].filter(Boolean).join(" · ");
+    var links = "";
+    if (r.website_url) links += externalLink(r.website_url, "Sitio web");
+    if (r.instagram_url) {
+      if (links) links += " ";
+      links += externalLink(r.instagram_url, "Instagram");
+    }
+    var gallery = "";
+    if (r.media && r.media.length) {
+      gallery = '<div class="review-gallery">';
+      r.media.forEach(function (m) {
+        var safeUrl = esc(m.url);
+        var type = m.type === "video" ? "video" : "image";
+        var label = type === "video" ? "Ver video" : "Ver foto";
+        if (type === "video") {
+          gallery +=
+            '<button type="button" data-review-media data-type="video" data-url="' +
+            safeUrl +
+            '" aria-label="' +
+            label +
+            '"><video src="' +
+            safeUrl +
+            '" muted playsinline preload="metadata"></video></button>';
+        } else {
+          gallery +=
+            '<button type="button" data-review-media data-type="image" data-url="' +
+            safeUrl +
+            '" aria-label="' +
+            label +
+            '"><img src="' +
+            safeUrl +
+            '" alt="" loading="lazy" decoding="async" /></button>';
+        }
+      });
+      gallery += "</div>";
+    }
+    return (
+      '<article class="review-card reveal">' +
+      '<div class="review-card__head">' +
+      (r.logo_url
+        ? '<img class="review-card__logo" src="' +
+          esc(r.logo_url) +
+          '" alt="" width="56" height="56" loading="lazy" />'
+        : "") +
+      '<div class="review-card__meta">' +
+      "<h3 class=\"review-card__name\">" +
+      esc(r.business_name) +
+      "</h3>" +
+      (sub ? '<p class="review-card__sub">' + esc(sub) + "</p>" : "") +
+      stars(r.rating) +
+      "</div></div>" +
+      '<p class="review-card__body">' +
+      esc(r.body) +
+      "</p>" +
+      (links ? '<div class="review-card__links">' + links + "</div>" : "") +
+      gallery +
+      "</article>"
+    );
+  }
+
+  function externalLink(url, label) {
+    return (
+      '<a href="' +
+      esc(url) +
+      '" target="_blank" rel="noopener noreferrer">' +
+      esc(label) +
+      "</a>"
+    );
+  }
+
+  function renderMarquee(reviews) {
+    if (!marqueeTrack || !marqueeBar || !reviews.length) return;
+    var items = reviews.map(buildMarqueeItem).join("");
+    marqueeTrack.innerHTML = items + items;
+    marqueeBar.hidden = false;
+    var marquee = document.querySelector("[data-client-marquee]");
+    if (marquee) {
+      marquee.setAttribute("aria-hidden", "false");
+      marquee.addEventListener("mouseenter", function () {
+        marqueeTrack.classList.add("is-paused");
+      });
+      marquee.addEventListener("mouseleave", function () {
+        marqueeTrack.classList.remove("is-paused");
+      });
+    }
+  }
+
+  fetch(API + "/v1/client-reviews/public")
+    .then(function (res) {
+      return res.json();
+    })
+    .then(function (data) {
+      if (!data || !data.ok || !data.reviews || !data.reviews.length) return;
+      renderMarquee(data.reviews);
+      if (grid) {
+        grid.innerHTML = data.reviews.map(buildCard).join("");
+        grid.addEventListener("click", function (e) {
+          var btn = e.target.closest("[data-review-media]");
+          if (!btn) return;
+          openLightbox(btn.getAttribute("data-url") || "", btn.getAttribute("data-type") || "image");
+        });
+        if (section) section.hidden = false;
+      }
+    })
+    .catch(function () {});
+})();
+
+/* Formulario público de reseñas (/resenas/) */
+(function () {
+  var form = document.getElementById("review-submit-form");
+  if (!form) return;
+  var API = "https://gestion-comercios-license.walphur.workers.dev";
+  var rating = 0;
+  var starBtns = form.querySelectorAll("[data-star]");
+  var ratingInput = form.querySelector("#review-rating");
+  var errEl = form.querySelector("#review-form-err");
+  var okEl = document.getElementById("review-form-success");
+
+  starBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      rating = Number(btn.getAttribute("data-star"));
+      if (ratingInput) ratingInput.value = String(rating);
+      starBtns.forEach(function (b) {
+        b.classList.toggle("is-on", Number(b.getAttribute("data-star")) <= rating);
+      });
+    });
+  });
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (errEl) errEl.hidden = true;
+    if (!rating || rating < 1) {
+      if (errEl) {
+        errEl.textContent = "Elegí una calificación de 1 a 5 estrellas.";
+        errEl.hidden = false;
+      }
+      return;
+    }
+    var submitBtn = form.querySelector('[type="submit"]');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.setAttribute("aria-busy", "true");
+    }
+    var rubroSelect = form.querySelector("#rubro_id");
+    if (rubroSelect && rubroSelect.selectedIndex > 0) {
+      var opt = rubroSelect.options[rubroSelect.selectedIndex];
+      var labelEl = form.querySelector("#rubro_label");
+      if (labelEl && opt.dataset.label) labelEl.value = opt.dataset.label;
+    }
+    var fd = new FormData(form);
+    fd.set("rating", String(rating));
+    fetch(API + "/v1/client-reviews/submit", { method: "POST", body: fd })
+      .then(function (res) {
+        return res.json().then(function (body) {
+          return { ok: res.ok, body: body };
+        });
+      })
+      .then(function (result) {
+        if (!result.ok || !result.body || !result.body.ok) {
+          throw new Error((result.body && result.body.message) || "No se pudo enviar. Probá de nuevo.");
+        }
+        form.hidden = true;
+        if (okEl) {
+          okEl.hidden = false;
+          okEl.textContent = result.body.message || "¡Gracias! Revisamos tu reseña antes de publicarla.";
+        }
+      })
+      .catch(function (err) {
+        if (errEl) {
+          errEl.textContent = err.message || "Error al enviar.";
+          errEl.hidden = false;
+        }
+      })
+      .finally(function () {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.removeAttribute("aria-busy");
+        }
+      });
+  });
+})();

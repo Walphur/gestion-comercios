@@ -7,6 +7,10 @@ binding = "DB"
 database_name = "gestion-licenses"
 database_id = "3c0df6b3-09c1-43ee-b877-e7c4a2e7bee8"
 
+[[r2_buckets]]
+binding = "PUBLIC_PREVIEWS"
+bucket_name = "public-previews"
+
 # Llamada Worker→Worker (evita 404 del fetch público workers.dev).
 [[services]]
 binding = "BI_IA"

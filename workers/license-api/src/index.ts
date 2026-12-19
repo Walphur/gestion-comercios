@@ -33,6 +33,16 @@ import {
   workshopPortalOptions,
 } from "./workshop-portal";
 import {
+  clientReviewsOptions,
+  handleAdminClientReviewsList,
+  handleAdminClientReviewsModerate,
+  handleAdminClientReviewsPatch,
+  handleAdminClientReviewsReorder,
+  handleClientReviewsMedia,
+  handleClientReviewsPublic,
+  handleClientReviewsSubmit,
+} from "./clientReviews";
+import {
   handleMenuPortalInfo,
   handleMenuPortalMpCredentials,
   handleMenuPortalMpWebhook,
@@ -95,6 +105,11 @@ type D1Database = any;
 
 export interface Env {
   DB: D1Database;
+  PUBLIC_PREVIEWS: {
+    get(key: string): Promise<{ body: ReadableStream; writeHttpMetadata(headers: Headers): void; httpMetadata?: { contentType?: string } } | null>;
+    put(key: string, value: ArrayBuffer | ReadableStream | Blob, options?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
+    delete(keys: string | string[]): Promise<void>;
+  };
   LICENSE_PRIVATE_KEY_B64: string;
   LICENSE_ADMIN_SECRET: string;
   LICENSE_PUBLIC_KEY_HEX: string;
@@ -3355,6 +3370,19 @@ async function route(
       if (req.method === "OPTIONS" && url.pathname.startsWith("/v1/workshop-portal/")) {
         return workshopPortalOptions(req);
       }
+      if (req.method === "GET" && url.pathname === "/v1/client-reviews/public") {
+        return await handleClientReviewsPublic(req, env);
+      }
+      if (req.method === "POST" && url.pathname === "/v1/client-reviews/submit") {
+        return await handleClientReviewsSubmit(req, env);
+      }
+      if (req.method === "GET" && url.pathname.startsWith("/v1/client-reviews/media/")) {
+        const keyPath = url.pathname.slice("/v1/client-reviews/media/".length);
+        return await handleClientReviewsMedia(req, env, keyPath);
+      }
+      if (req.method === "OPTIONS" && url.pathname.startsWith("/v1/client-reviews/")) {
+        return clientReviewsOptions(req);
+      }
       if (req.method === "POST" && url.pathname === "/v1/menu-portal/push") {
         return await handleMenuPortalPush(req, env);
       }
@@ -3474,6 +3502,24 @@ async function route(
       }
       if (req.method === "POST" && url.pathname === "/admin/sellers/assign") {
         return await handleAdminSellerAssign(req, env);
+      }
+      if (req.method === "GET" && url.pathname === "/admin/client-reviews") {
+        return await handleAdminClientReviewsList(req, env);
+      }
+      if (req.method === "POST" && url.pathname === "/admin/client-reviews/approve") {
+        return await handleAdminClientReviewsModerate(req, env, "approve");
+      }
+      if (req.method === "POST" && url.pathname === "/admin/client-reviews/hide") {
+        return await handleAdminClientReviewsModerate(req, env, "hide");
+      }
+      if (req.method === "POST" && url.pathname === "/admin/client-reviews/delete") {
+        return await handleAdminClientReviewsModerate(req, env, "delete");
+      }
+      if (req.method === "POST" && url.pathname === "/admin/client-reviews/patch") {
+        return await handleAdminClientReviewsPatch(req, env);
+      }
+      if (req.method === "POST" && url.pathname === "/admin/client-reviews/reorder") {
+        return await handleAdminClientReviewsReorder(req, env);
       }
       if (req.method === "GET" && url.pathname === "/v1/seller") {
         return await handleSellerCheck(req, env);

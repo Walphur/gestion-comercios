@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex,nofollow" />
   <meta name="referrer" content="no-referrer" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://gestion-comercios-license.walphur.workers.dev https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://gestion-comercios-license.walphur.workers.dev; media-src 'self' https://gestion-comercios-license.walphur.workers.dev; connect-src 'self' https://gestion-comercios-license.walphur.workers.dev https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'" />
   <!-- admin.css: docs/tools/licencias-admin/admin.css -->
   <title>Panel de licencias — WalQo</title>
   <link rel="icon" href="../favicon.ico" sizes="any" />
@@ -726,6 +726,7 @@
         <button type="button" data-nav="clients"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.25"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15 19a4.5 4.5 0 0 1 5.5-4.2"/></svg></span>Clientes</button>
         <button type="button" data-nav="payments"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="17" height="12" rx="2"/><path d="M3.5 10h17M8 14h3"/></svg></span>Pagos</button>
         <button type="button" data-nav="sellers"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.8 14.4 9l5.6.5-4.3 3.7 1.3 5.5L12 16.2 6.9 18.7l1.3-5.5L4 9.5 9.6 9z"/></svg></span>Vendedores</button>
+        <button type="button" data-nav="reviews"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8 12h8M8 16h5"/></svg></span>Reseñas</button>
         <button type="button" data-nav="settings"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M4.9 6.5l1.6 1.6M17.5 15.9l1.6 1.6M3.5 12h2.2M18.3 12h2.2M4.9 17.5l1.6-1.6M17.5 8.1l1.6-1.6"/></svg></span>Configuración</button>
       </nav>
       <button type="button" class="nav-foot" id="logout-btn"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5H6.5A2.5 2.5 0 0 0 4 7.5v9A2.5 2.5 0 0 0 6.5 19H10"/><path d="M14 16l4-4-4-4M9 12h9"/></svg></span>Salir</button>
@@ -1015,6 +1016,22 @@
             El comercio pone el código al registrarse. A una licencia hecha a mano: «⋯ → Vendedor».
             La comisión sale de los pagos del mes (hora Argentina), no de la facturación proyectada.
           </p>
+        </div>
+      </section>
+
+      <section data-panel="reviews" hidden>
+        <div class="panel">
+          <div class="toolbar">
+            <div class="chips" id="review-status-chips">
+              <button type="button" data-review-status="pending" class="is-on">Pendientes</button>
+              <button type="button" data-review-status="approved">Aprobadas</button>
+              <button type="button" data-review-status="hidden">Ocultas</button>
+              <button type="button" data-review-status="all">Todas</button>
+            </div>
+            <button type="button" class="btn" id="reviews-refresh-btn">Actualizar</button>
+          </div>
+          <div id="reviews-list" class="pay-list"></div>
+          <p class="source-note">Fuente: client_reviews en D1 · medios en R2 public-previews · walqo.pro y /resenas/</p>
         </div>
       </section>
 
@@ -2570,6 +2587,120 @@
       }
     }
 
+    let reviewStatusFilter = "pending";
+
+    async function loadReviews() {
+      const box = $("reviews-list");
+      if (!box) return;
+      box.innerHTML = "<p class=\"sub\">Cargando…</p>";
+      const data = await api("/admin/client-reviews?status=" + encodeURIComponent(reviewStatusFilter), "GET");
+      const rows = data.reviews || [];
+      if (!rows.length) {
+        box.innerHTML = "<p class=\"sub\">No hay reseñas en este filtro.</p>";
+        return;
+      }
+      box.innerHTML = rows
+        .map((r) => {
+          const sub = [r.rubro_label, r.city, r.status].filter(Boolean).join(" · ");
+          const thumb = r.logo_url
+            ? "<img src=\"" + esc(r.logo_url) + "\" alt=\"\" width=\"48\" height=\"48\" style=\"object-fit:contain;border-radius:8px;border:1px solid var(--border);background:#fff;padding:2px\" />"
+            : "";
+          const media = (r.media_urls || [])
+            .map(
+              (m) =>
+                "<a href=\"" +
+                esc(m.url) +
+                "\" target=\"_blank\" rel=\"noopener\"><img src=\"" +
+                esc(m.url) +
+                "\" alt=\"\" width=\"56\" height=\"40\" style=\"object-fit:cover;border-radius:6px;margin:2px\" /></a>",
+            )
+            .join("");
+          return (
+            "<article class=\"panel\" style=\"margin-bottom:10px;padding:14px\">" +
+            "<div style=\"display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap\">" +
+            thumb +
+            "<div style=\"flex:1;min-width:200px\">" +
+            "<strong>" +
+            esc(r.business_name) +
+            "</strong>" +
+            " · " +
+            esc(String(r.rating)) +
+            "★<br><span class=\"sub\">" +
+            esc(sub) +
+            "</span>" +
+            "<p style=\"margin:8px 0;font-size:14px\">" +
+            esc(r.body) +
+            "</p>" +
+            "<p class=\"sub\">Web: " +
+            esc(r.website_url || "—") +
+            " · IG: " +
+            esc(r.instagram_url || "—") +
+            " · orden " +
+            esc(String(r.sort_order)) +
+            "</p>" +
+            (media ? "<div style=\"margin-top:6px\">" + media + "</div>" : "") +
+            "</div>" +
+            "<div class=\"actions\" style=\"flex-direction:column;align-items:stretch\">" +
+            (r.status !== "approved"
+              ? "<button type=\"button\" class=\"btn btn-sm btn-primary\" data-review-act=\"approve\" data-id=\"" +
+                esc(r.id) +
+                "\">Aprobar</button>"
+              : "") +
+            (r.status !== "hidden"
+              ? "<button type=\"button\" class=\"btn btn-sm\" data-review-act=\"hide\" data-id=\"" +
+                esc(r.id) +
+                "\">Ocultar</button>"
+              : "") +
+            "<button type=\"button\" class=\"btn btn-sm\" data-review-act=\"patch\" data-id=\"" +
+            esc(r.id) +
+            "\">Editar links</button>" +
+            "<button type=\"button\" class=\"btn btn-sm\" data-review-act=\"delete\" data-id=\"" +
+            esc(r.id) +
+            "\">Eliminar</button>" +
+            "</div></div></article>"
+          );
+        })
+        .join("");
+      box.querySelectorAll("[data-review-act]").forEach((btn) => {
+        btn.addEventListener("click", () => reviewAction(btn.dataset.reviewAct, btn.dataset.id));
+      });
+    }
+
+    async function reviewAction(act, id) {
+      try {
+        if (act === "patch") {
+          const web = prompt("Sitio web (vacío = quitar)", "");
+          if (web === null) return;
+          const ig = prompt("Instagram @usuario o URL (vacío = quitar)", "");
+          if (ig === null) return;
+          const order = prompt("Orden en el carrusel (número, menor primero)", "0");
+          if (order === null) return;
+          await api("/admin/client-reviews/patch", "POST", {
+            id,
+            website_url: web,
+            instagram_url: ig,
+            sort_order: Number(order) || 0,
+          });
+          toast("Reseña actualizada", true);
+        } else if (act === "delete") {
+          if (!confirm("¿Eliminar esta reseña y sus archivos?")) return;
+          await api("/admin/client-reviews/delete", "POST", { id });
+          toast("Eliminada", true);
+        } else if (act === "approve") {
+          const order = prompt("Orden en el carrusel (número)", "0");
+          if (order === null) return;
+          await api("/admin/client-reviews/approve", "POST", { id, sort_order: Number(order) || 0 });
+          toast("Aprobada", true);
+        } else if (act === "hide") {
+          await api("/admin/client-reviews/hide", "POST", { id });
+          toast("Oculta", true);
+        }
+        await loadReviews();
+      } catch (e) {
+        toast(e.message, false);
+      }
+    }
+
     function rowActions(L) {
       const wrap = document.createElement("div");
       wrap.className = "actions";
@@ -3521,6 +3652,7 @@
           clients: ["Clientes", "Ficha, deuda, equipos y renovaciones"],
           payments: ["Pagos", "Historial del libro · períodos cubiertos"],
           sellers: ["Vendedores", "Comisiones, liquidación y locales"],
+          reviews: ["Reseñas", "Logos y testimonios de walqo.pro"],
           settings: ["Configuración", "General, facturación y fuentes"],
         };
         $("view-title").textContent = titles[name][0];
@@ -3536,8 +3668,22 @@
         if (name === "clients") renderClients();
         if (name === "payments") loadPayments().catch((e) => toast(e.message, false));
         if (name === "sellers") loadSellers().catch((e) => toast(e.message, false));
+        if (name === "reviews") loadReviews().catch((e) => toast(e.message, false));
       });
     });
+    document.querySelectorAll("#review-status-chips [data-review-status]").forEach((b) => {
+      b.addEventListener("click", () => {
+        reviewStatusFilter = b.dataset.reviewStatus;
+        document.querySelectorAll("#review-status-chips [data-review-status]").forEach((x) => {
+          x.classList.toggle("is-on", x === b);
+        });
+        loadReviews().catch((e) => toast(e.message, false));
+      });
+    });
+    const reviewsRefresh = $("reviews-refresh-btn");
+    if (reviewsRefresh) {
+      reviewsRefresh.addEventListener("click", () => loadReviews().catch((e) => toast(e.message, false)));
+    }
     $("s-month").addEventListener("change", () => {
       loadSellers().catch((e) => toast(e.message, false));
       if ($("chart-sellers")) renderSellersChart().catch(() => {});
