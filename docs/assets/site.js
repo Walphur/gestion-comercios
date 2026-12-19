@@ -1167,17 +1167,24 @@
   });
 })();
 
-/* Reseñas de clientes: marquee + tarjetas en la home */
+/* Reseñas de clientes: marquee + tarjetas (home y /resenas/) */
 (function () {
   var API = "https://gestion-comercios-license.walphur.workers.dev";
   var grid = document.querySelector("[data-reviews-grid]");
   var marqueeBar = document.getElementById("client-marquee-bar");
   var marqueeTrack = document.querySelector("[data-marquee-track]");
-  var section = document.getElementById("resenas");
+  var emptyEl = document.querySelector("[data-reviews-empty]");
+  var loadingEl = document.querySelector("[data-reviews-loading]");
+  var actionsEl = document.querySelector("[data-reviews-actions]");
+  var summaryEl = document.querySelector("[data-reviews-summary]");
+  var countEl = document.querySelector("[data-reviews-count]");
+  var jumpEl = document.querySelector("[data-reviews-jump]");
   if (!grid && !marqueeTrack) return;
 
   var STAR =
     '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.1 6.9 7.5.7-5.7 4.9 1.7 7.3L12 18.8 5.4 21.8l1.7-7.3L1.4 9.6l7.5-.7z"/></svg>';
+  var PLAY =
+    '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
 
   function esc(s) {
     return String(s || "")
@@ -1187,11 +1194,17 @@
       .replace(/"/g, "&quot;");
   }
 
+  function initials(name) {
+    var parts = String(name || "W").trim().split(/\s+/);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return parts[0].slice(0, 2).toUpperCase();
+  }
+
   function stars(n) {
     var html = '<span class="review-stars" role="img" aria-label="' + n + ' de 5 estrellas">';
     var i;
     for (i = 1; i <= 5; i += 1) {
-      html += '<span style="opacity:' + (i <= n ? "1" : "0.25") + '">' + STAR + "</span>";
+      html += '<span style="opacity:' + (i <= n ? "1" : "0.22") + '">' + STAR + "</span>";
     }
     return html + "</span>";
   }
@@ -1206,20 +1219,22 @@
       box.innerHTML =
         '<button type="button" class="review-lightbox__close" aria-label="Cerrar">&times;</button><div class="review-lightbox__inner"></div>';
       document.body.appendChild(box);
-      box.querySelector(".review-lightbox__close").addEventListener("click", function () {
+      function close() {
         box.hidden = true;
         box.querySelector(".review-lightbox__inner").innerHTML = "";
-      });
+      }
+      box.querySelector(".review-lightbox__close").addEventListener("click", close);
       box.addEventListener("click", function (e) {
-        if (e.target !== box) return;
-        box.hidden = true;
-        box.querySelector(".review-lightbox__inner").innerHTML = "";
+        if (e.target === box) close();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && !box.hidden) close();
       });
     }
     var inner = box.querySelector(".review-lightbox__inner");
     inner.innerHTML =
       type === "video"
-        ? '<video src="' + esc(url) + '" controls playsinline></video>'
+        ? '<video src="' + esc(url) + '" controls autoplay playsinline></video>'
         : '<img src="' + esc(url) + '" alt="" />';
     box.hidden = false;
   }
@@ -1229,29 +1244,41 @@
     var inner = r.logo_url
       ? '<img src="' +
         esc(r.logo_url) +
-        '" alt="" width="120" height="40" loading="lazy" decoding="async" />'
+        '" alt="' +
+        esc(r.business_name) +
+        '" width="136" height="36" loading="lazy" decoding="async" />'
       : '<span class="client-marquee__item--text">' + esc(r.business_name) + "</span>";
     if (href) {
       return (
         '<a class="client-marquee__item" href="' +
         esc(href) +
-        '" target="_blank" rel="noopener noreferrer" title="' +
+        '" target="_blank" rel="noopener noreferrer" title="Visitar ' +
         esc(r.business_name) +
         '">' +
         inner +
         "</a>"
       );
     }
-    return '<div class="client-marquee__item">' + inner + "</div>";
+    return '<div class="client-marquee__item" title="' + esc(r.business_name) + '">' + inner + "</div>";
+  }
+
+  function externalLink(url, label) {
+    return (
+      '<a href="' +
+      esc(url) +
+      '" target="_blank" rel="noopener noreferrer">' +
+      esc(label) +
+      " ↗</a>"
+    );
   }
 
   function buildCard(r) {
     var sub = [r.rubro_label, r.city].filter(Boolean).join(" · ");
     var links = "";
-    if (r.website_url) links += externalLink(r.website_url, "Sitio web");
-    if (r.instagram_url) {
+    if (r.instagram_url) links += externalLink(r.instagram_url, "Instagram");
+    if (r.website_url) {
       if (links) links += " ";
-      links += externalLink(r.instagram_url, "Instagram");
+      links += externalLink(r.website_url, "Sitio web");
     }
     var gallery = "";
     if (r.media && r.media.length) {
@@ -1268,7 +1295,9 @@
             label +
             '"><video src="' +
             safeUrl +
-            '" muted playsinline preload="metadata"></video></button>';
+            '" muted playsinline preload="metadata"></video><span class="review-gallery__play" aria-hidden="true">' +
+            PLAY +
+            "</span></button>";
         } else {
           gallery +=
             '<button type="button" data-review-media data-type="image" data-url="' +
@@ -1282,16 +1311,20 @@
       });
       gallery += "</div>";
     }
+    var mediaHead = r.logo_url
+      ? '<img class="review-card__logo" src="' +
+        esc(r.logo_url) +
+        '" alt="' +
+        esc(r.business_name) +
+        '" width="52" height="52" loading="lazy" />'
+      : '<div class="review-card__avatar" aria-hidden="true">' + esc(initials(r.business_name)) + "</div>";
+
     return (
-      '<article class="review-card reveal">' +
+      '<article class="review-card">' +
       '<div class="review-card__head">' +
-      (r.logo_url
-        ? '<img class="review-card__logo" src="' +
-          esc(r.logo_url) +
-          '" alt="" width="56" height="56" loading="lazy" />'
-        : "") +
+      mediaHead +
       '<div class="review-card__meta">' +
-      "<h3 class=\"review-card__name\">" +
+      '<h3 class="review-card__name">' +
       esc(r.business_name) +
       "</h3>" +
       (sub ? '<p class="review-card__sub">' + esc(sub) + "</p>" : "") +
@@ -1300,26 +1333,21 @@
       '<p class="review-card__body">' +
       esc(r.body) +
       "</p>" +
-      (links ? '<div class="review-card__links">' + links + "</div>" : "") +
       gallery +
+      (links ? '<div class="review-card__links">' + links + "</div>" : "") +
       "</article>"
-    );
-  }
-
-  function externalLink(url, label) {
-    return (
-      '<a href="' +
-      esc(url) +
-      '" target="_blank" rel="noopener noreferrer">' +
-      esc(label) +
-      "</a>"
     );
   }
 
   function renderMarquee(reviews) {
     if (!marqueeTrack || !marqueeBar || !reviews.length) return;
-    var items = reviews.map(buildMarqueeItem).join("");
-    marqueeTrack.innerHTML = items + items;
+    // Repetir si hay pocos comercios para que la cinta cubra pantallas anchas sin cortes
+    var base = reviews.slice();
+    while (base.length < 8) {
+      base = base.concat(reviews);
+    }
+    var half = base.map(buildMarqueeItem).join("");
+    marqueeTrack.innerHTML = half + half;
     marqueeBar.hidden = false;
     var marquee = document.querySelector("[data-client-marquee]");
     if (marquee) {
@@ -1333,24 +1361,63 @@
     }
   }
 
+  function showEmpty() {
+    if (loadingEl) loadingEl.hidden = true;
+    if (grid) grid.hidden = true;
+    if (emptyEl) emptyEl.hidden = false;
+    if (actionsEl) actionsEl.hidden = true;
+    if (countEl) countEl.textContent = "";
+  }
+
+  if (grid) {
+    grid.addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-review-media]");
+      if (!btn) return;
+      openLightbox(btn.getAttribute("data-url") || "", btn.getAttribute("data-type") || "image");
+    });
+  }
+
   fetch(API + "/v1/client-reviews/public")
     .then(function (res) {
       return res.json();
     })
     .then(function (data) {
-      if (!data || !data.ok || !data.reviews || !data.reviews.length) return;
-      renderMarquee(data.reviews);
-      if (grid) {
-        grid.innerHTML = data.reviews.map(buildCard).join("");
-        grid.addEventListener("click", function (e) {
-          var btn = e.target.closest("[data-review-media]");
-          if (!btn) return;
-          openLightbox(btn.getAttribute("data-url") || "", btn.getAttribute("data-type") || "image");
-        });
-        if (section) section.hidden = false;
+      if (loadingEl) loadingEl.hidden = true;
+      var list = data && data.ok && Array.isArray(data.reviews) ? data.reviews : [];
+      if (!list.length) {
+        showEmpty();
+        return;
       }
+      renderMarquee(list);
+      if (summaryEl) {
+        var total = list.reduce(function (acc, r) {
+          return acc + (Number(r.rating) || 0);
+        }, 0);
+        var avg = (total / list.length).toFixed(1).replace(".", ",");
+        summaryEl.innerHTML =
+          '<span class="star-dot" aria-hidden="true">★</span> ' +
+          esc(avg) +
+          " · " +
+          list.length +
+          (list.length === 1 ? " comercio verificado" : " comercios verificados");
+        summaryEl.hidden = false;
+      }
+      if (jumpEl) jumpEl.hidden = false;
+      if (countEl) {
+        countEl.textContent = list.length + (list.length === 1 ? " reseña publicada" : " reseñas publicadas");
+      }
+      if (grid) {
+        var limit = Number(grid.getAttribute("data-reviews-limit") || 0);
+        var visible = limit > 0 ? list.slice(0, limit) : list;
+        grid.innerHTML = visible.map(buildCard).join("");
+        grid.hidden = false;
+      }
+      if (emptyEl) emptyEl.hidden = true;
+      if (actionsEl) actionsEl.hidden = false;
     })
-    .catch(function () {});
+    .catch(function () {
+      showEmpty();
+    });
 })();
 
 /* Formulario público de reseñas (/resenas/) */
@@ -1358,38 +1425,155 @@
   var form = document.getElementById("review-submit-form");
   if (!form) return;
   var API = "https://gestion-comercios-license.walphur.workers.dev";
+  var LABELS = ["", "Malo", "Regular", "Bueno", "Muy bueno", "Excelente"];
   var rating = 0;
   var starBtns = form.querySelectorAll("[data-star]");
   var ratingInput = form.querySelector("#review-rating");
+  var ratingText = document.getElementById("rating-text");
   var errEl = form.querySelector("#review-form-err");
   var okEl = document.getElementById("review-form-success");
+  var logoInput = document.getElementById("logo");
+  var logoPreview = document.getElementById("logo-preview");
+  var mediaInput = document.getElementById("media");
+  var mediaPreview = document.getElementById("media-preview");
+
+  function paintStars(hoverVal) {
+    var active = hoverVal || rating;
+    starBtns.forEach(function (b) {
+      var n = Number(b.getAttribute("data-star"));
+      b.classList.toggle("is-on", !hoverVal && n <= rating);
+      b.classList.toggle("is-hover", !!hoverVal && n <= hoverVal);
+    });
+    if (ratingText) {
+      ratingText.textContent = active ? active + " de 5 · " + LABELS[active] : "Elegí de 1 a 5 estrellas";
+    }
+  }
 
   starBtns.forEach(function (btn) {
+    btn.addEventListener("mouseenter", function () {
+      paintStars(Number(btn.getAttribute("data-star")));
+    });
+    btn.addEventListener("mouseleave", function () {
+      paintStars(0);
+    });
     btn.addEventListener("click", function () {
       rating = Number(btn.getAttribute("data-star"));
       if (ratingInput) ratingInput.value = String(rating);
-      starBtns.forEach(function (b) {
-        b.classList.toggle("is-on", Number(b.getAttribute("data-star")) <= rating);
-      });
+      paintStars(0);
     });
   });
+
+  var rubroSelect = form.querySelector("#rubro_id");
+  if (rubroSelect) {
+    rubroSelect.addEventListener("change", function () {
+      var opt = rubroSelect.options[rubroSelect.selectedIndex];
+      var labelEl = form.querySelector("#rubro_label");
+      if (labelEl) labelEl.value = opt && opt.dataset.label ? opt.dataset.label : "";
+    });
+  }
+
+  if (logoInput && logoPreview) {
+    logoInput.addEventListener("change", function () {
+      var file = logoInput.files && logoInput.files[0];
+      logoPreview.innerHTML = "";
+      if (!file) {
+        logoPreview.hidden = true;
+        return;
+      }
+      var url = URL.createObjectURL(file);
+      var thumb = document.createElement("div");
+      thumb.className = "file-preview__thumb";
+      var img = document.createElement("img");
+      img.src = url;
+      img.alt = "Vista previa del logo";
+      thumb.appendChild(img);
+      var meta = document.createElement("span");
+      meta.className = "file-preview__meta";
+      meta.textContent = file.name;
+      var clear = document.createElement("button");
+      clear.type = "button";
+      clear.className = "file-preview__clear";
+      clear.textContent = "Quitar";
+      clear.addEventListener("click", function () {
+        logoInput.value = "";
+        URL.revokeObjectURL(url);
+        logoPreview.innerHTML = "";
+        logoPreview.hidden = true;
+      });
+      logoPreview.appendChild(thumb);
+      logoPreview.appendChild(meta);
+      logoPreview.appendChild(clear);
+      logoPreview.hidden = false;
+    });
+  }
+
+  if (mediaInput && mediaPreview) {
+    mediaInput.addEventListener("change", function () {
+      var files = Array.prototype.slice.call(mediaInput.files || []);
+      mediaPreview.innerHTML = "";
+      if (!files.length) {
+        mediaPreview.hidden = true;
+        return;
+      }
+      files.slice(0, 6).forEach(function (file) {
+        var url = URL.createObjectURL(file);
+        var thumb = document.createElement("div");
+        thumb.className = "file-preview__thumb";
+        if ((file.type || "").indexOf("video/") === 0) {
+          var v = document.createElement("video");
+          v.src = url;
+          v.muted = true;
+          v.playsInline = true;
+          thumb.appendChild(v);
+          var badge = document.createElement("span");
+          badge.className = "file-preview__badge";
+          badge.textContent = "Video";
+          thumb.appendChild(badge);
+        } else {
+          var img = document.createElement("img");
+          img.src = url;
+          img.alt = file.name;
+          thumb.appendChild(img);
+        }
+        mediaPreview.appendChild(thumb);
+      });
+      var clear = document.createElement("button");
+      clear.type = "button";
+      clear.className = "file-preview__clear";
+      clear.textContent = "Quitar todos (" + Math.min(files.length, 6) + "/6)";
+      clear.addEventListener("click", function () {
+        mediaInput.value = "";
+        mediaPreview.innerHTML = "";
+        mediaPreview.hidden = true;
+      });
+      mediaPreview.appendChild(clear);
+      mediaPreview.hidden = false;
+    });
+  }
+
+  function showErr(msg) {
+    if (!errEl) return;
+    errEl.textContent = msg;
+    errEl.hidden = false;
+    errEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
 
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     if (errEl) errEl.hidden = true;
-    if (!rating || rating < 1) {
-      if (errEl) {
-        errEl.textContent = "Elegí una calificación de 1 a 5 estrellas.";
-        errEl.hidden = false;
-      }
-      return;
-    }
+    var nameVal = (form.querySelector("#business_name").value || "").trim();
+    var bodyVal = (form.querySelector("#body").value || "").trim();
+    if (!nameVal) return showErr("Indicá el nombre de tu comercio.");
+    if (!rating || rating < 1) return showErr("Elegí una calificación de 1 a 5 estrellas.");
+    if (bodyVal.length < 20) return showErr("Contanos un poquito más (mínimo 20 caracteres).");
+
     var submitBtn = form.querySelector('[type="submit"]');
+    var origText = submitBtn ? submitBtn.textContent : "";
     if (submitBtn) {
       submitBtn.disabled = true;
       submitBtn.setAttribute("aria-busy", "true");
+      submitBtn.textContent = "Enviando reseña…";
     }
-    var rubroSelect = form.querySelector("#rubro_id");
     if (rubroSelect && rubroSelect.selectedIndex > 0) {
       var opt = rubroSelect.options[rubroSelect.selectedIndex];
       var labelEl = form.querySelector("#rubro_label");
@@ -1409,20 +1593,20 @@
         }
         form.hidden = true;
         if (okEl) {
+          okEl.innerHTML =
+            "<h3>¡Gracias por compartir tu experiencia!</h3><p>Recibimos tu reseña correctamente. La revisamos y enseguida la publicamos en <strong>walqo.pro</strong>.</p>";
           okEl.hidden = false;
-          okEl.textContent = result.body.message || "¡Gracias! Revisamos tu reseña antes de publicarla.";
+          okEl.scrollIntoView({ behavior: "smooth", block: "center" });
         }
       })
       .catch(function (err) {
-        if (errEl) {
-          errEl.textContent = err.message || "Error al enviar.";
-          errEl.hidden = false;
-        }
+        showErr(err.message || "Error al enviar. Probá de nuevo.");
       })
       .finally(function () {
         if (submitBtn) {
           submitBtn.disabled = false;
           submitBtn.removeAttribute("aria-busy");
+          submitBtn.textContent = origText;
         }
       });
   });

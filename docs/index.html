@@ -125,7 +125,7 @@
           <a href="#producto">Producto</a>
           <a href="#funciones">Funciones</a>
           <a href="#rubros">Rubros</a>
-          <a href="#resenas">Reseñas</a>
+          <a href="/resenas/">Reseñas</a>
           <a href="#precios">Precios</a>
           <a href="/guias/">Ayuda</a>
         </nav>
@@ -220,16 +220,29 @@
       </div>
     </div>
 
-    <section class="section section--gray" id="resenas" hidden aria-labelledby="resenas-titulo">
+    <section class="section section--gray" id="resenas" aria-labelledby="resenas-titulo">
       <div class="wrap">
         <div class="section-head section-head--split reveal">
           <h2 id="resenas-titulo">Lo que dicen quienes usan WalQo</h2>
           <p>Comercios reales: cómo organizan ventas, stock y el día a día con Escritorio o Web.</p>
         </div>
-        <div class="reviews-grid" data-reviews-grid></div>
-        <p class="reviews-cta-wrap reveal">
-          <a class="btn btn-primary" href="/resenas/">¿Usás WalQo? Dejá tu reseña</a>
-        </p>
+        <div class="reviews-grid" data-reviews-grid data-reviews-limit="6" hidden></div>
+        <div class="reviews-empty" data-reviews-empty>
+          <div class="reviews-empty__stars" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2l3.1 6.9 7.5.7-5.7 4.9 1.7 7.3L12 18.8 5.4 21.8l1.7-7.3L1.4 9.6l7.5-.7z"/></svg>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2l3.1 6.9 7.5.7-5.7 4.9 1.7 7.3L12 18.8 5.4 21.8l1.7-7.3L1.4 9.6l7.5-.7z"/></svg>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2l3.1 6.9 7.5.7-5.7 4.9 1.7 7.3L12 18.8 5.4 21.8l1.7-7.3L1.4 9.6l7.5-.7z"/></svg>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2l3.1 6.9 7.5.7-5.7 4.9 1.7 7.3L12 18.8 5.4 21.8l1.7-7.3L1.4 9.6l7.5-.7z"/></svg>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2l3.1 6.9 7.5.7-5.7 4.9 1.7 7.3L12 18.8 5.4 21.8l1.7-7.3L1.4 9.6l7.5-.7z"/></svg>
+          </div>
+          <h3>¿Ya usás WalQo en tu comercio?</h3>
+          <p>Contanos tu experiencia, subí el logo de tu negocio y sumate a la barra de clientes con enlace directo a tu Instagram o web.</p>
+          <a class="btn btn-primary" href="/resenas/#dejar-resena">Dejá tu reseña</a>
+        </div>
+        <div class="reviews-cta-wrap" data-reviews-actions hidden>
+          <a class="btn btn-secondary" href="/resenas/">Ver todas las reseñas</a>
+          <a class="btn btn-primary" href="/resenas/#dejar-resena">¿Usás WalQo? Dejá tu reseña</a>
+        </div>
       </div>
     </section>
 
@@ -1165,6 +1178,7 @@
         <nav class="footer-col" aria-labelledby="pie-empresa">
           <h2 id="pie-empresa">WalQo</h2>
           <ul>
+            <li><a href="/resenas/">Reseñas de clientes</a></li>
             <li><a href="/vendedores/">Vendedores afiliados</a></li>
             <li><a href="/legal/terminos.html">Términos y condiciones</a></li>
             <li><a href="/legal/privacidad.html">Política de privacidad</a></li>
