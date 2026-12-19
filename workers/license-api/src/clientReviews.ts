@@ -255,6 +255,8 @@ export async function handleClientReviewsMedia(req: Request, env: ClientReviewsE
   }
   headers.set("cache-control", "public, max-age=86400, stale-while-revalidate=604800");
   headers.set("access-control-allow-origin", "*");
+  headers.set("x-content-type-options", "nosniff");
+  headers.set("content-security-policy", "default-src 'none'; sandbox");
   return new Response(obj.body, { status: 200, headers });
 }
 
