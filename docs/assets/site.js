@@ -1341,17 +1341,67 @@
 
   function renderMarquee(reviews) {
     if (!marqueeTrack || !marqueeBar || !reviews.length) return;
-    // Repetir si hay pocos comercios para que la cinta cubra pantallas anchas sin cortes
-    var base = reviews.slice();
-    while (base.length < 8) {
-      base = base.concat(reviews);
-    }
-    var half = base.map(buildMarqueeItem).join("");
-    marqueeTrack.innerHTML = half + half;
-    marqueeBar.hidden = false;
+    // Un solo logo por comercio (sin repetir). Si no entran todos en pantalla, se anima en bucle.
+    var seen = {};
+    var unique = reviews.filter(function (r) {
+      var key = (r.business_name || "").trim().toLowerCase();
+      if (seen[key]) return false;
+      seen[key] = true;
+      return true;
+    });
+    var one = unique.map(buildMarqueeItem).join("");
     var marquee = document.querySelector("[data-client-marquee]");
+    marqueeTrack.innerHTML = one;
+    marqueeBar.hidden = false;
+    if (marquee) marquee.setAttribute("aria-hidden", "false");
+
+    function layout() {
+      var avail = marquee ? marquee.clientWidth : window.innerWidth;
+      marqueeTrack.classList.remove("is-static");
+      marqueeTrack.style.width = "";
+      if (marquee) marquee.classList.remove("is-static");
+      marqueeTrack.innerHTML = one;
+      var setWidth = marqueeTrack.scrollWidth;
+      if (setWidth <= avail) {
+        marqueeTrack.classList.add("is-static");
+        if (marquee) marquee.classList.add("is-static");
+        return;
+      }
+      marqueeTrack.innerHTML = one + one;
+    }
+
+    var imgs = marqueeTrack.querySelectorAll("img");
+    var pending = imgs.length;
+    var done = false;
+    function finish() {
+      if (done) return;
+      done = true;
+      layout();
+    }
+    if (!pending) finish();
+    imgs.forEach(function (img) {
+      if (img.complete) {
+        pending -= 1;
+      } else {
+        img.addEventListener("load", function () {
+          pending -= 1;
+          if (pending <= 0) finish();
+        });
+        img.addEventListener("error", function () {
+          pending -= 1;
+          if (pending <= 0) finish();
+        });
+      }
+    });
+    if (pending <= 0) finish();
+    setTimeout(finish, 2500);
+    var resizeT;
+    window.addEventListener("resize", function () {
+      clearTimeout(resizeT);
+      resizeT = setTimeout(layout, 200);
+    });
+
     if (marquee) {
-      marquee.setAttribute("aria-hidden", "false");
       marquee.addEventListener("mouseenter", function () {
         marqueeTrack.classList.add("is-paused");
       });
