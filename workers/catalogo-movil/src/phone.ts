@@ -2396,10 +2396,20 @@ if (token) {
   showApp(true);
   showScreen("home");
 }
+var catalogTick = 0;
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden && token && (screen === "products" || screen === "sell")) {
+    catalogTick = 0;
+    load().catch(function () {});
+  }
+});
 setInterval(function () {
   if (!token || document.hidden) return;
-  if (screen === "products" || screen === "sell") load().catch(function () {});
-  else if (screen === "turnos") loadTurnos().catch(function () {});
+  if (screen === "products" || screen === "sell") {
+    // El catálogo completo es pesado: se refresca cada 30 s, no cada 5.
+    catalogTick += 1;
+    if (catalogTick % 6 === 0) load().catch(function () {});
+  } else if (screen === "turnos") loadTurnos().catch(function () {});
   else if (screen === "taller-board") loadTallerBoard().catch(function () {});
   else if (screen === "home" && shopRubro === "taller") {
     loadTallerHome().catch(function () {});

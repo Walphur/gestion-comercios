@@ -164,6 +164,11 @@ async function ensureSchema(env: Env) {
       created_on_phone INTEGER NOT NULL DEFAULT 0, desktop_seen INTEGER NOT NULL DEFAULT 1,
       updated_at TEXT NOT NULL, PRIMARY KEY (tenant_id, sync_id))`,
     `CREATE INDEX IF NOT EXISTS idx_variants_product ON variants (tenant_id, product_sync_id)`,
+    // Índices parciales: lo que vino del celular se encuentra sin leer todo el catálogo.
+    `CREATE INDEX IF NOT EXISTS idx_products_phone_origin ON products (tenant_id) WHERE content_origin = 'phone'`,
+    `CREATE INDEX IF NOT EXISTS idx_products_phone_unseen ON products (tenant_id) WHERE created_on_phone = 1 AND desktop_seen = 0`,
+    `CREATE INDEX IF NOT EXISTS idx_variants_phone_origin ON variants (tenant_id) WHERE content_origin = 'phone'`,
+    `CREATE INDEX IF NOT EXISTS idx_variants_phone_unseen ON variants (tenant_id) WHERE created_on_phone = 1 AND desktop_seen = 0`,
     `CREATE TABLE IF NOT EXISTS stock_ops (
       id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, sync_id TEXT NOT NULL,
       variant_sync_id TEXT NOT NULL DEFAULT '', delta REAL NOT NULL,
@@ -564,14 +569,19 @@ async function applyDesktopProduct(env: Env, tenantId: string, product: PushProd
 
 async function phoneChanges(env: Env, tenantId: string) {
   const products = await env.DB.prepare(
-    `SELECT * FROM products WHERE tenant_id=?1
-     AND (content_origin='phone' OR (created_on_phone=1 AND desktop_seen=0))`,
+    // Dos consultas por índice parcial (no recorre todo el catálogo del comercio).
+    `SELECT * FROM products WHERE tenant_id=?1 AND content_origin='phone'
+     UNION ALL
+     SELECT * FROM products WHERE tenant_id=?1 AND created_on_phone=1 AND desktop_seen=0
+     AND content_origin<>'phone'`,
   )
     .bind(tenantId)
     .all<ProductRow>();
   const variants = await env.DB.prepare(
-    `SELECT * FROM variants WHERE tenant_id=?1
-     AND (content_origin='phone' OR (created_on_phone=1 AND desktop_seen=0))`,
+    `SELECT * FROM variants WHERE tenant_id=?1 AND content_origin='phone'
+     UNION ALL
+     SELECT * FROM variants WHERE tenant_id=?1 AND created_on_phone=1 AND desktop_seen=0
+     AND content_origin<>'phone'`,
   )
     .bind(tenantId)
     .all<VariantRow>();
@@ -1198,13 +1208,13 @@ export default {
         const tenant = await tenantByToken(env, token);
         if (!tenant) return err("La compu no está vinculada.", 401);
         if (url.pathname === "/v1/desktop/sync" && request.method === "POST") {
-          return handleDesktopSync(request, env, tenant.id);
+          return await handleDesktopSync(request, env, tenant.id);
         }
         if (url.pathname === "/v1/desktop/ack" && request.method === "POST") {
-          return handleAck(request, env, tenant.id);
+          return await handleAck(request, env, tenant.id);
         }
         if (url.pathname === "/v1/desktop/reports" && request.method === "POST") {
-          return handleDesktopReports(request, env, tenant.id);
+          return await handleDesktopReports(request, env, tenant.id);
         }
         if (url.pathname === "/v1/desktop/slug" && request.method === "POST") {
           const body = (await request.json().catch(() => ({}))) as { slug?: string; owner_key?: string };
@@ -1226,7 +1236,7 @@ export default {
         const tenant = await tenantByPhone(env, token);
         if (!tenant) return err("Entrá de nuevo con el código de la compu.", 401);
         if (url.pathname === "/v1/reports" && request.method === "GET") {
-          return handlePhoneReports(env, tenant.id);
+          return await handlePhoneReports(env, tenant.id);
         }
         if (url.pathname === "/v1/catalog" && request.method === "GET") {
           const catalog = await catalogForPhone(env, tenant.id);
@@ -1247,37 +1257,37 @@ export default {
           });
         }
         if (url.pathname === "/v1/phone/product" && request.method === "POST") {
-          return handlePhoneProduct(request, env, tenant.id);
+          return await handlePhoneProduct(request, env, tenant.id);
         }
         if (url.pathname === "/v1/phone/stock" && request.method === "POST") {
-          return handlePhoneStock(request, env, tenant.id);
+          return await handlePhoneStock(request, env, tenant.id);
         }
         if (url.pathname === "/v1/phone/variant" && request.method === "POST") {
-          return handlePhoneVariant(request, env, tenant.id);
+          return await handlePhoneVariant(request, env, tenant.id);
         }
         if (url.pathname === "/v1/phone/sale" && request.method === "POST") {
-          return handlePhoneSale(request, env, tenant.id);
+          return await handlePhoneSale(request, env, tenant.id);
         }
         if (url.pathname === "/v1/phone/sale" && request.method === "GET") {
-          return handlePhoneSaleStatus(env, tenant.id, url.searchParams.get("id") || "");
+          return await handlePhoneSaleStatus(env, tenant.id, url.searchParams.get("id") || "");
         }
         if (url.pathname === "/v1/phone/turnos" && request.method === "GET") {
-          return handlePhoneTurnosGet(url, env, tenant.id);
+          return await handlePhoneTurnosGet(url, env, tenant.id);
         }
         if (url.pathname === "/v1/phone/turnos/status" && request.method === "POST") {
-          return handlePhoneTurnosStatus(request, env, tenant.id);
+          return await handlePhoneTurnosStatus(request, env, tenant.id);
         }
         if (url.pathname === "/v1/phone/taller/tablero" && request.method === "GET") {
-          return handleTallerTablero(request, env, tenant.id);
+          return await handleTallerTablero(request, env, tenant.id);
         }
         if (url.pathname === "/v1/phone/taller/historial" && request.method === "GET") {
-          return handleTallerHistorial(request, env, tenant.id);
+          return await handleTallerHistorial(request, env, tenant.id);
         }
         if (url.pathname === "/v1/phone/taller/cliente" && request.method === "GET") {
-          return handleTallerCliente(request, env, tenant.id);
+          return await handleTallerCliente(request, env, tenant.id);
         }
         if (url.pathname === "/v1/phone/taller/ingreso" && request.method === "POST") {
-          return handleTallerIngreso(request, env, tenant.id);
+          return await handleTallerIngreso(request, env, tenant.id);
         }
       }
       return err("No encontrado", 404);
