@@ -1482,7 +1482,8 @@
     }
 
     function todayInput() {
-      return new Date().toISOString().slice(0, 10);
+      // Hoy en Argentina (no en UTC): de noche UTC ya es "mañana" y el servidor rechaza fechas futuras.
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
     }
 
     function toast(msg, ok) {
@@ -2779,6 +2780,7 @@
       $("p-summary").textContent = (L.client_name || L.license_key) + " · " + planProductLabel(L);
       $("p-amount").value = due > 0 ? due : "";
       $("p-due").value = fmtMoney(due);
+      $("p-date").max = todayInput();
       $("p-date").value = todayInput();
       $("p-method").value = "transferencia";
       $("p-note").value = "";
