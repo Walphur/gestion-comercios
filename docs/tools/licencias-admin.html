@@ -1510,6 +1510,19 @@
       return data;
     }
 
+    async function apiForm(path, formData) {
+      const res = await fetch(API + path, {
+        method: "POST",
+        headers: { authorization: "Bearer " + secret },
+        body: formData,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.message || data.error || res.statusText);
+      }
+      return data;
+    }
+
     function planProductLabel(L) {
       if (L.plan === "free") return "Gratis";
       if (L.billing_type === "perpetual") return "Permanente";
@@ -2603,8 +2616,20 @@
       box.innerHTML = rows
         .map((r) => {
           const sub = [r.rubro_label, r.city, r.status].filter(Boolean).join(" · ");
-          const thumb = r.logo_url
-            ? "<img src=\"" + esc(r.logo_url) + "\" alt=\"\" width=\"48\" height=\"48\" style=\"object-fit:contain;border-radius:8px;border:1px solid var(--border);background:#fff;padding:2px\" />"
+          const orig = r.logo_original_url || r.logo_url;
+          const white = r.logo_white_url;
+          const thumb = orig
+            ? "<div style=\"display:flex;flex-direction:column;gap:6px;min-width:88px\">" +
+              "<span class=\"sub\" style=\"font-size:11px\">Color</span>" +
+              "<img src=\"" +
+              esc(orig) +
+              "\" alt=\"\" width=\"72\" height=\"40\" style=\"object-fit:contain;border-radius:8px;border:1px solid var(--border);background:#fff;padding:4px\" />" +
+              (white
+                ? "<span class=\"sub\" style=\"font-size:11px\">Barra (blanco)</span><img src=\"" +
+                  esc(white) +
+                  "\" alt=\"\" width=\"72\" height=\"40\" style=\"object-fit:contain;border-radius:8px;border:1px solid var(--border);background:#1a1d24;padding:4px\" />"
+                : "<span class=\"sub\" style=\"font-size:11px\">Barra: CSS blanco si no subís PNG</span>") +
+              "</div>"
             : "";
           const media = (r.media_urls || [])
             .map(
@@ -2640,6 +2665,19 @@
             esc(String(r.sort_order)) +
             "</p>" +
             (media ? "<div style=\"margin-top:6px\">" + media + "</div>" : "") +
+            "<p class=\"sub\" style=\"margin-top:10px;font-size:12px;line-height:1.45\">" +
+            "<strong>Logos walqo.pro:</strong> subí PNG/WebP blanco con transparencia para la barra oscura, o reemplazá el original. SVG en barra: mejor subir blanco a mano.</p>" +
+            "<label class=\"sub\">Logo original (color)</label>" +
+            "<input type=\"file\" accept=\"image/jpeg,image/png,image/webp,image/svg+xml\" data-review-logo-original data-id=\"" +
+            esc(r.id) +
+            "\" />" +
+            "<label class=\"sub\" style=\"margin-top:6px\">Logo barra (blanco PNG/WebP)</label>" +
+            "<input type=\"file\" accept=\"image/png,image/webp\" data-review-logo-white data-id=\"" +
+            esc(r.id) +
+            "\" />" +
+            "<button type=\"button\" class=\"btn btn-sm\" style=\"margin-top:8px\" data-review-act=\"logo\" data-id=\"" +
+            esc(r.id) +
+            "\">Subir logos</button>" +
             "</div>" +
             "<div class=\"actions\" style=\"flex-direction:column;align-items:stretch\">" +
             (r.status !== "approved"
@@ -2695,6 +2733,22 @@
         } else if (act === "hide") {
           await api("/admin/client-reviews/hide", "POST", { id });
           toast("Oculta", true);
+        } else if (act === "logo") {
+          const box = $("reviews-list");
+          const origInput = box && box.querySelector('[data-review-logo-original][data-id="' + id + '"]');
+          const whiteInput = box && box.querySelector('[data-review-logo-white][data-id="' + id + '"]');
+          const origFile = origInput && origInput.files && origInput.files[0];
+          const whiteFile = whiteInput && whiteInput.files && whiteInput.files[0];
+          if (!origFile && !whiteFile) {
+            toast("Elegí al menos un archivo", false);
+            return;
+          }
+          const fd = new FormData();
+          fd.append("id", id);
+          if (origFile) fd.append("logo", origFile);
+          if (whiteFile) fd.append("logo_white", whiteFile);
+          await apiForm("/admin/client-reviews/logo", fd);
+          toast("Logos actualizados", true);
         }
         await loadReviews();
       } catch (e) {

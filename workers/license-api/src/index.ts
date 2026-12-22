@@ -38,6 +38,7 @@ import {
   handleAdminClientReviewsModerate,
   handleAdminClientReviewsPatch,
   handleAdminClientReviewsReorder,
+  handleAdminClientReviewsLogo,
   handleClientReviewsMedia,
   handleClientReviewsPublic,
   handleClientReviewsSubmit,
@@ -3520,6 +3521,9 @@ async function route(
       }
       if (req.method === "POST" && url.pathname === "/admin/client-reviews/reorder") {
         return await handleAdminClientReviewsReorder(req, env);
+      }
+      if (req.method === "POST" && url.pathname === "/admin/client-reviews/logo") {
+        return await handleAdminClientReviewsLogo(req, env);
       }
       if (req.method === "GET" && url.pathname === "/v1/seller") {
         return await handleSellerCheck(req, env);

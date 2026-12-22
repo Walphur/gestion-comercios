@@ -35,6 +35,7 @@ export interface ClientReviewRow {
   website_url: string | null;
   instagram_url: string | null;
   logo_r2_key: string | null;
+  logo_white_r2_key: string | null;
   media_json: string;
   status: string;
   sort_order: number;
@@ -209,8 +210,34 @@ function publicReviewDto(req: Request, row: ClientReviewRow) {
     website_url: row.website_url,
     instagram_url: row.instagram_url,
     logo_url: row.logo_r2_key ? mediaUrl(req, row.logo_r2_key) : null,
+    logo_original_url: row.logo_r2_key ? mediaUrl(req, row.logo_r2_key) : null,
+    logo_white_url: row.logo_white_r2_key ? mediaUrl(req, row.logo_white_r2_key) : null,
     media,
   };
+}
+
+function logoOriginalKey(reviewId: string, ext: string): string {
+  return `${PREFIX}${reviewId}/logo-original.${ext}`;
+}
+
+function logoWhiteKey(reviewId: string): string {
+  return `${PREFIX}${reviewId}/logo-white.png`;
+}
+
+async function putLogoFile(
+  env: ClientReviewsEnv,
+  key: string,
+  file: File,
+  maxBytes: number,
+): Promise<{ ok: true } | { error: string }> {
+  const mime = (file.type || "").toLowerCase();
+  if (!ALLOWED_IMAGE.has(mime)) {
+    return { error: "El logo debe ser JPG, PNG, WebP o SVG." };
+  }
+  const buf = await readFileLimited(file, maxBytes);
+  if ("error" in buf) return { error: buf.error };
+  await env.PUBLIC_PREVIEWS.put(key, buf, { httpMetadata: { contentType: mime } });
+  return { ok: true };
 }
 
 export function clientReviewsOptions(req: Request): Response {
@@ -223,7 +250,7 @@ export async function handleClientReviewsPublic(req: Request, env: ClientReviews
   try {
     const rows = await env.DB.prepare(
       `SELECT id, business_name, rubro_id, rubro_label, city, contact_name, rating, body,
-              website_url, instagram_url, logo_r2_key, media_json, status, sort_order, created_at, updated_at
+              website_url, instagram_url, logo_r2_key, logo_white_r2_key, media_json, status, sort_order, created_at, updated_at
        FROM client_reviews
        WHERE status = 'approved'
        ORDER BY sort_order ASC, created_at DESC`,
@@ -307,7 +334,7 @@ export async function handleClientReviewsSubmit(req: Request, env: ClientReviews
     }
     const buf = await readFileLimited(logoFile, LOGO_MAX_BYTES);
     if ("error" in buf) return err(buf.error, "VALIDATION", 400, origin);
-    logo_r2_key = `${PREFIX}${reviewId}/logo.${extForMime(mime)}`;
+    logo_r2_key = logoOriginalKey(reviewId, extForMime(mime));
     await env.PUBLIC_PREVIEWS.put(logo_r2_key, buf, { httpMetadata: { contentType: mime } });
   }
 
@@ -387,6 +414,8 @@ export async function handleAdminClientReviewsList(req: Request, env: ClientRevi
     ...row,
     media: parseMediaJson(row.media_json),
     logo_url: row.logo_r2_key ? mediaUrl(req, row.logo_r2_key) : null,
+    logo_original_url: row.logo_r2_key ? mediaUrl(req, row.logo_r2_key) : null,
+    logo_white_url: row.logo_white_r2_key ? mediaUrl(req, row.logo_white_r2_key) : null,
     media_urls: parseMediaJson(row.media_json).map((m) => ({
       ...m,
       url: mediaUrl(req, m.r2_key),
@@ -402,8 +431,76 @@ async function getReviewRow(env: ClientReviewsEnv, id: string): Promise<ClientRe
 async function deleteReviewAssets(env: ClientReviewsEnv, row: ClientReviewRow): Promise<void> {
   const keys: string[] = [];
   if (row.logo_r2_key) keys.push(row.logo_r2_key);
+  if (row.logo_white_r2_key) keys.push(row.logo_white_r2_key);
   for (const m of parseMediaJson(row.media_json)) keys.push(m.r2_key);
   if (keys.length) await env.PUBLIC_PREVIEWS.delete(keys);
+}
+
+/** Reemplaza logo original y/o logo blanco (barra walqo.pro). */
+export async function handleAdminClientReviewsLogo(req: Request, env: ClientReviewsEnv): Promise<Response> {
+  const deny = requireAdmin(req, env);
+  if (deny) return deny;
+
+  let form: FormData;
+  try {
+    form = await req.formData();
+  } catch {
+    return err("Formulario inválido", "BAD_REQUEST", 400);
+  }
+
+  const id = String(form.get("id") ?? "").trim();
+  if (!id) return err("Falta id", "VALIDATION", 400);
+  const row = await getReviewRow(env, id);
+  if (!row) return err("Reseña no encontrada", "NOT_FOUND", 404);
+
+  const originalFile = form.get("logo");
+  const whiteFile = form.get("logo_white");
+  const hasOriginal = originalFile instanceof File && originalFile.size > 0;
+  const hasWhite = whiteFile instanceof File && whiteFile.size > 0;
+  if (!hasOriginal && !hasWhite) {
+    return err("Subí al menos un archivo (logo original o logo blanco).", "VALIDATION", 400);
+  }
+
+  let logo_r2_key = row.logo_r2_key;
+  let logo_white_r2_key = row.logo_white_r2_key;
+
+  if (hasOriginal && originalFile instanceof File) {
+    const ext = extForMime((originalFile.type || "").toLowerCase());
+    const key = logoOriginalKey(id, ext);
+    const put = await putLogoFile(env, key, originalFile, LOGO_MAX_BYTES);
+    if ("error" in put) return err(put.error, "VALIDATION", 400);
+    if (row.logo_r2_key && row.logo_r2_key !== key) {
+      await env.PUBLIC_PREVIEWS.delete(row.logo_r2_key);
+    }
+    logo_r2_key = key;
+  }
+
+  if (hasWhite && whiteFile instanceof File) {
+    const mime = (whiteFile.type || "").toLowerCase();
+    if (mime !== "image/png" && mime !== "image/webp") {
+      return err("El logo de barra debe ser PNG o WebP con fondo transparente.", "VALIDATION", 400);
+    }
+    const key = logoWhiteKey(id);
+    const put = await putLogoFile(env, key, whiteFile, LOGO_MAX_BYTES);
+    if ("error" in put) return err(put.error, "VALIDATION", 400);
+    if (row.logo_white_r2_key && row.logo_white_r2_key !== key) {
+      await env.PUBLIC_PREVIEWS.delete(row.logo_white_r2_key);
+    }
+    logo_white_r2_key = key;
+  }
+
+  await env.DB.prepare(
+    `UPDATE client_reviews SET logo_r2_key = ?1, logo_white_r2_key = ?2, updated_at = ?3 WHERE id = ?4`,
+  )
+    .bind(logo_r2_key, logo_white_r2_key, nowIso(), id)
+    .run();
+
+  return json({
+    ok: true,
+    id,
+    logo_url: logo_r2_key ? mediaUrl(req, logo_r2_key) : null,
+    logo_white_url: logo_white_r2_key ? mediaUrl(req, logo_white_r2_key) : null,
+  });
 }
 
 export async function handleAdminClientReviewsModerate(

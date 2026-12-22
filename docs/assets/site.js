@@ -1239,15 +1239,50 @@
     box.hidden = false;
   }
 
+  function bindMarqueeLogoHover(root) {
+    if (!root) return;
+    root.querySelectorAll(".client-marquee__logo[data-logo-original]").forEach(function (img) {
+      var orig = img.getAttribute("data-logo-original") || "";
+      var white = img.getAttribute("data-logo-white") || "";
+      var item = img.closest(".client-marquee__item");
+      if (!item || !orig) return;
+      var barSrc = white || orig;
+      function toColor() {
+        if (white) img.setAttribute("src", orig);
+      }
+      function toBar() {
+        if (white) img.setAttribute("src", barSrc);
+      }
+      item.addEventListener("mouseenter", toColor);
+      item.addEventListener("mouseleave", toBar);
+      item.addEventListener("focusin", toColor);
+      item.addEventListener("focusout", toBar);
+    });
+  }
+
   function buildMarqueeItem(r) {
     var href = r.website_url || r.instagram_url || "";
-    var inner = r.logo_url
-      ? '<img src="' +
-        esc(r.logo_url) +
+    var orig = r.logo_original_url || r.logo_url || "";
+    var white = r.logo_white_url || "";
+    var inner;
+    if (orig || white) {
+      var src = white || orig;
+      var mono = !white && !!orig;
+      inner =
+        '<img class="client-marquee__logo' +
+        (mono ? " client-marquee__logo--mono" : " client-marquee__logo--bar") +
+        '" src="' +
+        esc(src) +
+        '" data-logo-original="' +
+        esc(orig) +
+        '" data-logo-white="' +
+        esc(white) +
         '" alt="' +
         esc(r.business_name) +
-        '" width="136" height="36" loading="lazy" decoding="async" />'
-      : '<span class="client-marquee__item--text">' + esc(r.business_name) + "</span>";
+        '" width="160" height="52" loading="lazy" decoding="async" />';
+    } else {
+      inner = '<span class="client-marquee__item--text">' + esc(r.business_name) + "</span>";
+    }
     if (href) {
       return (
         '<a class="client-marquee__item" href="' +
@@ -1311,9 +1346,10 @@
       });
       gallery += "</div>";
     }
-    var mediaHead = r.logo_url
+    var cardLogo = r.logo_original_url || r.logo_url;
+    var mediaHead = cardLogo
       ? '<img class="review-card__logo" src="' +
-        esc(r.logo_url) +
+        esc(cardLogo) +
         '" alt="' +
         esc(r.business_name) +
         '" width="52" height="52" loading="lazy" />'
@@ -1377,6 +1413,7 @@
       if (done) return;
       done = true;
       layout();
+      bindMarqueeLogoHover(marqueeTrack);
     }
     if (!pending) finish();
     imgs.forEach(function (img) {
