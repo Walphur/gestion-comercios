@@ -110,6 +110,17 @@ function settingValue(key: string): string | null {
 }
 
 export async function createBackup(): Promise<{ data: string; tables: number; rows: number }> {
+  const made = await createBackupBytes();
+  return { data: toBase64(made.bytes), tables: made.tables, rows: made.rows };
+}
+
+/** Pasa la copia de R2 (gzip) al formato que ya entiende restoreBackup. */
+export function backupBytesToBase64(bytes: Uint8Array): string {
+  return toBase64(bytes);
+}
+
+/** La misma copia, en bytes gzip (para guardarla en R2 sin pasar por base64). */
+export async function createBackupBytes(): Promise<{ bytes: Uint8Array; tables: number; rows: number }> {
   const sql = currentStorage().sql;
   const tables: Record<string, BackupTable> = {};
   let rowCount = 0;
@@ -128,7 +139,7 @@ export async function createBackup(): Promise<{ data: string; tables: number; ro
     business_name: settingValue("business_name") ?? "",
     tables,
   };
-  return { data: toBase64(await gzip(JSON.stringify(file))), tables: Object.keys(tables).length, rows: rowCount };
+  return { bytes: await gzip(JSON.stringify(file)), tables: Object.keys(tables).length, rows: rowCount };
 }
 
 export async function restoreBackup(dataBase64: string): Promise<{ tables: number; rows: number }> {

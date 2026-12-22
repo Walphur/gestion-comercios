@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { storeContext } from "./context";
+import { accountIdFromMeta, isDormant, nextBackupTime, restoreCloudBackup, saveCloudBackup, touchLastSeen } from "./cloudBackup";
 import { DB_MODULES } from "./generated/dbModules";
 import { MIGRATIONS } from "./generated/migrations";
 import { saveAccount } from "./license";
@@ -240,9 +241,58 @@ export class StoreDb extends DurableObject<Env> {
     }
   }
 
+  private alarmChecked = false;
+  private lastSeenWritten = 0;
+
+  /** Marca el uso del comercio y deja armada la copia diaria en R2 (si el bucket está configurado). */
+  private async keepBackupsArmed(): Promise<void> {
+    if (!this.env.BACKUPS) return;
+    try {
+      this.lastSeenWritten = touchLastSeen(this.lastSeenWritten);
+      if (this.alarmChecked || !accountIdFromMeta()) return;
+      this.alarmChecked = true;
+      if ((await this.ctx.storage.getAlarm()) == null) {
+        await this.ctx.storage.setAlarm(nextBackupTime());
+      }
+    } catch (error) {
+      console.error("[walqo-web] no se pudo armar la copia diaria:", (error as Error).message);
+    }
+  }
+
+  /** Copia diaria a R2. Siempre vuelve a armarse sola, salvo que el comercio esté dormido o sin cuenta. */
+  override async alarm(): Promise<void> {
+    await storeContext.run({ storage: this.ctx.storage, env: this.env }, async () => {
+      try {
+        if (this.env.BACKUPS && accountIdFromMeta() && !isDormant()) await saveCloudBackup("daily");
+      } catch (error) {
+        console.error("[walqo-web] falló la copia diaria:", (error as Error).message);
+      }
+      if (this.env.BACKUPS && accountIdFromMeta() && !isDormant()) {
+        await this.ctx.storage.setAlarm(nextBackupTime());
+      } else {
+        this.alarmChecked = false;
+      }
+    });
+  }
+
+  /** Copia a R2 ahora mismo (admin del servicio). */
+  cloudBackupNow(): Promise<CallResult> {
+    return this.run(async () => {
+      const done = await saveCloudBackup("daily");
+      if (!done) throw new Error("Las copias en la nube no están disponibles para este comercio.");
+      return done;
+    });
+  }
+
+  /** Restaura una copia de R2 de esta cuenta (admin del servicio). */
+  cloudRestore(key: string): Promise<CallResult> {
+    return this.run(() => restoreCloudBackup(String(key)));
+  }
+
   private run(work: () => Promise<unknown>): Promise<CallResult> {
     return storeContext.run({ storage: this.ctx.storage, env: this.env }, async () => {
       try {
+        await this.keepBackupsArmed();
         return { ok: true, value: redactSecrets((await work()) ?? null) } as CallResult;
       } catch (error) {
         return failure(error);

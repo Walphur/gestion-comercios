@@ -1,5 +1,6 @@
 import "./argentinaTime";
 import { decodeWire, encodeWire } from "../../../src/web/wire";
+import { CLOUD_ACCOUNT_ID_RE, CLOUD_BACKUP_KEY_RE } from "./cloudBackup";
 import { currentStorage } from "./context";
 import { fetchWebAccount, LicenseApiError, licenseFetch } from "./licenseApi";
 import { readSession, signSession } from "./session";
@@ -118,6 +119,56 @@ async function sessionRoute(
   }
 }
 
+function sameSecret(a: string, b: string): boolean {
+  if (!a || !b || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+/**
+ * Copias en R2, solo para el dueño del servicio (mismo secreto que license-api, WEB_SERVICE_SECRET):
+ *   list     { account }        → copias de la cuenta
+ *   now      { account }        → copia ahora mismo
+ *   restore  { account, key }   → restaura esa copia (antes guarda el estado actual)
+ */
+async function adminBackups(
+  request: Request,
+  env: Env,
+  action: string,
+  cors: Record<string, string>,
+): Promise<Response> {
+  const secret = env.WEB_SERVICE_SECRET?.trim() ?? "";
+  if (!sameSecret(request.headers.get("x-walqo-web-secret") ?? "", secret)) {
+    return json(failure("Forbidden", "No autorizado."), 403, cors);
+  }
+  let body: Record<string, unknown> = {};
+  try {
+    body = JSON.parse(await request.text()) as Record<string, unknown>;
+  } catch {
+    /* cuerpo vacío */
+  }
+  const account = str(body.account);
+  if (!CLOUD_ACCOUNT_ID_RE.test(account)) return json(failure("Error", "Cuenta inválida."), 400, cors);
+  if (!env.BACKUPS) return json(failure("Error", "Falta el bucket de copias (BACKUPS)."), 500, cors);
+
+  if (action === "list") {
+    const out: { key: string; size: number; uploaded: string }[] = [];
+    for (const kind of ["daily", "monthly", "pre-restore"]) {
+      const listed = await env.BACKUPS.list({ prefix: `${kind}/${account}/` });
+      for (const o of listed.objects) out.push({ key: o.key, size: o.size, uploaded: o.uploaded.toISOString() });
+    }
+    return json({ ok: true, value: out }, 200, cors);
+  }
+  if (action === "now") return json(await storeFor(env, account).cloudBackupNow(), 200, cors);
+  if (action === "restore") {
+    const key = str(body.key);
+    if (!CLOUD_BACKUP_KEY_RE.test(key)) return json(failure("Error", "Copia inválida."), 400, cors);
+    return json(await storeFor(env, account).cloudRestore(key), 200, cors);
+  }
+  return json(failure("Error", "No encontrado."), 404, cors);
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     // CORS se arma primero: si el DO o el handler explotan, igual hay que devolver ACAO
@@ -140,6 +191,9 @@ export default {
 
       const { pathname } = new URL(request.url);
       if (pathname === "/health") return json({ ok: true }, 200, cors);
+      if (request.method === "POST" && pathname.startsWith("/admin/backups/")) {
+        return await adminBackups(request, env, pathname.slice("/admin/backups/".length), cors);
+      }
       if (request.method !== "POST" || !pathname.startsWith("/v1/")) {
         return json(failure("Error", "No encontrado."), 404, cors);
       }

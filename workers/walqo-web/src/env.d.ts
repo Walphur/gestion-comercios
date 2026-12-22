@@ -7,6 +7,8 @@ interface Env {
   LICENSE_API_URL: string;
   /** Secreto compartido con license-api para /v1/web/account. */
   WEB_SERVICE_SECRET?: string;
+  /** Copias automáticas de cada comercio (R2). Sin binding, no se hacen. */
+  BACKUPS?: R2Bucket;
   /** Firma las sesiones del navegador. */
   SESSION_SECRET?: string;
   /** Topes de /v1/session/* (wrangler.toml [[ratelimits]]). */

@@ -32,6 +32,11 @@ fallthrough = true
 binding = "LICENSE"
 service = "gestion-comercios-license"
 
+# Copias automáticas por comercio (src/cloudBackup.ts): diaria 35 días, mensual para siempre.
+[[r2_buckets]]
+binding = "BACKUPS"
+bucket_name = "walqo-web-backups"
+
 # Entrar, crear cuenta y códigos por mail: tope por IP y por email (period solo admite 10 o 60 s).
 [[ratelimits]]
 name = "LOGIN_IP_LIMIT"
