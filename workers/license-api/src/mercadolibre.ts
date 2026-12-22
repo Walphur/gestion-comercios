@@ -197,17 +197,25 @@ function fmtDate(iso: string): string {
   return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
 }
 
-export function buyerMessage(plan: PlanName, key: string, expiresAt: string | null): string {
+/** Publicaciones que corren solo en WalQo Web (navegador, sin instalar nada). */
+const WEB_ONLY_SLUGS = new Set(["gastronomia"]);
+
+export function buyerMessage(plan: PlanName, key: string, expiresAt: string | null, slug?: string | null): string {
   const what = expiresAt ? `${plan} (hasta el ${fmtDate(expiresAt)})` : `${plan} (no vence)`;
+  const webOnly = !!slug && WEB_ONLY_SLUGS.has(slug);
+  const how = webOnly
+    ? "Es para WalQo Web: no se instala nada. Entrá a https://walqo.pro/web, creá tu cuenta con tu mail y activá la clave en Configuración > Funciones adicionales > Cambiar licencia."
+    : expiresAt
+      ? "Primer mes incluido (promo). Descargá WalQo en https://walqo.pro e activala en Configuración > Funciones adicionales > Cambiar licencia."
+      : "Descargá WalQo desde https://walqo.pro e instalalo en tu PC. Activala en Configuración > Funciones adicionales > Cambiar licencia.";
   const parts = [
     `¡Gracias por tu compra! Tu clave de ${what}: ${key}.`,
-    expiresAt
-      ? "Primer mes incluido (promo). Descargá WalQo en https://walqo.pro e activala en Configuración > Funciones adicionales > Cambiar licencia."
-      : "Descargá WalQo desde https://walqo.pro e instalalo en tu PC. Activala en Configuración > Funciones adicionales > Cambiar licencia.",
+    webOnly && expiresAt ? `Primer mes incluido (promo). ${how}` : how,
     "Si te trabás, escribinos por acá.",
     "Cuando lo tengas andando, ¡nos ayuda mucho tu calificación!",
   ];
-  while (parts.join(" ").length > MESSAGE_MAX && parts.length > 2) parts.splice(parts.length - 2, 1);
+  // Si no entra, se sacan primero la calificación y después el "si te trabás"; la clave y los pasos quedan siempre.
+  while (parts.join(" ").length > MESSAGE_MAX && parts.length > 2) parts.pop();
   return parts.join(" ");
 }
 
@@ -328,12 +336,13 @@ async function claimOrder(env: MlEnv, order: MlOrder, listing: Listing | undefin
 
 async function retryMessage(deps: OrderDeps, order: MlOrder): Promise<OrderResult | null> {
   const row = await deps.env.DB.prepare(
-    `SELECT status, plan, license_key, message_status, updated_at FROM ml_orders WHERE order_id = ?1`,
+    `SELECT status, plan, slug, license_key, message_status, updated_at FROM ml_orders WHERE order_id = ?1`,
   )
     .bind(String(order.id))
     .first<{
       status: string;
       plan: PlanName;
+      slug: string | null;
       license_key: string | null;
       message_status: string | null;
       updated_at: string;
@@ -343,7 +352,7 @@ async function retryMessage(deps: OrderDeps, order: MlOrder): Promise<OrderResul
   const lic = await deps.env.DB.prepare(`SELECT expires_at FROM licenses WHERE license_key = ?1`)
     .bind(row.license_key)
     .first<{ expires_at: string | null }>();
-  const text = buyerMessage(row.plan, row.license_key, lic?.expires_at ?? null);
+  const text = buyerMessage(row.plan, row.license_key, lic?.expires_at ?? null, row.slug);
   const sent = await sendBuyerMessage(deps.env, deps.token, order, text);
   // Un solo reintento: si vuelve a fallar, el mensaje lo manda Juan.
   const status = sent.status === "sent" ? "done" : "review";
@@ -371,7 +380,7 @@ export async function processOrder(deps: OrderDeps, order: MlOrder, dryRun = fal
     if (reason) return { order_id: orderId, status: "review", detail: reason, slug: listing?.slug };
     const spec = licenseSpecFor(listing!);
     const fakeExp = spec.days ? new Date(Date.now() + spec.days * 86_400_000).toISOString() : null;
-    const message = buyerMessage(listing!.plan, "GC-XXXX-XXXX-XXXX", fakeExp);
+    const message = buyerMessage(listing!.plan, "GC-XXXX-XXXX-XXXX", fakeExp, listing!.slug);
     return {
       order_id: orderId,
       status: "dry_run",
@@ -409,7 +418,7 @@ export async function processOrder(deps: OrderDeps, order: MlOrder, dryRun = fal
     detail: "Licencia emitida.",
   });
 
-  const message = buyerMessage(listing!.plan, lic.license_key, lic.expires_at);
+  const message = buyerMessage(listing!.plan, lic.license_key, lic.expires_at, listing!.slug);
   if (!deps.token) {
     await upsertOrderRow(env, orderId, { status: "done", message_status: "test", detail: "Prueba: no se mandó mensaje." });
     return {

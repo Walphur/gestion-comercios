@@ -46,6 +46,9 @@
       ],
       "texto": {
         "todos": "En la PC funciona sin internet: si se corta, seguís vendiendo y cobrando. Internet hace falta para activar la licencia, sincronizar las computadoras, el celular, la tienda web, Mercado Pago y la factura electrónica."
+      },
+      "por_publicacion": {
+        "gastronomia": "Necesita internet: gastronomía corre en WalQo Web (en el navegador) y las mesas, la cocina, el QR y los mozos trabajan en la nube. Conviene una conexión estable en el local."
       }
     },
     {
@@ -59,6 +62,9 @@
         "WalQo Completo": "WalQo Completo se usa en 2 computadoras del mismo local, sincronizadas entre sí, con usuarios para el dueño y los cajeros.",
         "WalQo Pro": "WalQo Pro se usa en 3 computadoras del mismo local, sincronizadas: cada caja vende y el stock es uno solo.",
         "WalQo Permanente": "La licencia permanente es para 1 PC, con un usuario administrador y un cajero. Para 2 computadoras sincronizadas está WalQo Completo, que tiene su propia publicación."
+      },
+      "por_publicacion": {
+        "gastronomia": "Gastronomía corre en WalQo Web: entrás con tu cuenta desde la caja, la cocina y el celular de cada mozo, y todos ven los mismos datos del local al instante."
       }
     },
     {
@@ -70,6 +76,9 @@
       ],
       "texto": {
         "todos": "Es un producto digital, no se envía nada físico. Después de la compra te llega por la mensajería de Mercado Libre la clave de licencia y cómo descargar el instalador oficial. Si te trabás con la instalación, te ayudamos por mensaje hasta que quede andando."
+      },
+      "por_publicacion": {
+        "gastronomia": "Es un producto digital, no se envía nada físico ni se instala nada. Después de la compra te llega por la mensajería de Mercado Libre la clave de licencia y cómo entrar a WalQo Web (walqo.pro/web) para activarla. Si te trabás, te ayudamos por mensaje hasta que quede andando."
       }
     },
     {
@@ -112,7 +121,7 @@
         "WalQo Permanente": "WalQo se instala en una PC con Windows 10 u 11 (no funciona en Mac, en Windows 7 ni en el celular)."
       },
       "por_publicacion": {
-        "gastronomia": "WalQo se instala en una PC con Windows 10 u 11 (no funciona en Mac). Desde el celular, sin instalar nada: los clientes piden con el QR de la mesa y cada mozo toma la comanda con su enlace y la manda a cocina.",
+        "gastronomia": "Gastronomía corre en WalQo Web: se usa desde el navegador (Chrome o Firefox), en PC, Mac, tablet o celular, sin instalar nada. Los clientes piden con el QR de la mesa y cada mozo toma la comanda con su enlace y la manda a cocina.",
         "peluqueria-barberia-estetica": "WalQo se instala en una PC con Windows 10 u 11 (no funciona en Mac). Desde el celular, sin descargar nada, tus clientes sacan turno en la página del local y el turno baja a la agenda.",
         "consultorio-clinica": "WalQo se instala en la PC de la recepción con Windows 10 u 11 (no funciona en Mac). Desde el celular, sin descargar nada, los pacientes sacan turno en la página del consultorio.",
         "taller-mecanico": "WalQo se instala en la PC del taller con Windows 10 u 11 (no funciona en Mac). Desde el celular, el cliente consulta sus reparaciones y presupuestos con la patente o el DNI."
@@ -138,6 +147,7 @@
         "todos": "Sí. Al instalarlo tenés 7 días de prueba con todas las funciones. Además, en esta publicación el primer mes te queda gratis (el precio es solo el cargo de Mercado Libre). Si no comprás, después de la prueba sigue el plan gratis (hasta 25 productos y 50 ventas por mes) sin perder lo que cargaste."
       },
       "por_publicacion": {
+        "gastronomia": "Sí. Entrando a walqo.pro/web y creando tu cuenta lo probás antes de comprar. Además, en esta publicación el primer mes te queda gratis (el precio es solo el cargo de Mercado Libre). Si no comprás, sigue el plan gratis (2 mesas y 1 mozo) sin perder lo que cargaste.",
         "peluqueria-barberia-estetica": "Sí. Al instalarlo tenés 7 días de prueba con todas las funciones. Además, en esta publicación el primer mes te queda gratis (el precio es solo el cargo de Mercado Libre). Si no comprás, después de la prueba sigue el plan gratis (5 servicios y 10 ventas por mes) sin perder lo que cargaste.",
         "celulares": "Sí. Al instalarlo tenés 7 días de prueba con todas las funciones. Además, en esta publicación el primer mes te queda gratis (el precio es solo el cargo de Mercado Libre). Si no comprás, después de la prueba sigue el plan gratis (25 productos, 10 ventas por mes y 5 equipos de prueba) sin perder lo que cargaste.",
         "general-permanente": "Sí. Al instalarlo tenés 7 días de prueba con todas las funciones. Después, si no comprás, sigue en el plan gratis (hasta 25 productos y 50 ventas por mes) sin perder lo que cargaste."
