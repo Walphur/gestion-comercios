@@ -89,7 +89,9 @@ export async function loadSaleInvoiceInput(
   const sale = sales[0];
 
   const cust = await db.select<{ document: string | null; iva_condition: number | null }[]>(
-    `SELECT c.document, c.iva_condition FROM sales s
+    `SELECT COALESCE(NULLIF(TRIM(c.document), ''), NULLIF(TRIM(s.fiscal_doc), '')) AS document,
+            COALESCE(c.iva_condition, CASE WHEN NULLIF(TRIM(s.fiscal_doc), '') IS NOT NULL THEN 5 END) AS iva_condition
+     FROM sales s
      LEFT JOIN customers c ON c.id = s.customer_id WHERE s.id = ?1`,
     [saleId],
   );

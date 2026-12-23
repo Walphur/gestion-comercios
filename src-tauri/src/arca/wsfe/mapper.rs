@@ -318,13 +318,16 @@ pub fn map_sale_to_cae_request(
             &sale.lines,
         )
     } else if matches!(sale.cbte_tipo, FACTURA_B | NC_B | ND_B) {
-        let cond = sale
-            .customer_iva_condition
-            .unwrap_or(CONDICION_IVA_CF);
-        let (dt, dn) = if cond == CONDICION_IVA_CF || doc_tipo == DOC_TIPO_CF {
+        // Consumidor final puede ir identificado con DNI (96) o CUIT. Sin documento: 99 / 0.
+        let (dt, dn) = if doc_tipo == DOC_TIPO_CF || doc_nro == 0 {
             (DOC_TIPO_CF, 0)
         } else {
             (doc_tipo, doc_nro)
+        };
+        let cond = if dt == DOC_TIPO_DNI {
+            CONDICION_IVA_CF
+        } else {
+            sale.customer_iva_condition.unwrap_or(CONDICION_IVA_CF)
         };
         map_factura_con_iva(
             sale.total,
@@ -477,6 +480,29 @@ mod tests {
     }
 
     #[test]
+    fn factura_b_consumidor_final_conserva_dni() {
+        let sale = SaleInvoiceInput {
+            sale_id: 3,
+            total: 121.0,
+            subtotal: 121.0,
+            discount_pct: 0.0,
+            payment_method: "efectivo".into(),
+            created_at: "2026-07-07 12:00:00".into(),
+            customer_doc_tipo: Some(DOC_TIPO_DNI),
+            customer_doc_nro: Some(30_123_456),
+            customer_doc_raw: Some("30123456".into()),
+            customer_iva_condition: Some(CONDICION_IVA_CF),
+            emisor_iva: "ri".into(),
+            cbte_tipo: FACTURA_B,
+            lines: vec![],
+            cbtes_asoc: vec![],
+        };
+        let req = map_sale_to_cae_request(&cfg(), &sale, 5).unwrap();
+        assert_eq!(req.det.doc_tipo, DOC_TIPO_DNI);
+        assert_eq!(req.det.doc_nro, 30_123_456);
+        assert_eq!(req.det.condicion_iva_receptor, CONDICION_IVA_CF);
+    }
+
     fn adjustment_tipos() {
         assert_eq!(adjustment_cbte_tipo(FACTURA_A, true), NC_A);
         assert_eq!(adjustment_cbte_tipo(FACTURA_B, false), ND_B);

@@ -39,6 +39,22 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.93",
+    date: "2026-12-23",
+    items: [
+      {
+        kind: "nuevo",
+        text: "Al facturar a consumidor final podés cargar el DNI sin dar de alta al cliente.",
+        to: "/pos",
+      },
+      {
+        kind: "nuevo",
+        text: "Podés cobrar una venta con cheque: cargás banco, número y fecha de pago, y la app avisa cuando se acerca el día de cobrarlo.",
+        to: "/cheques",
+      },
+    ],
+  },
+  {
     version: "1.3.92",
     date: "2026-12-18",
     items: [

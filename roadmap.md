@@ -72,4 +72,6 @@
 - [x] (media) Carta web / QR mesa v2 vs fu.do: lista con fotos, carrito a cocina, demo-restaurante + shots demo-carta-v2
 - [x] (alta) Gimnasios Y0: diseño cerrado (deuda/acceso, planes, menú, Web-only, precio/topes) — docs/strategy/GYM_Y0_DESIGN.md
 - [ ] (alta) Gimnasios Y1: MVP — slices 1–3 hechos (rubro, cobro, check-in, clases+cupo, profes, ocupación hoy); falta reportes amplios
+- [x] (alta) DNI en factura a consumidor final, sin crear el cliente
+- [x] (alta) Cobro con cheque: cartera, fecha de pago y aviso para cobrarlo
 <!-- walplan:tasks:end -->

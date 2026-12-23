@@ -264,9 +264,10 @@ export function mapSaleToCaeRequest(
       sale.lines,
     );
   } else if (sale.cbteTipo === FACTURA_B || sale.cbteTipo === NC_B || sale.cbteTipo === ND_B) {
-    const cond = sale.customerIvaCondition ?? CONDICION_IVA_CF;
-    const dt = cond === CONDICION_IVA_CF || docTipo === DOC_TIPO_CF ? DOC_TIPO_CF : docTipo;
-    const dn = cond === CONDICION_IVA_CF || docTipo === DOC_TIPO_CF ? 0 : docNro;
+    // Consumidor final puede ir identificado con DNI (96) o CUIT. Sin documento: 99 / 0.
+    const dt = docTipo === DOC_TIPO_CF || docNro === 0 ? DOC_TIPO_CF : docTipo;
+    const dn = docTipo === DOC_TIPO_CF || docNro === 0 ? 0 : docNro;
+    const cond = dt === DOC_TIPO_DNI ? CONDICION_IVA_CF : (sale.customerIvaCondition ?? CONDICION_IVA_CF);
     det = mapFacturaConIva(sale.total, dt, dn, nextCbteNro, cbteFch, cond, sale.lines);
   } else {
     throw new Error(`tipo de comprobante ${sale.cbteTipo} no implementado`);

@@ -13,6 +13,7 @@ const LABELS: Record<string, string> = {
   payway: "Payway QR",
   mercado_pago: "Mercado Pago",
   mp: "Mercado Pago",
+  cheque: "Cheque",
   fiado: "Fiado",
   cuenta_corriente: "Fiado",
   mixto: "Varios medios",

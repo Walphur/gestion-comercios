@@ -94,6 +94,10 @@ export interface SaleInput {
   user_id?: number | null;
   cash_session_id?: number | null;
   customer_id?: number | null;
+  /** DNI para la factura cuando no hay cliente cargado. No crea un cliente. */
+  fiscal_doc?: string | null;
+  /** Cheques recibidos. La suma tiene que coincidir con lo cobrado con cheque. */
+  checks?: import("./receivedChecks").CheckInput[] | null;
   mp_order_id?: string | null;
   mp_payment_id?: string | null;
   payway_payment_id?: string | null;
@@ -209,8 +213,8 @@ export async function recordSaleWithinTransaction(
         cash_session_id, customer_id, mp_order_id, mp_payment_id, payway_payment_id,
         payway_intention_id, doc_number, sync_id,
         device_code, device_name, order_type, pickup_name, pickup_phone,
-        delivery_address, delivery_rider, resource_id, appointment_id, installments, note)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26)`,
+        delivery_address, delivery_rider, resource_id, appointment_id, installments, note, fiscal_doc)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27)`,
     [
       sale.subtotal,
       sale.discount_pct,
@@ -238,10 +242,13 @@ export async function recordSaleWithinTransaction(
       sale.appointment_id ?? null,
       saleInstallments,
       normalizeSaleNote(sale.note),
+      sale.fiscal_doc?.replace(/\D/g, "") || null,
     ],
   );
   const saleId = res.lastInsertId as number;
   await replaceSalePayments(saleId, paymentLines);
+  const { saveChecksForSale } = await import("./receivedChecks");
+  await saveChecksForSale(saleId, sale.customer_id ?? null, paymentLines, sale.checks);
 
   for (const it of sale.items) {
     const stockQty = it.stock_qty ?? it.qty;
@@ -400,6 +407,9 @@ export async function voidSaleWithinTransaction(saleId: number, userId: number):
 
   const { finalizeKitchenTicketsForSale } = await import("./kitchen");
   await finalizeKitchenTicketsForSale(saleId);
+
+  const { cancelChecksForVoidedSale } = await import("./receivedChecks");
+  await cancelChecksForVoidedSale(saleId);
 
   await db.execute(
     `UPDATE sales SET voided = 1, voided_at = datetime('now','localtime'), voided_by = $2
@@ -655,6 +665,8 @@ export async function updateSale(
     if (!sale) throw new Error("Venta no encontrada.");
     if (sale.voided) throw new Error("No se puede editar una venta anulada.");
     if (input.items.length === 0) throw new Error("La venta debe tener al menos un producto.");
+    const { assertSaleChecksEditable } = await import("./receivedChecks");
+    await assertSaleChecksEditable(saleId, input.total, sale.total, input.payment_method, sale.payment_method);
 
     const oldItems = await db.select<
       {
@@ -813,6 +825,8 @@ export async function updateSale(
       ],
     );
     await replaceSalePayments(saleId, paymentLines);
+    const { cancelOpenChecksIfPaymentChanged } = await import("./receivedChecks");
+    await cancelOpenChecksIfPaymentChanged(saleId, method);
   });
 }
 

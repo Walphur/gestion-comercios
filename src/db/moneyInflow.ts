@@ -56,6 +56,7 @@ const KIND_ORDER: TreasuryAccountKind[] = ["cajon", "banco", "mercadopago", "gua
 
 /** Medio de la línea: el normalizado, salvo los desconocidos, que quedan con su nombre. */
 function lineKey(raw: string): string {
+  if (raw.trim().toLowerCase() === "cheque") return "cheque";
   const m = normalizeMethod(raw);
   if (m == null) return "efectivo";
   return m === "otro" ? raw.trim().toLowerCase() || "otro" : m;
@@ -66,6 +67,9 @@ function placeFor(
   map: MethodMap,
   accounts: TreasuryAccount[],
 ): { key: string; label: string; kind: TreasuryAccountKind | null; order: number } {
+  if (raw.trim().toLowerCase() === "cheque") {
+    return { key: "cheques", label: "Cheques en cartera", kind: null, order: 40 };
+  }
   if (accounts.length === 0) {
     const m = normalizeMethod(raw);
     const kind = m == null ? "cajon" : defaultAccountKind(m);

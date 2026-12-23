@@ -26,6 +26,7 @@ fn payment_label(method: &str) -> String {
         "efectivo" => "Efectivo".into(),
         "tarjeta" => "Tarjeta".into(),
         "transferencia" => "Transferencia".into(),
+        "cheque" => "Cheque".into(),
         "mercadopago" | "mercado_pago" => "Mercado Pago".into(),
         "fiado" | "cuenta_corriente" => "Fiado".into(),
         other => {

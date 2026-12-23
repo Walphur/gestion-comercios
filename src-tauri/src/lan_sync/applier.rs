@@ -1068,6 +1068,60 @@ fn apply_sale(conn: &Connection, event: &SyncEvent) -> LanResult<()> {
         }
     }
 
+    if p.get("fiscal_doc").is_some() {
+        if conn
+            .prepare("SELECT fiscal_doc FROM sales LIMIT 0")
+            .is_ok()
+        {
+            let fiscal_doc = p.get("fiscal_doc").and_then(|v| v.as_str());
+            conn.execute(
+                "UPDATE sales SET fiscal_doc = ?1 WHERE id = ?2",
+                params![fiscal_doc, sale_id],
+            )
+            .map_err(LanSyncError::db)?;
+        }
+    }
+
+    if let Some(checks) = p.get("checks").and_then(|v| v.as_array()) {
+        if conn.prepare("SELECT 1 FROM received_checks LIMIT 0").is_ok() {
+            conn.execute("DELETE FROM received_checks WHERE sale_id = ?1", [sale_id])
+                .map_err(LanSyncError::db)?;
+            let customer_id: Option<i64> = conn
+                .query_row("SELECT customer_id FROM sales WHERE id = ?1", [sale_id], |r| r.get(0))
+                .optional()
+                .map_err(LanSyncError::db)?
+                .flatten();
+            for chk in checks {
+                let amount = f64_field(chk, "amount", 0.0);
+                let number = str_field(chk, "number").unwrap_or("");
+                let bank = str_field(chk, "bank").unwrap_or("");
+                let due = str_field(chk, "due_date").unwrap_or("");
+                if amount <= 0.0 || number.is_empty() || bank.is_empty() || due.is_empty() {
+                    continue;
+                }
+                conn.execute(
+                    "INSERT INTO received_checks
+                       (sale_id, customer_id, amount, number, bank, issue_date, due_date, issuer_name, issuer_cuit, status, notes, created_at, updated_at)
+                     VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11, datetime('now','localtime'), datetime('now','localtime'))",
+                    params![
+                        sale_id,
+                        customer_id,
+                        amount,
+                        number,
+                        bank,
+                        str_field(chk, "issue_date"),
+                        due,
+                        str_field(chk, "issuer_name").unwrap_or(""),
+                        str_field(chk, "issuer_cuit").unwrap_or(""),
+                        str_field(chk, "status").unwrap_or("en_cartera"),
+                        str_field(chk, "notes").unwrap_or(""),
+                    ],
+                )
+                .map_err(LanSyncError::db)?;
+            }
+        }
+    }
+
     if let Some(payments) = p.get("payments").and_then(|v| v.as_array()) {
         if conn.prepare("SELECT 1 FROM sale_payments LIMIT 0").is_ok() {
             conn.execute("DELETE FROM sale_payments WHERE sale_id = ?1", [sale_id])

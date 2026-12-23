@@ -103,7 +103,9 @@ fn load_sale_invoice_input(
 
     let (doc_raw, iva_cond): (Option<String>, Option<u32>) = conn
         .query_row(
-            "SELECT c.document, c.iva_condition FROM sales s
+            "SELECT COALESCE(NULLIF(TRIM(c.document), ''), NULLIF(TRIM(s.fiscal_doc), '')),
+                    COALESCE(c.iva_condition, CASE WHEN NULLIF(TRIM(s.fiscal_doc), '') IS NOT NULL THEN 5 END)
+             FROM sales s
              LEFT JOIN customers c ON c.id = s.customer_id
              WHERE s.id = ?1",
             [sale_id],

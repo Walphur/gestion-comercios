@@ -51,6 +51,7 @@ function paymentTone(method: string): "success" | "info" | "brand" | "warning" |
   if (m.includes("crédito") || m.includes("credito")) return "brand";
   if (m.includes("transfer")) return "warning";
   if (m.includes("qr") || m.includes("mercado")) return "info";
+  if (m.includes("cheque")) return "warning";
   if (m.includes("fiado") || m.includes("cuenta")) return "danger";
   if (m.includes("mixto")) return "brand";
   return "neutral";

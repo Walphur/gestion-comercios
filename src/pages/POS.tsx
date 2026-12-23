@@ -22,6 +22,7 @@ import {
   Smartphone,
   Trash2,
   Wallet,
+  ScrollText,
   type LucideIcon,
 } from "lucide-react";
 import MercadoPagoQrModal from "../components/MercadoPagoQrModal";
@@ -35,6 +36,8 @@ import ProductThumb from "../components/ProductThumb";
 import PromoBefore from "../components/PromoBefore";
 import CustomerPicker from "../components/CustomerPicker";
 import SaleNoteField from "../components/SaleNoteField";
+import CheckPaymentFields, { emptyCheckDraft, type CheckDraft } from "../components/CheckPaymentFields";
+import { CF_ID_THRESHOLD, isValidDni } from "../lib/checks";
 import { normalizeSaleNote } from "../lib/saleNote";
 import SaleShareModal from "../components/SaleShareModal";
 import { Button, Modal, EmptyState, numberFieldFocusProps } from "../components/ui";
@@ -383,6 +386,7 @@ const PAYMENT_LABELS: Record<string, string> = {
   débito: "Débito",
   crédito: "Crédito",
   transferencia: "Transferencia",
+  cheque: "Cheque",
   qr: "QR (manual)",
   mercadopago: "Mercado Pago QR",
   payway: "Payway QR",
@@ -394,6 +398,7 @@ const PAYMENT_ICONS: Record<string, LucideIcon> = {
   débito: CreditCard,
   crédito: CreditCard,
   transferencia: Building2,
+  cheque: ScrollText,
   qr: QrCode,
   mercadopago: Smartphone,
   payway: QrCode,
@@ -408,6 +413,7 @@ const PAYMENT_BUTTON_LABELS: Record<string, string> = {
   débito: "Débito",
   crédito: "Crédito",
   transferencia: "Transferencia",
+  cheque: "Cheque",
   qr: "QR",
   mercadopago: "Mercado Pago",
   payway: "Payway",
@@ -420,6 +426,7 @@ const PAYMENT_TONES: Record<string, string> = {
   débito: "debit",
   crédito: "credit",
   transferencia: "transfer",
+  cheque: "transfer",
   qr: "qr",
   mercadopago: "mp",
   payway: "payway",
@@ -558,6 +565,8 @@ export default function POS() {
   const [paywayCheckoutOpen, setPaywayCheckoutOpen] = useState(false);
   const [fiscalEnabled, setFiscalEnabled] = useState(false);
   const [invoiceThisSale, setInvoiceThisSale] = useState(() => initialActiveDraft.invoiceThisSale);
+  const [fiscalDni, setFiscalDni] = useState("");
+  const [checkDrafts, setCheckDrafts] = useState<CheckDraft[]>([]);
   const [emisorIva, setEmisorIva] = useState<EmisorIva>("monotributo");
   const [customerFiscal, setCustomerFiscal] = useState<{
     document: string | null;
@@ -801,6 +810,7 @@ export default function POS() {
     ...activeQrPaymentIds(qrProviders),
     ...(mercadoPago && mpConfig.enabled && mpConfig.configured ? ["mercadopago"] : []),
     ...(mercadoPago && paywayConfig.enabled && paywayConfig.configured ? ["payway"] : []),
+    "cheque",
     ...(features.customers ? ["fiado"] : []),
   ];
   const isFiado = payment === "fiado";
@@ -1706,6 +1716,16 @@ export default function POS() {
   const tip = posTip ? roundMoney(Math.max(0, tipAmount)) : 0;
   const tradeInValue = tradeIn ? roundMoney(tradeIn.value) : 0;
   const total = roundMoney(merchandiseTotal + tip - tradeInValue);
+  const chequePayAmount = (() => {
+    if (combinePay) {
+      return splitLines
+        .filter((l) => l.method === "cheque")
+        .reduce((a, l) => a + (typeof l.amount === "number" ? l.amount : 0), 0);
+    }
+    if (isFiado && payNowMethod === "cheque" && typeof payNowAmount === "number") return payNowAmount;
+    if (payment === "cheque") return total;
+    return 0;
+  })();
   const paidAmount = typeof paid === "number" ? paid : null;
   const cashDelta = paidAmount == null ? null : roundMoney(paidAmount - total);
 
@@ -1719,6 +1739,26 @@ export default function POS() {
       setPaid(total);
     }
   }, [payment, total]);
+
+  const prevChequePayRef = useRef(0);
+  useEffect(() => {
+    const previous = prevChequePayRef.current;
+    prevChequePayRef.current = chequePayAmount;
+    if (chequePayAmount <= 0.004) {
+      setCheckDrafts((prev) => (prev.length > 0 ? [] : prev));
+      return;
+    }
+    setCheckDrafts((prev) => {
+      if (prev.length === 0) return [emptyCheckDraft(chequePayAmount)];
+      if (prev.length !== 1) return prev;
+      const current = Number(String(prev[0]!.amount).replace(",", ".")) || 0;
+      const followedPrevious = previous <= 0.004 || Math.abs(current - previous) <= 0.02;
+      if (followedPrevious && Math.abs(current - chequePayAmount) > 0.02) {
+        return [{ ...prev[0]!, amount: String(chequePayAmount) }];
+      }
+      return prev;
+    });
+  }, [chequePayAmount]);
 
   useEffect(() => {
     if (cart.length === 0) setSaleNote("");
@@ -1776,6 +1816,41 @@ export default function POS() {
     if (!cashSessionId) {
       showUserError("Abrí el turno de caja antes de vender.", "Caja cerrada");
       return;
+    }
+    const customerDocDigits = (customerFiscal?.document ?? "").replace(/\D/g, "");
+    const dniDigits = fiscalDni.replace(/\D/g, "");
+    if (fiscalEnabled && invoiceThisSale && !customerDocDigits) {
+      if (dniDigits && !isValidDni(dniDigits)) {
+        showUserError("El DNI tiene que tener 7 u 8 números.", "DNI");
+        return;
+      }
+      if (!dniDigits && total >= CF_ID_THRESHOLD) {
+        showUserError(
+          "Desde $10.000.000 la factura a consumidor final tiene que llevar el DNI.",
+          "Falta el DNI",
+        );
+        return;
+      }
+    }
+    if (chequePayAmount > 0.004) {
+      if (checkDrafts.length === 0) {
+        showUserError("Cargá los datos del cheque.", "Cheque");
+        return;
+      }
+      for (const draft of checkDrafts) {
+        if (!draft.number.trim() || !draft.bank.trim() || !draft.dueDate) {
+          showUserError("Completá número, banco y fecha de pago de cada cheque.", "Cheque");
+          return;
+        }
+      }
+      const checkSum = checkDrafts.reduce(
+        (acc, draft) => acc + (Number(String(draft.amount).replace(",", ".")) || 0),
+        0,
+      );
+      if (Math.abs(checkSum - chequePayAmount) > 0.02) {
+        showUserError("Los cheques tienen que sumar lo que se cobra con cheque.", "Cheque");
+        return;
+      }
     }
     if (total < 0) {
       showUserError("El usado vale más que lo que se vende. Bajá el valor de toma.", "Toma de usado");
@@ -1988,6 +2063,22 @@ export default function POS() {
       user_id: user?.id ?? null,
       cash_session_id: cashSessionId,
       customer_id: resolvedCustomerId,
+      fiscal_doc:
+        fiscalEnabled && invoiceThisSale && !(customerFiscal?.document ?? "").replace(/\D/g, "")
+          ? fiscalDni.replace(/\D/g, "") || null
+          : null,
+      checks:
+        chequePayAmount > 0.004
+          ? checkDrafts.map((c) => ({
+              amount: Number(String(c.amount).replace(",", ".")) || 0,
+              number: c.number,
+              bank: c.bank,
+              issue_date: c.issueDate,
+              due_date: c.dueDate,
+              issuer_name: c.issuerName,
+              issuer_cuit: c.issuerCuit,
+            }))
+          : null,
       mp_order_id: payment === "mercadopago" ? (refs?.orderId ?? null) : null,
       mp_payment_id: payment === "mercadopago" ? (refs?.paymentId ?? null) : null,
       payway_payment_id: payment === "payway" ? (refs?.paymentId ?? null) : null,
@@ -2081,6 +2172,8 @@ export default function POS() {
     ]);
     setSaleNote("");
     setCustomerId("");
+    setFiscalDni("");
+    setCheckDrafts([]);
     setResourceId(defaultResourceId);
     setChargingAppointment(null);
     setChargingWebOrder(null);
@@ -2200,6 +2293,9 @@ export default function POS() {
     tradeInValue,
     installments,
     saleNote,
+    fiscalDni,
+    checkDrafts,
+    chequePayAmount,
   ]);
 
   const completeSale = useCallback(
@@ -3174,6 +3270,15 @@ export default function POS() {
             </div>
             )}
 
+            {chequePayAmount > 0.004 ? (
+              <CheckPaymentFields
+                checks={checkDrafts}
+                expected={chequePayAmount}
+                currency={currency}
+                onChange={setCheckDrafts}
+              />
+            ) : null}
+
             {!combinePay && payment === "efectivo" ? (
               <div className="pos-pay__cash" key="efectivo">
                 <label className="pos-pay__cash-box">
@@ -3503,6 +3608,23 @@ export default function POS() {
                   </span>
                 </label>
               )}
+
+              {fiscalEnabled && invoiceThisSale && !(customerFiscal?.document ?? "").replace(/\D/g, "") ? (
+                <label className="block">
+                  <span className="mb-1 block text-xs text-ink-muted">DNI para la factura (opcional)</span>
+                  <input
+                    className={checkoutControlClass}
+                    inputMode="numeric"
+                    value={fiscalDni}
+                    placeholder="Sin cargar un cliente"
+                    onChange={(e) => setFiscalDni(e.target.value.replace(/\D/g, "").slice(0, 8))}
+                  />
+                  <span className="mt-1 block text-xs text-ink-muted">
+                    Queda en la factura. No se guarda como cliente.
+                    {total >= CF_ID_THRESHOLD ? " En esta venta es obligatorio." : ""}
+                  </span>
+                </label>
+              ) : null}
 
               {fiscalEnabled && (
                 <div className="space-y-2">

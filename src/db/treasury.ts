@@ -114,8 +114,12 @@ export function normalizeMethod(raw: string | null | undefined): MappableMethod 
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .trim();
-  if (m === "efectivo" || m === "efectivo_caja" || m === "fiado" || m === "") return null;
+  if (m === "efectivo" || m === "efectivo_caja" || m === "fiado" || m === "cheque" || m === "") return null;
   return (MAPPABLE_METHODS as readonly string[]).includes(m) ? (m as MappableMethod) : "otro";
+}
+
+export function isChequeMethod(raw: string | null | undefined): boolean {
+  return (raw ?? "").trim().toLowerCase() === "cheque";
 }
 
 /** Tipo de cuenta al que va cada medio cuando Tesorería todavía no se configuró. */
@@ -132,6 +136,7 @@ export function accountForMethod(
   map: MethodMap,
   accounts: TreasuryAccount[],
 ): TreasuryAccount | null {
+  if (isChequeMethod(raw)) return null;
   const m = normalizeMethod(raw);
   if (m == null) return accounts.find((a) => a.kind === "cajon") ?? null;
   const id = map[m];

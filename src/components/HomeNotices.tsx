@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { AlertTriangle, ClipboardList, CreditCard, X } from "lucide-react";
+import { AlertTriangle, ClipboardList, CreditCard, ScrollText, X } from "lucide-react";
 import { Button, Card } from "./ui";
 import { useAppConfig } from "../context/AppConfig";
 import { useAuth } from "../context/AuthContext";
@@ -9,6 +9,7 @@ import { listReorderSuggestions, type ReorderSuggestion } from "../db/purchaseOr
 import { getSetting, setSetting } from "../db/settings";
 import { getMpConfigStatus } from "../lib/posIntegrations";
 import { formatQty, todayYmd } from "../lib/format";
+import { countChecksNeedingAttention } from "../db/receivedChecks";
 
 const LOW_STOCK_HIDDEN_DAY_KEY = "walqo_low_stock_notice_hidden_day";
 const MP_PROMO_DISMISSED_SETTING = "mp_promo_dismissed";
@@ -18,6 +19,7 @@ export default function HomeNotices({ hasSales }: { hasSales: boolean }) {
   return (
     <div className="space-y-3 empty:hidden">
       <LowStockNotice />
+      <ChecksNotice />
       <MercadoPagoPromo hasSales={hasSales} />
     </div>
   );
@@ -77,6 +79,40 @@ function hiddenToday(key: string): boolean {
   } catch {
     return false;
   }
+}
+
+function ChecksNotice() {
+  const navigate = useNavigate();
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    countChecksNeedingAttention()
+      .then((n) => {
+        if (!cancelled) setCount(n);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (count <= 0) return null;
+  return (
+    <NoticeCard
+      tone="amber"
+      icon={<ScrollText size={20} className="text-amber-700 dark:text-amber-300" />}
+      title={count === 1 ? "1 cheque para cobrar" : `${count} cheques para cobrar`}
+      detail="Ya se pueden depositar o faltan 7 días o menos para la fecha de pago."
+      actions={
+        <Button size="sm" onClick={() => navigate("/cheques")}>
+          Ver cheques
+        </Button>
+      }
+      onClose={() => setCount(0)}
+      closeLabel="Ocultar aviso de cheques"
+    />
+  );
 }
 
 function LowStockNotice() {

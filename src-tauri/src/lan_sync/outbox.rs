@@ -833,6 +833,50 @@ fn build_sale(conn: &Connection, sync_id: &str) -> LanResult<Value> {
             obj.insert("payments".into(), Value::Array(payments));
         }
     }
+    if has_column(conn, "sales", "fiscal_doc") {
+        let fiscal_doc: Option<String> = conn
+            .query_row(
+                "SELECT fiscal_doc FROM sales WHERE id = ?1",
+                [sale_id],
+                |r| r.get::<_, Option<String>>(0),
+            )
+            .optional()
+            .map_err(LanSyncError::db)?
+            .flatten();
+        if let Some(obj) = payload.as_object_mut() {
+            obj.insert("fiscal_doc".into(), json!(fiscal_doc));
+        }
+    }
+    if conn.prepare("SELECT 1 FROM received_checks LIMIT 0").is_ok() {
+        let mut chk_stmt = conn
+            .prepare(
+                "SELECT amount, number, bank, issue_date, due_date, issuer_name, issuer_cuit, status, notes
+                 FROM received_checks WHERE sale_id = ?1 ORDER BY id",
+            )
+            .map_err(LanSyncError::db)?;
+        let chk_iter = chk_stmt
+            .query_map([sale_id], |r| {
+                Ok(json!({
+                    "amount": r.get::<_, f64>(0)?,
+                    "number": r.get::<_, String>(1)?,
+                    "bank": r.get::<_, String>(2)?,
+                    "issue_date": r.get::<_, Option<String>>(3)?,
+                    "due_date": r.get::<_, String>(4)?,
+                    "issuer_name": r.get::<_, String>(5)?,
+                    "issuer_cuit": r.get::<_, String>(6)?,
+                    "status": r.get::<_, String>(7)?,
+                    "notes": r.get::<_, String>(8)?,
+                }))
+            })
+            .map_err(LanSyncError::db)?;
+        let mut checks = Vec::new();
+        for c in chk_iter {
+            checks.push(c.map_err(LanSyncError::db)?);
+        }
+        if let Some(obj) = payload.as_object_mut() {
+            obj.insert("checks".into(), Value::Array(checks));
+        }
+    }
     Ok(payload)
 }
 

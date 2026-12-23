@@ -57,6 +57,7 @@ const PAYMENT_METHODS = [
   "débito",
   "crédito",
   "transferencia",
+  "cheque",
   "qr",
   "mercadopago",
   "fiado",
