@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { getAllSettings, getSetting, setSetting } from "../db/settings";
+import { CHECKS_ENABLED_SETTING } from "../lib/checks";
 import { ensureSuggestedCategories } from "../db/categories";
 import {
   DEFAULT_PRO_MODULES,
@@ -65,6 +66,9 @@ interface AppConfigValue {
   /** Mozos desde el celular (además del plan). */
   waiterPhonesEnabled: boolean;
   setWaiterPhonesEnabled: (on: boolean) => Promise<void>;
+  /** Cobro con cheque. Apagado hasta que el comercio lo activa. */
+  checksEnabled: boolean;
+  setChecksEnabled: (on: boolean) => Promise<void>;
   /** Subtipo de gastronomía (plantilla); null si no es gastro o no eligió. */
   gastroSubtype: GastroSubtype | null;
   /** Aplica plantilla del subtipo. force=true reescribe switches. */
@@ -101,6 +105,7 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
   const [kitchenSetting, setKitchenSetting] = useState<boolean | null>(null);
   const [fulfillmentSetting, setFulfillmentSetting] = useState<boolean | null>(null);
   const [waiterPhonesSetting, setWaiterPhonesSetting] = useState<boolean | null>(null);
+  const [checksEnabled, setChecksEnabledState] = useState(false);
   const [gastroSubtypeState, setGastroSubtypeState] = useState<GastroSubtype | null>(null);
 
   const load = useCallback(async () => {
@@ -161,6 +166,7 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
             ? false
             : null,
       );
+      setChecksEnabledState(s[CHECKS_ENABLED_SETTING] === "1");
       setGastroSubtypeState(
         r === "gastronomia" ? resolveGastroSubtype(s[GASTRO_SUBTYPE_SETTING]) : null,
       );
@@ -300,6 +306,11 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
     setWaiterPhonesSetting(on);
   }, []);
 
+  const setChecksEnabled = useCallback(async (on: boolean) => {
+    await setSetting(CHECKS_ENABLED_SETTING, on ? "1" : "0");
+    setChecksEnabledState(on);
+  }, []);
+
   /** Sin setting: sigue a mesas (comercios viejos). Solo en gastronomía. */
   const waiterPhonesEnabled =
     rubro === "gastronomia" && (waiterPhonesSetting ?? tablesEnabled);
@@ -349,6 +360,8 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
       setPosFulfillmentEnabled,
       waiterPhonesEnabled,
       setWaiterPhonesEnabled,
+      checksEnabled,
+      setChecksEnabled,
       gastroSubtype: rubro === "gastronomia" ? gastroSubtypeState : null,
       setGastroSubtype,
       setRubro,
@@ -381,6 +394,8 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
     setPosFulfillmentEnabled,
     waiterPhonesEnabled,
     setWaiterPhonesEnabled,
+    checksEnabled,
+    setChecksEnabled,
     gastroSubtypeState,
     setGastroSubtype,
     setRubro,

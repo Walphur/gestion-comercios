@@ -72,12 +72,15 @@ type Props = {
 };
 
 export default function SaleEditPanel({ sale, items, saving, onCancel, onSave }: Props) {
-  const { currency, rubro } = useAppConfig();
+  const { currency, rubro, checksEnabled } = useAppConfig();
   const creditLabels = getCreditLabels(rubro);
   const isWorkshop = rubroUsesWorkshopFlow(rubro);
-  const methodOptions = PAYMENT_METHODS.includes(sale.payment_method)
-    ? PAYMENT_METHODS
-    : [...PAYMENT_METHODS, sale.payment_method];
+  const baseMethods = PAYMENT_METHODS.filter(
+    (m) => m !== "cheque" || checksEnabled || sale.payment_method === "cheque",
+  );
+  const methodOptions = baseMethods.includes(sale.payment_method)
+    ? baseMethods
+    : [...baseMethods, sale.payment_method];
   const [lines, setLines] = useState<EditableLine[]>(() => toEditable(items));
   const [removedIds, setRemovedIds] = useState<number[]>([]);
   const [globalDiscount, setGlobalDiscount] = useState(sale.discount_pct);

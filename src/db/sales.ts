@@ -182,6 +182,14 @@ export async function recordSaleWithinTransaction(
     sale.installments,
   );
   const method = primaryPaymentMethod(paymentLines);
+  const { chequeAmountFromLines } = await import("./receivedChecks");
+  if (chequeAmountFromLines(paymentLines) > 0.004) {
+    const { getSetting } = await import("./settings");
+    const { CHECKS_ENABLED_SETTING } = await import("../lib/checks");
+    if ((await getSetting(CHECKS_ENABLED_SETTING)) !== "1") {
+      throw new Error("El cobro con cheque está desactivado. Se activa en Configuración.");
+    }
+  }
   const onAccount = fiadoAmountFromLines(paymentLines);
   if (onAccount > 0.004 && !sale.customer_id) {
     throw new Error("Seleccioná un cliente para vender a cuenta corriente.");
@@ -799,6 +807,13 @@ export async function updateSale(
       null,
     );
     const method = primaryPaymentMethod(paymentLines);
+    if (method === "cheque" && sale.payment_method.trim().toLowerCase() !== "cheque") {
+      const { getSetting } = await import("./settings");
+      const { CHECKS_ENABLED_SETTING } = await import("../lib/checks");
+      if ((await getSetting(CHECKS_ENABLED_SETTING)) !== "1") {
+        throw new Error("El cobro con cheque está desactivado. Se activa en Configuración.");
+      }
+    }
     const onAccount = fiadoAmountFromLines(paymentLines);
     if (onAccount > 0.004 && !sale.customer_id) {
       throw new Error("Seleccioná un cliente para vender a cuenta corriente.");

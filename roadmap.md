@@ -74,4 +74,5 @@
 - [ ] (alta) Gimnasios Y1: MVP — slices 1–3 hechos (rubro, cobro, check-in, clases+cupo, profes, ocupación hoy); falta reportes amplios
 - [x] (alta) DNI en factura a consumidor final, sin crear el cliente
 - [x] (alta) Cobro con cheque: cartera, fecha de pago y aviso para cobrarlo
+- [x] (alta) Cobro con cheque apagado de entrada; se activa en Configuración
 <!-- walplan:tasks:end -->

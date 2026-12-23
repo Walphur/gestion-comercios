@@ -83,9 +83,14 @@ function hiddenToday(key: string): boolean {
 
 function ChecksNotice() {
   const navigate = useNavigate();
+  const { checksEnabled } = useAppConfig();
   const [count, setCount] = useState(0);
 
   useEffect(() => {
+    if (!checksEnabled) {
+      setCount(0);
+      return;
+    }
     let cancelled = false;
     countChecksNeedingAttention()
       .then((n) => {
@@ -95,7 +100,7 @@ function ChecksNotice() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [checksEnabled]);
 
   if (count <= 0) return null;
   return (

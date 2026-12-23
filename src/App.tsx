@@ -104,6 +104,12 @@ function WaiterCommissionsGated({ children }: { children: ReactNode }) {
   );
 }
 
+function ChecksGated({ children }: { children: ReactNode }) {
+  const { checksEnabled, features } = useAppConfig();
+  if (!checksEnabled || !features.pos) return <Navigate to="/" replace />;
+  return <>{children}</>;
+}
+
 function PhoneStoreGated({ children }: { children: ReactNode }) {
   const { phoneStore, features } = useAppConfig();
   if (!phoneStore || !features.products) return <Navigate to="/" replace />;
@@ -230,7 +236,14 @@ function Shell() {
           <Route path="celulares" element={<PhoneStoreGated><PhoneStore /></PhoneStoreGated>} />
           <Route path="facturacion" element={<Gated feature="invoicing"><Invoicing /></Gated>} />
           <Route path="caja" element={<CashSession />} />
-          <Route path="cheques" element={<Gated feature="pos"><Checks /></Gated>} />
+          <Route
+            path="cheques"
+            element={
+              <ChecksGated>
+                <Checks />
+              </ChecksGated>
+            }
+          />
           <Route
             path="gastos"
             element={

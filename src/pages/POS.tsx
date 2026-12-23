@@ -467,6 +467,7 @@ export default function POS() {
     phoneStore,
     posFulfillmentEnabled,
     kitchenEnabled,
+    checksEnabled,
   } = useAppConfig();
   const { user, canViewStock } = useAuth();
   const { mercadoPago } = usePlanEntitlements();
@@ -810,7 +811,7 @@ export default function POS() {
     ...activeQrPaymentIds(qrProviders),
     ...(mercadoPago && mpConfig.enabled && mpConfig.configured ? ["mercadopago"] : []),
     ...(mercadoPago && paywayConfig.enabled && paywayConfig.configured ? ["payway"] : []),
-    "cheque",
+    ...(checksEnabled ? ["cheque"] : []),
     ...(features.customers ? ["fiado"] : []),
   ];
   const isFiado = payment === "fiado";
@@ -1717,6 +1718,7 @@ export default function POS() {
   const tradeInValue = tradeIn ? roundMoney(tradeIn.value) : 0;
   const total = roundMoney(merchandiseTotal + tip - tradeInValue);
   const chequePayAmount = (() => {
+    if (!checksEnabled) return 0;
     if (combinePay) {
       return splitLines
         .filter((l) => l.method === "cheque")
@@ -1739,6 +1741,17 @@ export default function POS() {
       setPaid(total);
     }
   }, [payment, total]);
+
+  useEffect(() => {
+    if (checksEnabled) return;
+    if (payment === "cheque") setPayment("efectivo");
+    if (payNowMethod === "cheque") setPayNowMethod("efectivo");
+    setSplitLines((prev) =>
+      prev.some((line) => line.method === "cheque")
+        ? prev.map((line) => (line.method === "cheque" ? { ...line, method: "efectivo" } : line))
+        : prev,
+    );
+  }, [checksEnabled, payment, payNowMethod]);
 
   const prevChequePayRef = useRef(0);
   useEffect(() => {

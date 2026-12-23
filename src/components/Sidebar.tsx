@@ -217,7 +217,7 @@ function sessionRoleHint(user: AuthUser, elevatedAdmin: boolean): string | null 
 
 /** Secciones que ve este usuario según rubro, plan y permisos (menú lateral y barra del celular). */
 export function useNavModel() {
-  const { rubroDef, features, isProModuleActive, phoneStore, tablesEnabled, kitchenEnabled } =
+  const { rubroDef, features, isProModuleActive, phoneStore, tablesEnabled, kitchenEnabled, checksEnabled } =
     useAppConfig();
   const { can, canViewStock } = useAuth();
   const entitlements = usePlanEntitlements();
@@ -238,6 +238,7 @@ export function useNavModel() {
     } else if (i.to === "/proveedores" && !canViewStock) {
       return false;
     }
+    if (i.to === "/cheques" && !checksEnabled) return false;
     if (i.feature && !features[i.feature]) return false;
     if (i.permission && !can(i.permission)) return false;
     return true;

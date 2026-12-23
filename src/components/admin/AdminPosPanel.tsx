@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Bike, BookOpen, MessageCircle, QrCode, Scale, Share2 } from "lucide-react";
-import { Button, Card, Input, SegmentToggle, Select } from "../ui";
+import { Bike, BookOpen, MessageCircle, QrCode, Scale, ScrollText, Share2 } from "lucide-react";
+import { Button, Card, Input, SegmentToggle, Select, Switch } from "../ui";
 import { getSetting, setSetting } from "../../db/settings";
 import { useAppConfig } from "../../context/AppConfig";
 import {
@@ -30,7 +30,7 @@ interface Props {
 }
 
 export default function AdminPosPanel({ onFlash }: Props) {
-  const { rubroDef } = useAppConfig();
+  const { rubroDef, checksEnabled, setChecksEnabled, features } = useAppConfig();
   const isGastronomia = rubroDef.id === "gastronomia";
   const [shareAfterSale, setShareAfterSale] = useState(false);
   const [scalePrefix, setScalePrefix] = useState("20");
@@ -118,6 +118,30 @@ export default function AdminPosPanel({ onFlash }: Props) {
           onLabel="Siempre al cobrar"
         />
       </Card>
+
+      {features.pos ? (
+        <Card>
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <h3 className="mb-1 flex items-center gap-2 text-base font-semibold text-ink">
+                <ScrollText size={18} className="text-brand-600 dark:text-brand-300" />
+                Cobro con cheque
+              </h3>
+              <p className="text-sm text-ink-muted">
+                Apagado de entrada. Si lo activás, en el cobro aparece Cheque: cargás banco, número y
+                fecha de pago, y WalQo avisa cuando se acerca el día de cobrarlo. El papel no entra al
+                cajón.
+              </p>
+            </div>
+            <Switch
+              checked={checksEnabled}
+              onChange={(on) =>
+                setChecksEnabled(on).then(() => onFlash(on ? "Cheques activados" : "Cheques desactivados"))
+              }
+            />
+          </div>
+        </Card>
+      ) : null}
 
       <Card>
         <h3 className="mb-1 flex items-center gap-2 text-base font-semibold text-ink">

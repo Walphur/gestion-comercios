@@ -49,8 +49,8 @@ export const CHANGELOG: ReleaseNote[] = [
       },
       {
         kind: "nuevo",
-        text: "Podés cobrar una venta con cheque: cargás banco, número y fecha de pago, y la app avisa cuando se acerca el día de cobrarlo.",
-        to: "/cheques",
+        text: "Si cobrás con cheque, lo activás en Configuración. Ahí cargás banco, número y fecha de pago, y la app avisa cuando se acerca el día de cobrarlo.",
+        to: "/admin?section=business",
       },
     ],
   },

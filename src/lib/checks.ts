@@ -6,6 +6,8 @@ export const CHECK_PRESENT_DAYS = 30;
 export const CHECK_ALERT_DAYS = 7;
 /** Desde este importe, ARCA pide identificar al consumidor final. */
 export const CF_ID_THRESHOLD = 10_000_000;
+/** Cobro con cheque. Sin este valor, queda apagado. */
+export const CHECKS_ENABLED_SETTING = "checks_enabled";
 
 export type CheckStatus = "en_cartera" | "depositado" | "cobrado" | "rechazado" | "entregado" | "anulado";
 
