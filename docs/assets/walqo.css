@@ -1782,31 +1782,27 @@ a:hover { color: var(--blue-hover); }
   color: var(--on-dark);
   transition: transform 0.2s var(--ease), opacity 0.2s var(--ease);
 }
-a.client-marquee__item:hover {
+a.client-marquee__item:hover,
+a.client-marquee__item:focus-visible {
   transform: scale(1.06);
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: 16px;
 }
 .client-marquee__logo {
   display: block;
-  max-height: 56px;
-  max-width: 180px;
+  max-height: 72px;
+  max-width: 200px;
   width: auto;
   height: auto;
   object-fit: contain;
-  transition: filter 0.28s var(--ease), opacity 0.28s var(--ease);
+  transition: opacity 0.28s var(--ease);
 }
-/* Sin PNG blanco subido: monocromo vía CSS (estilo Fudo). */
-.client-marquee__logo--mono {
-  filter: brightness(0) invert(1);
-  opacity: 0.82;
+.client-marquee__logo.is-preparing {
+  opacity: 0;
 }
-.client-marquee__item:hover .client-marquee__logo--mono,
-.client-marquee__item:focus-within .client-marquee__logo--mono {
-  filter: none;
-  opacity: 1;
-}
-/* PNG blanco con transparencia (subido por cliente o desde admin). */
+/* Silueta blanca recortada (PNG subido o generada en el navegador). */
 .client-marquee__logo--bar {
-  opacity: 0.82;
+  opacity: 1;
 }
 .client-marquee__item:hover .client-marquee__logo--bar,
 .client-marquee__item:focus-within .client-marquee__logo--bar {

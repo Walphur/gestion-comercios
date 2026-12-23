@@ -1239,19 +1239,346 @@
     box.hidden = false;
   }
 
+  var preparedLogos = {};
+
+  function colorDist2(data, i, r, g, b) {
+    var dr = data[i] - r;
+    var dg = data[i + 1] - g;
+    var db = data[i + 2] - b;
+    return dr * dr + dg * dg + db * db;
+  }
+
+  function loadLogoBitmap(url) {
+    return fetch(url, { mode: "cors", credentials: "omit" })
+      .then(function (res) {
+        if (!res.ok) throw new Error("logo");
+        return res.blob();
+      })
+      .then(function (blob) {
+        var obj = URL.createObjectURL(blob);
+        return new Promise(function (resolve, reject) {
+          var im = new Image();
+          im.onload = function () {
+            URL.revokeObjectURL(obj);
+            resolve(im);
+          };
+          im.onerror = function () {
+            URL.revokeObjectURL(obj);
+            reject(new Error("logo"));
+          };
+          im.src = obj;
+        });
+      });
+  }
+
+  function knockOutLogoBackground(data, w, h) {
+    var n = w * h;
+    var seen = new Uint8Array(n);
+    var stack = [];
+    var tol2 = 38 * 38;
+    var edgeMax = 18;
+    var x;
+    var y;
+    var p;
+    var i;
+
+    function lumAt(px, py) {
+      var li = (py * w + px) * 4;
+      return 0.2126 * data[li] + 0.7152 * data[li + 1] + 0.0722 * data[li + 2];
+    }
+
+    function edgeAt(px, py) {
+      var l = lumAt(px, py);
+      var e = 0;
+      if (px + 1 < w) e = Math.max(e, Math.abs(l - lumAt(px + 1, py)));
+      if (py + 1 < h) e = Math.max(e, Math.abs(l - lumAt(px, py + 1)));
+      return e;
+    }
+
+    function pushIf(nx, ny, from) {
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) return;
+      var id = ny * w + nx;
+      if (seen[id]) return;
+      var ni = id * 4;
+      if (data[ni + 3] < 18) {
+        seen[id] = 1;
+        stack.push(id);
+        return;
+      }
+      if (edgeAt(nx, ny) > edgeMax) return;
+      if (colorDist2(data, ni, data[from], data[from + 1], data[from + 2]) > tol2) return;
+      seen[id] = 1;
+      stack.push(id);
+    }
+
+    for (x = 0; x < w; x += 1) {
+      stack.push(x, (h - 1) * w + x);
+      seen[x] = 1;
+      seen[(h - 1) * w + x] = 1;
+    }
+    for (y = 1; y < h - 1; y += 1) {
+      stack.push(y * w, y * w + (w - 1));
+      seen[y * w] = 1;
+      seen[y * w + (w - 1)] = 1;
+    }
+
+    while (stack.length) {
+      p = stack.pop();
+      i = p * 4;
+      data[i + 3] = 0;
+      x = p % w;
+      y = (p / w) | 0;
+      pushIf(x + 1, y, i);
+      pushIf(x - 1, y, i);
+      pushIf(x, y + 1, i);
+      pushIf(x, y - 1, i);
+    }
+
+    var opaque = 0;
+    var buckets = {};
+    var bestKey = "";
+    var bestCount = 0;
+    for (p = 0; p < n; p += 1) {
+      i = p * 4;
+      if (data[i + 3] < 18) continue;
+      opaque += 1;
+      var key = (data[i] >> 4) + "," + (data[i + 1] >> 4) + "," + (data[i + 2] >> 4);
+      var count = (buckets[key] || 0) + 1;
+      buckets[key] = count;
+      if (count > bestCount) {
+        bestCount = count;
+        bestKey = key;
+      }
+    }
+    if (!opaque) return 0;
+
+    if (opaque / n > 0.42 && bestCount / opaque > 0.4) {
+      var parts = bestKey.split(",");
+      var br = (Number(parts[0]) << 4) + 8;
+      var bg = (Number(parts[1]) << 4) + 8;
+      var bb = (Number(parts[2]) << 4) + 8;
+      var fillTol2 = 52 * 52;
+      var lum = 0.2126 * br + 0.7152 * bg + 0.0722 * bb;
+      var maxc = Math.max(br, bg, bb);
+      var minc = Math.min(br, bg, bb);
+      var flatFill = lum < 48 || lum > 210 || maxc - minc < 28;
+      if (flatFill || bestCount / opaque > 0.5) {
+        opaque = 0;
+        for (p = 0; p < n; p += 1) {
+          i = p * 4;
+          if (data[i + 3] < 18) continue;
+          if (colorDist2(data, i, br, bg, bb) <= fillTol2) {
+            data[i + 3] = 0;
+          } else {
+            opaque += 1;
+          }
+        }
+      }
+    }
+    return opaque;
+  }
+
+  function dropSparseFrames(data, w, h) {
+    var n = w * h;
+    var label = new Int32Array(n);
+    var drop = {};
+    var id = 0;
+    var p;
+    var q;
+    var x;
+    var y;
+    var i;
+    var kept = 0;
+    for (p = 0; p < n; p += 1) {
+      if (label[p] || data[p * 4 + 3] < 18) continue;
+      id += 1;
+      var stack = [p];
+      label[p] = id;
+      var count = 0;
+      var minX = w;
+      var minY = h;
+      var maxX = 0;
+      var maxY = 0;
+      while (stack.length) {
+        q = stack.pop();
+        count += 1;
+        x = q % w;
+        y = (q / w) | 0;
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+        if (x + 1 < w && !label[q + 1] && data[(q + 1) * 4 + 3] >= 18) {
+          label[q + 1] = id;
+          stack.push(q + 1);
+        }
+        if (x > 0 && !label[q - 1] && data[(q - 1) * 4 + 3] >= 18) {
+          label[q - 1] = id;
+          stack.push(q - 1);
+        }
+        if (y + 1 < h && !label[q + w] && data[(q + w) * 4 + 3] >= 18) {
+          label[q + w] = id;
+          stack.push(q + w);
+        }
+        if (y > 0 && !label[q - w] && data[(q - w) * 4 + 3] >= 18) {
+          label[q - w] = id;
+          stack.push(q - w);
+        }
+      }
+      var bw = maxX - minX + 1;
+      var bh = maxY - minY + 1;
+      var touches =
+        minX <= w * 0.08 &&
+        minY <= h * 0.08 &&
+        maxX >= w * 0.92 &&
+        maxY >= h * 0.92;
+      if (touches && count / (bw * bh) < 0.14) drop[id] = 1;
+    }
+    for (p = 0; p < n; p += 1) {
+      i = p * 4;
+      if (data[i + 3] < 18) continue;
+      if (drop[label[p]]) data[i + 3] = 0;
+      else kept += 1;
+    }
+    return kept;
+  }
+
+  function exportTrimmedLogo(srcCanvas, white) {
+    var ctx = srcCanvas.getContext("2d");
+    var w = srcCanvas.width;
+    var h = srcCanvas.height;
+    var image = ctx.getImageData(0, 0, w, h);
+    var data = image.data;
+    var minX = w;
+    var minY = h;
+    var maxX = -1;
+    var maxY = -1;
+    var x;
+    var y;
+    var i;
+    for (y = 0; y < h; y += 1) {
+      for (x = 0; x < w; x += 1) {
+        i = (y * w + x) * 4;
+        if (data[i + 3] < 18) continue;
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+    }
+    if (maxX < minX) return "";
+    var pad = 4;
+    minX = Math.max(0, minX - pad);
+    minY = Math.max(0, minY - pad);
+    maxX = Math.min(w - 1, maxX + pad);
+    maxY = Math.min(h - 1, maxY + pad);
+    var tw = maxX - minX + 1;
+    var th = maxY - minY + 1;
+    var out = document.createElement("canvas");
+    out.width = tw;
+    out.height = th;
+    var octx = out.getContext("2d");
+    var cropped = ctx.getImageData(minX, minY, tw, th);
+    if (white) {
+      var d = cropped.data;
+      for (i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 18) {
+          d[i + 3] = 0;
+          continue;
+        }
+        d[i] = 255;
+        d[i + 1] = 255;
+        d[i + 2] = 255;
+      }
+    }
+    octx.putImageData(cropped, 0, 0);
+    return out.toDataURL("image/png");
+  }
+
+  function cutoutLogoPair(img) {
+    var maxSide = 480;
+    var scale = Math.min(1, maxSide / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+    var w = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
+    var h = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
+    var canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    var ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, w, h);
+    var image = ctx.getImageData(0, 0, w, h);
+    var kept = knockOutLogoBackground(image.data, w, h);
+    if (kept) kept = dropSparseFrames(image.data, w, h);
+    if (kept < w * h * 0.015) return null;
+    ctx.putImageData(image, 0, 0);
+    var color = exportTrimmedLogo(canvas, false);
+    var white = exportTrimmedLogo(canvas, true);
+    if (!color || !white) return null;
+    return { color: color, white: white };
+  }
+
+  function prepareLogoPair(url) {
+    if (!url) return Promise.resolve(null);
+    if (preparedLogos[url]) return Promise.resolve(preparedLogos[url]);
+    return loadLogoBitmap(url)
+      .then(function (img) {
+        var pair = cutoutLogoPair(img);
+        if (pair) preparedLogos[url] = pair;
+        return pair;
+      })
+      .catch(function () {
+        return null;
+      });
+  }
+
+  function paintMarqueeLogos(root) {
+    if (!root) return Promise.resolve();
+    var imgs = root.querySelectorAll(".client-marquee__logo[data-logo-original]");
+    var jobs = [];
+    imgs.forEach(function (img) {
+      var uploadedWhite = img.getAttribute("data-logo-white") || "";
+      var orig = img.getAttribute("data-logo-original") || "";
+      if (uploadedWhite || !orig) {
+        img.classList.remove("is-preparing");
+        return;
+      }
+      jobs.push(
+        prepareLogoPair(orig).then(function (pair) {
+          if (!pair) {
+            img.classList.remove("is-preparing");
+            img.classList.add("client-marquee__logo--bar");
+            img.src = orig;
+            return;
+          }
+          img.setAttribute("data-logo-color", pair.color);
+          img.setAttribute("data-logo-white", pair.white);
+          img.src = pair.white;
+          img.classList.remove("is-preparing");
+          img.classList.add("client-marquee__logo--bar");
+        })
+      );
+    });
+    return Promise.all(jobs);
+  }
+
   function bindMarqueeLogoHover(root) {
     if (!root) return;
     root.querySelectorAll(".client-marquee__logo[data-logo-original]").forEach(function (img) {
-      var orig = img.getAttribute("data-logo-original") || "";
-      var white = img.getAttribute("data-logo-white") || "";
       var item = img.closest(".client-marquee__item");
-      if (!item || !orig) return;
-      var barSrc = white || orig;
+      if (!item || item.getAttribute("data-logo-hover") === "1") return;
+      item.setAttribute("data-logo-hover", "1");
+      function colorSrc() {
+        return img.getAttribute("data-logo-color") || img.getAttribute("data-logo-original") || "";
+      }
+      function barSrc() {
+        return img.getAttribute("data-logo-white") || colorSrc();
+      }
       function toColor() {
-        if (white) img.setAttribute("src", orig);
+        var src = colorSrc();
+        if (src) img.setAttribute("src", src);
       }
       function toBar() {
-        if (white) img.setAttribute("src", barSrc);
+        var src = barSrc();
+        if (src) img.setAttribute("src", src);
       }
       item.addEventListener("mouseenter", toColor);
       item.addEventListener("mouseleave", toBar);
@@ -1267,10 +1594,9 @@
     var inner;
     if (orig || white) {
       var src = white || orig;
-      var mono = !white && !!orig;
       inner =
         '<img class="client-marquee__logo' +
-        (mono ? " client-marquee__logo--mono" : " client-marquee__logo--bar") +
+        (white ? " client-marquee__logo--bar" : " is-preparing") +
         '" src="' +
         esc(src) +
         '" data-logo-original="' +
@@ -1279,7 +1605,7 @@
         esc(white) +
         '" alt="' +
         esc(r.business_name) +
-        '" width="160" height="52" loading="lazy" decoding="async" />';
+        '" width="160" height="72" loading="lazy" decoding="async" />';
     } else {
       inner = '<span class="client-marquee__item--text">' + esc(r.business_name) + "</span>";
     }
@@ -1397,13 +1723,19 @@
       marqueeTrack.style.width = "";
       if (marquee) marquee.classList.remove("is-static");
       marqueeTrack.innerHTML = one;
-      var setWidth = marqueeTrack.scrollWidth;
-      if (setWidth <= avail) {
-        marqueeTrack.classList.add("is-static");
-        if (marquee) marquee.classList.add("is-static");
-        return;
-      }
-      marqueeTrack.innerHTML = one + one;
+      return paintMarqueeLogos(marqueeTrack).then(function () {
+        var setWidth = marqueeTrack.scrollWidth;
+        if (setWidth <= avail) {
+          marqueeTrack.classList.add("is-static");
+          if (marquee) marquee.classList.add("is-static");
+          bindMarqueeLogoHover(marqueeTrack);
+          return;
+        }
+        marqueeTrack.innerHTML = one + one;
+        return paintMarqueeLogos(marqueeTrack).then(function () {
+          bindMarqueeLogoHover(marqueeTrack);
+        });
+      });
     }
 
     var imgs = marqueeTrack.querySelectorAll("img");
@@ -1413,7 +1745,6 @@
       if (done) return;
       done = true;
       layout();
-      bindMarqueeLogoHover(marqueeTrack);
     }
     if (!pending) finish();
     imgs.forEach(function (img) {
