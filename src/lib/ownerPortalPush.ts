@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getSetting, setSetting } from "../db/settings";
+import { usesCuentaCorrienteLabel } from "../config/creditLabels";
 import { getTodaySummary } from "../db/sales";
 import {
   getRecentSales,
@@ -113,6 +114,8 @@ function periodSlice(c: {
 
 export async function buildOwnerPortalSnapshot(): Promise<{
   business_name: string;
+  /** El comercio llama «cuenta corriente» a la venta a cuenta. */
+  cuenta_corriente?: boolean;
   sales_today_total: number;
   sales_today_count: number;
   sales_yesterday_total: number;
@@ -208,6 +211,7 @@ export async function buildOwnerPortalSnapshot(): Promise<{
     emp30,
     empMtd,
     intelSnap,
+    rubro,
   ] = await Promise.all([
     getTodaySummary(),
     getYesterdaySummary(),
@@ -251,6 +255,7 @@ export async function buildOwnerPortalSnapshot(): Promise<{
       listLimit: DEFAULT_LIST_LIMIT,
       coverageThresholdDays: DEFAULT_COVERAGE_THRESHOLD_DAYS,
     }).catch(() => null),
+    getSetting("rubro"),
   ]);
 
   const portalAlerts = projectOwnerPortalAlerts(
@@ -294,6 +299,7 @@ export async function buildOwnerPortalSnapshot(): Promise<{
 
   const snapshot = {
     business_name: businessName?.trim() || "Mi comercio",
+    ...(usesCuentaCorrienteLabel(rubro) ? { cuenta_corriente: true } : {}),
     sales_today_total: today.todayTotal,
     sales_today_count: today.todayCount,
     sales_yesterday_total: yesterday.total,

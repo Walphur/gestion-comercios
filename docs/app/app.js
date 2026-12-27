@@ -53,6 +53,9 @@
     mercadopago: "Mercado Pago",
     payway: "Payway QR",
     tiendanube: "Tienda Nube",
+    cheque: "Cheque",
+    sanluisena: "Sanluiseña",
+    mixto: "Varios medios",
     fiado: "Fiado",
     cuenta_corriente: "Fiado",
   };
@@ -158,6 +161,9 @@
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase()
       .replace(/\s+/g, "_");
+    if ((key === "fiado" || key === "cuenta_corriente") && lastDashboard && lastDashboard.cuenta_corriente) {
+      return "Cuenta corriente";
+    }
     return PAYMENT_LABELS[key] || method;
   }
 

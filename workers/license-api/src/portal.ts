@@ -505,6 +505,7 @@ export async function handlePortalMe(req: Request, env: PortalEnv): Promise<Resp
 
 export interface PortalSnapshotPayload {
   business_name?: string;
+  cuenta_corriente?: boolean;
   sales_today_total?: number;
   sales_today_count?: number;
   sales_yesterday_total?: number;
@@ -918,6 +919,7 @@ export function sanitizePayload(raw: unknown): PortalSnapshotPayload | null {
   return {
     business_name:
       typeof o.business_name === "string" ? o.business_name.slice(0, 120) : undefined,
+    ...(o.cuenta_corriente === true ? { cuenta_corriente: true } : {}),
     sales_today_total: num(o.sales_today_total),
     sales_today_count: num(o.sales_today_count, true),
     sales_yesterday_total: num(o.sales_yesterday_total),
@@ -1217,6 +1219,7 @@ export async function handlePortalDashboard(req: Request, env: PortalEnv): Promi
         account?.business_name ||
         account?.name ||
         "Mi comercio",
+      cuenta_corriente: snapshot.cuenta_corriente === true,
       device_name: row.device_name || snapshot.device_name || null,
       updated_at: row.updated_at,
       sales_today_total: snapshot.sales_today_total ?? 0,
