@@ -1,5 +1,6 @@
 import type { CustomerLedgerEntry, SaleItem } from "../types";
 import { formatDateShort, formatMoney } from "./format";
+import { creditText, getCreditLabels } from "../config/creditLabels";
 
 export interface LedgerRow {
   m: CustomerLedgerEntry;
@@ -29,13 +30,15 @@ export function ledgerConcept(m: CustomerLedgerEntry): string {
     case "payment_void":
       return "Anulación de cobro";
     case "fiado":
-      return sale != null ? `Compra a fiado · Venta #${sale}` : "Compra a fiado (otra caja)";
+      return sale != null
+        ? `${getCreditLabels().purchaseLine} · Venta #${sale}`
+        : `${getCreditLabels().purchaseLine} (otra caja)`;
     case "adjust_down":
-      return sale != null ? `Corrección de la venta #${sale}` : "Corrección de una venta a fiado";
+      return sale != null ? `Corrección de la venta #${sale}` : creditText("Corrección de una venta a fiado", "Corrección de una venta a cuenta corriente");
     case "opening_balance":
       return "Deuda inicial (cargada al crear el cliente)";
     case "price_adjust": {
-      const what = m.delta > 0 ? "Aumento de precio en lo fiado" : "Baja de precio en lo fiado";
+      const what = `${m.delta > 0 ? "Aumento" : "Baja"} de precio en ${creditText("lo fiado", "lo comprado a cuenta")}`;
       const product = m.is_local ? m.reference_label?.trim() : "";
       return product ? `${what} · ${product}` : what;
     }
@@ -57,7 +60,7 @@ export function ledgerDetailParts(m: CustomerLedgerEntry): string[] {
   ];
   if (!m.notes?.trim()) {
     if (m.reason === "price_adjust") {
-      parts.push("Se actualizó lo fiado al precio nuevo del producto");
+      parts.push(creditText("Se actualizó lo fiado al precio nuevo del producto", "Se actualizó la compra a cuenta al precio nuevo del producto"));
     } else if (m.reason === "legacy_seed") {
       parts.push("Saldo que la cuenta ya traía de antes; las compras viejas están en Ventas");
     }
@@ -109,8 +112,8 @@ export function paymentVoids(entries: CustomerLedgerEntry[]): Map<number, Custom
 export function summarizeLedger(entries: CustomerLedgerEntry[]): LedgerSummaryLine[] {
   const groups: Record<string, LedgerSummaryLine> = {
     start: { key: "start", label: "Saldo de arranque", amount: 0 },
-    fiado: { key: "fiado", label: "Comprado a fiado", amount: 0 },
-    price: { key: "price", label: "Cambios de precio en lo fiado", amount: 0 },
+    fiado: { key: "fiado", label: creditText("Comprado a fiado", "Comprado a cuenta"), amount: 0 },
+    price: { key: "price", label: creditText("Cambios de precio en lo fiado", "Cambios de precio"), amount: 0 },
     payment: { key: "payment", label: "Pagado", amount: 0 },
     other: { key: "other", label: "Otros movimientos", amount: 0 },
   };

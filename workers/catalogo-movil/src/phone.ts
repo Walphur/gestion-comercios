@@ -1767,7 +1767,7 @@ $("cartView").onclick = async function (ev) {
   err.textContent = "";
   if (!cart.length) { err.textContent = "Agregá un producto."; return; }
   if (payMethod === "fiado") {
-    err.textContent = "El fiado se anota en la compu, con un cliente. Elegí otro medio.";
+    err.textContent = (usesCuentaCorriente() ? "La cuenta corriente" : "El fiado") + " se anota en la compu, con un cliente. Elegí otro medio.";
     return;
   }
   btn.disabled = true;
@@ -1954,8 +1954,9 @@ $("list").onclick = async function (ev) {
     toast(e.message || "No se pudo guardar", true);
   }
 };
-var PAY = { efectivo: "Efectivo", "débito": "Débito", "crédito": "Crédito", debito: "Débito", credito: "Crédito", transferencia: "Transferencia", qr: "QR", mercadopago: "Mercado Pago", payway: "Payway", fiado: "Fiado" };
-function payName(id) { return PAY[id] || id || "Otro"; }
+var PAY = { efectivo: "Efectivo", "débito": "Débito", "crédito": "Crédito", debito: "Débito", credito: "Crédito", transferencia: "Transferencia", qr: "QR", mercadopago: "Mercado Pago", payway: "Payway", fiado: "Fiado", sanluisena: "Sanluiseña" };
+function usesCuentaCorriente() { return ["ropa", "ferreteria", "farmacia", "petshop", "taller"].indexOf(shopRubro) >= 0; }
+function payName(id) { if (id === "fiado" && usesCuentaCorriente()) return "Cuenta corriente"; return PAY[id] || id || "Otro"; }
 function dayLabel(iso) {
   if (!iso) return "";
   var p = String(iso).slice(0, 10).split("-");
@@ -2119,7 +2120,7 @@ function payButtons() {
     ["efectivo", "Efectivo"],
     ["débito", "Débito"],
     ["transferencia", "Transfer"],
-    ["fiado", "Fiado"]
+    ["fiado", usesCuentaCorriente() ? "Cta. cte." : "Fiado"]
   ];
   return methods.map(function (m) {
     return '<button type="button" data-pay="' + m[0] + '"' + (payMethod === m[0] ? ' class="on"' : "") + ">" + m[1] + "</button>";

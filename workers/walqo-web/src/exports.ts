@@ -3,6 +3,7 @@
  * export_sales.rs. Devuelven el texto; el navegador lo descarga con BOM UTF-8.
  */
 import { getDb } from "../../../src/db/index";
+import { usesCuentaCorrienteLabel } from "../../../src/config/creditLabels";
 
 export interface CsvExport {
   contents: string;
@@ -29,12 +30,21 @@ const PAYMENT_LABELS: Record<string, string> = {
   transferencia: "Transferencia",
   mercadopago: "Mercado Pago",
   mercado_pago: "Mercado Pago",
+  cheque: "Cheque",
+  sanluisena: "Sanluiseña",
   fiado: "Fiado",
   cuenta_corriente: "Fiado",
 };
 
-function paymentLabel(method: string): string {
+async function usesCuenta(): Promise<boolean> {
+  const db = await getDb();
+  const [row] = await db.select<{ value: string | null }[]>("SELECT value FROM settings WHERE key = 'rubro'");
+  return usesCuentaCorrienteLabel(row?.value);
+}
+
+function paymentLabel(method: string, cuenta: boolean): string {
   const key = method.toLowerCase();
+  if (cuenta && (key === "fiado" || key === "cuenta_corriente")) return "Cuenta corriente";
   if (PAYMENT_LABELS[key]) return PAYMENT_LABELS[key];
   if (!key) return "—";
   return key.charAt(0).toUpperCase() + key.slice(1);
@@ -91,6 +101,7 @@ export async function salesCsv(daysRaw: number): Promise<CsvExport> {
   const since = `-${days} days`;
   const db = await getDb();
   const lines = header("Walqo - Resumen de ventas", await businessName(), days);
+  const cuenta = await usesCuenta();
 
   lines.push("RESUMEN POR MEDIO DE PAGO", "Medio de pago;Operaciones;Total");
   const byPayment = await db.select<Row[]>(
@@ -106,7 +117,7 @@ export async function salesCsv(daysRaw: number): Promise<CsvExport> {
   for (const r of byPayment) {
     grandTotal += n(r.sum_total);
     grandCount += n(r.cnt);
-    lines.push(`${cellSemi(paymentLabel(str(r.payment_method)))};${n(r.cnt)};${money(r.sum_total)}`);
+    lines.push(`${cellSemi(paymentLabel(str(r.payment_method), cuenta))};${n(r.cnt)};${money(r.sum_total)}`);
   }
   lines.push(`TOTAL GENERAL;${grandCount};${money(grandTotal)}`, "");
 
@@ -143,7 +154,7 @@ export async function salesCsv(daysRaw: number): Promise<CsvExport> {
       [
         cellSemi(fecha), cellSemi(hora), n(r.id), cellSemi(str(r.register) || "—"),
         money(r.subtotal), money(r.discount_pct), money(r.total),
-        cellSemi(paymentLabel(str(r.payment_method))), money(r.paid), money(r.change_due),
+        cellSemi(paymentLabel(str(r.payment_method), cuenta)), money(r.paid), money(r.change_due),
         cellSemi(str(r.customer) || "—"), cellSemi(str(r.seller)),
       ].join(";"),
     );
@@ -152,6 +163,7 @@ export async function salesCsv(daysRaw: number): Promise<CsvExport> {
 }
 
 export async function salesDetailCsv(daysRaw: number): Promise<CsvExport> {
+  const cuenta = await usesCuenta();
   const days = Math.max(1, Math.trunc(daysRaw) || 1);
   const since = `-${days} days`;
   const db = await getDb();
@@ -186,7 +198,7 @@ export async function salesDetailCsv(daysRaw: number): Promise<CsvExport> {
       [
         cellSemi(fecha), cellSemi(hora), n(r.sale_id), cellSemi(str(r.name)),
         money(r.qty), money(r.unit_price), money(r.discount_pct), money(r.line_total),
-        cellSemi(paymentLabel(str(r.payment_method))), cellSemi(str(r.seller)),
+        cellSemi(paymentLabel(str(r.payment_method), cuenta)), cellSemi(str(r.seller)),
       ].join(";"),
     );
   }

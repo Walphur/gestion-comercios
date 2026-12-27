@@ -54,6 +54,21 @@ export function usesCuentaCorrienteLabel(rubro: Rubro | string | null | undefine
   return !!rubro && CUENTA_CORRIENTE_RUBROS.has(rubro as Rubro);
 }
 
-export function getCreditLabels(rubro: Rubro | string | null | undefined): CreditLabels {
-  return usesCuentaCorrienteLabel(rubro) ? CUENTA : FIADO;
+/**
+ * Rubro del comercio abierto en esta pantalla. Solo lo fija AppConfig en el navegador;
+ * en el servidor queda vacío y hay que pasar el rubro leído de la base.
+ */
+let activeRubro: string | null = null;
+
+export function setActiveCreditRubro(rubro: Rubro | string | null): void {
+  activeRubro = rubro;
+}
+
+export function getCreditLabels(rubro?: Rubro | string | null): CreditLabels {
+  return usesCuentaCorrienteLabel(rubro ?? activeRubro) ? CUENTA : FIADO;
+}
+
+/** Elige el texto según cómo llama el comercio a la venta a cuenta. */
+export function creditText(fiado: string, cuenta: string, rubro?: Rubro | string | null): string {
+  return usesCuentaCorrienteLabel(rubro ?? activeRubro) ? cuenta : fiado;
 }

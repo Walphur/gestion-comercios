@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import ChargePaymentFields, { useChargePaymentOptions } from "./ChargePaymentFields";
+import { useTransferAccounts } from "./TransferAccountSelect";
 import { Alert, Button, Input, Modal } from "./ui";
 import { useAuth } from "../context/AuthContext";
 import { useAppConfig } from "../context/AppConfig";
@@ -38,6 +39,8 @@ export default function GymPayChargeModal({
   const [amount, setAmount] = useState<number | "">("");
   const [payment, setPayment] = useState("efectivo");
   const [installments, setInstallments] = useState(1);
+  const transferAccounts = useTransferAccounts();
+  const [transferAccountId, setTransferAccountId] = useState<number | null>(null);
   const [paid, setPaid] = useState<number | "">("");
   const [note, setNote] = useState("");
   const [cashOpen, setCashOpen] = useState(true);
@@ -48,6 +51,7 @@ export default function GymPayChargeModal({
     setAmount(rem > 0 ? rem : "");
     setPayment("efectivo");
     setInstallments(1);
+    setTransferAccountId(null);
     setPaid(rem > 0 ? rem : "");
     setNote("");
     void syncCashSessionStorage().then((id) => setCashOpen(id != null));
@@ -73,6 +77,7 @@ export default function GymPayChargeModal({
         paymentMethod: payment,
         paidCash: payment === "efectivo" ? (paid === "" ? pay : Number(paid)) : null,
         installments: payment === CREDIT_METHOD ? installments : null,
+        treasuryAccountId: transferAccounts.resolve(transferAccountId),
         note: note || null,
         userId: user?.id ?? null,
         createSale: true,
@@ -160,6 +165,9 @@ export default function GymPayChargeModal({
             onPaidChange={setPaid}
             note={note}
             onNoteChange={setNote}
+            transferAccounts={transferAccounts}
+            transferAccountId={transferAccountId}
+            onTransferAccountChange={setTransferAccountId}
           />
 
           <div className="flex justify-end gap-2">

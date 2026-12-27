@@ -19,6 +19,8 @@ import {
   type TreasuryAccountKind,
 } from "./treasury";
 import { formatPaymentMethod } from "../lib/paymentLabels";
+import { creditText } from "../config/creditLabels";
+import { getSetting } from "./settings";
 
 export interface InflowLine {
   key: string;
@@ -66,6 +68,7 @@ function placeFor(
   raw: string,
   map: MethodMap,
   accounts: TreasuryAccount[],
+  chosenId?: number | null,
 ): { key: string; label: string; kind: TreasuryAccountKind | null; order: number } {
   if (raw.trim().toLowerCase() === "cheque") {
     return { key: "cheques", label: "Cheques en cartera", kind: null, order: 40 };
@@ -81,7 +84,8 @@ function placeFor(
       order: KIND_ORDER.indexOf(kind),
     };
   }
-  const account = accountForMethod(raw, map, accounts);
+  const chosen = chosenId != null ? accounts.find((a) => a.id === chosenId) : undefined;
+  const account = chosen ?? accountForMethod(raw, map, accounts);
   if (!account) return { key: NO_ACCOUNT_KEY, label: "Sin cuenta asignada", kind: null, order: 999 };
   return {
     key: `acc-${account.id}`,
@@ -97,6 +101,7 @@ export function buildMoneyInflow(
   debtPayments: SalesByPaymentRow[],
   map: MethodMap,
   accounts: TreasuryAccount[],
+  rubro?: string | null,
 ): MoneyInflow {
   const places = new Map<string, InflowPlace>();
   const orderOf = new Map<string, number>();
@@ -112,7 +117,7 @@ export function buildMoneyInflow(
   };
 
   function add(row: SalesByPaymentRow, fromDebt: boolean) {
-    const p = placeFor(row.payment_method, map, accounts);
+    const p = placeFor(row.payment_method, map, accounts, row.treasury_account_id);
     let place = places.get(p.key);
     if (!place) {
       place = { key: p.key, label: p.label, kind: p.kind, total: 0, lines: [] };
@@ -122,7 +127,7 @@ export function buildMoneyInflow(
     const key = `${fromDebt ? "debt" : "sale"}-${lineKey(row.payment_method)}`;
     let line = place.lines.find((l) => l.key === key);
     if (!line) {
-      line = { key, label: formatPaymentMethod(lineKey(row.payment_method)), count: 0, total: 0, fromDebt };
+      line = { key, label: formatPaymentMethod(lineKey(row.payment_method), rubro), count: 0, total: 0, fromDebt };
       place.lines.push(line);
     }
     line.count += row.count;
@@ -157,7 +162,9 @@ export function buildMoneyInflow(
           ...l,
           total: roundMoney(l.total),
           // Siempre el medio: el dueño ve «Cobros de fiado · Transferencia», no un total genérico.
-          label: l.fromDebt ? `Cobros de fiado · ${l.label}` : l.label,
+          label: l.fromDebt
+              ? `${creditText("Cobros de fiado", "Cobros de cuenta corriente", rubro)} · ${l.label}`
+              : l.label,
         }))
         .sort((a, b) => Number(a.fromDebt) - Number(b.fromDebt) || b.total - a.total),
     }));
@@ -170,11 +177,12 @@ export function buildMoneyInflow(
 
 /** Cuánto entró y dónde en el período, con los mismos filtros de Reportes (caja y cajero). */
 export async function getMoneyInflow(window: ReportWindow, scope: ReportScope): Promise<MoneyInflow> {
-  const [sales, debt, accounts, map] = await Promise.all([
-    getSalesByPayment(window, scope),
-    getCustomerPaymentsByMethod(window),
+  const [sales, debt, accounts, map, rubro] = await Promise.all([
+    getSalesByPayment(window, scope, true),
+    getCustomerPaymentsByMethod(window, true),
     listTreasuryAccounts(),
     getMethodMap(),
+    getSetting("rubro"),
   ]);
-  return buildMoneyInflow(sales, debt, map, accounts);
+  return buildMoneyInflow(sales, debt, map, accounts, rubro ?? "general");
 }

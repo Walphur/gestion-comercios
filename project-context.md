@@ -190,5 +190,6 @@ Carpetas: apps, branding, docs, public, scripts, src, src-tauri, tests, updater,
 - 2026-12-23 — Al facturar a consumidor final se puede cargar el DNI sin dar de alta al cliente. El punto de venta cobra con cheque: la venta queda cobrada, el papel queda en cartera con fecha de pago, y la app avisa cuando faltan 7 días o menos.
 - 2026-12-23 — El cobro con cheque queda apagado de entrada. El comercio lo activa en Configuración → Negocio.
 - 2026-12-23 — Publicado v1.3.93: DNI de consumidor final y cheques opt-in. Worker walqo-web, tag v1.3.93 y WalQo Web.
+- 2026-12-27 — Sanluiseña (sanluisena_enabled) y elegir la cuenta en cada transferencia (transfer_account_choice) quedan apagados de entrada en Configuración → Negocio. La cuenta elegida es una cuenta de Tesorería guardada en sale_payments.treasury_account_id y customer_payments.treasury_account_id; los resúmenes la usan. Los textos de venta a cuenta siguen el rubro con creditText().
 <!-- walplan:decisions:end -->
 

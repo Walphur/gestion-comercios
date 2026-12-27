@@ -9,6 +9,8 @@ import {
 } from "react";
 import { getAllSettings, getSetting, setSetting } from "../db/settings";
 import { CHECKS_ENABLED_SETTING } from "../lib/checks";
+import { SANLUISENA_ENABLED_SETTING, TRANSFER_ACCOUNT_SETTING } from "../lib/paymentOptions";
+import { setActiveCreditRubro } from "../config/creditLabels";
 import { ensureSuggestedCategories } from "../db/categories";
 import {
   DEFAULT_PRO_MODULES,
@@ -69,6 +71,12 @@ interface AppConfigValue {
   /** Cobro con cheque. Apagado hasta que el comercio lo activa. */
   checksEnabled: boolean;
   setChecksEnabled: (on: boolean) => Promise<void>;
+  /** Cobro con Sanluiseña (San Luis). Apagado hasta que el comercio lo activa. */
+  sanluisenaEnabled: boolean;
+  setSanluisenaEnabled: (on: boolean) => Promise<void>;
+  /** Al cobrar por transferencia se elige a qué cuenta entra. */
+  transferAccountChoice: boolean;
+  setTransferAccountChoice: (on: boolean) => Promise<void>;
   /** Subtipo de gastronomía (plantilla); null si no es gastro o no eligió. */
   gastroSubtype: GastroSubtype | null;
   /** Aplica plantilla del subtipo. force=true reescribe switches. */
@@ -106,6 +114,9 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
   const [fulfillmentSetting, setFulfillmentSetting] = useState<boolean | null>(null);
   const [waiterPhonesSetting, setWaiterPhonesSetting] = useState<boolean | null>(null);
   const [checksEnabled, setChecksEnabledState] = useState(false);
+  const [sanluisenaEnabled, setSanluisenaEnabledState] = useState(false);
+  const [transferAccountChoice, setTransferAccountChoiceState] = useState(false);
+  setActiveCreditRubro(rubro);
   const [gastroSubtypeState, setGastroSubtypeState] = useState<GastroSubtype | null>(null);
 
   const load = useCallback(async () => {
@@ -167,6 +178,8 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
             : null,
       );
       setChecksEnabledState(s[CHECKS_ENABLED_SETTING] === "1");
+      setSanluisenaEnabledState(s[SANLUISENA_ENABLED_SETTING] === "1");
+      setTransferAccountChoiceState(s[TRANSFER_ACCOUNT_SETTING] === "1");
       setGastroSubtypeState(
         r === "gastronomia" ? resolveGastroSubtype(s[GASTRO_SUBTYPE_SETTING]) : null,
       );
@@ -311,6 +324,20 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
     setChecksEnabledState(on);
   }, []);
 
+  const setSanluisenaEnabled = useCallback(async (on: boolean) => {
+    await setSetting(SANLUISENA_ENABLED_SETTING, on ? "1" : "0");
+    setSanluisenaEnabledState(on);
+  }, []);
+
+  const setTransferAccountChoice = useCallback(async (on: boolean) => {
+    if (on) {
+      const { ensureDefaultTreasury } = await import("../db/treasury");
+      await ensureDefaultTreasury();
+    }
+    await setSetting(TRANSFER_ACCOUNT_SETTING, on ? "1" : "0");
+    setTransferAccountChoiceState(on);
+  }, []);
+
   /** Sin setting: sigue a mesas (comercios viejos). Solo en gastronomía. */
   const waiterPhonesEnabled =
     rubro === "gastronomia" && (waiterPhonesSetting ?? tablesEnabled);
@@ -362,6 +389,10 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
       setWaiterPhonesEnabled,
       checksEnabled,
       setChecksEnabled,
+      sanluisenaEnabled,
+      setSanluisenaEnabled,
+      transferAccountChoice,
+      setTransferAccountChoice,
       gastroSubtype: rubro === "gastronomia" ? gastroSubtypeState : null,
       setGastroSubtype,
       setRubro,
@@ -396,6 +427,10 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
     setWaiterPhonesEnabled,
     checksEnabled,
     setChecksEnabled,
+    sanluisenaEnabled,
+    setSanluisenaEnabled,
+    transferAccountChoice,
+    setTransferAccountChoice,
     gastroSubtypeState,
     setGastroSubtype,
     setRubro,

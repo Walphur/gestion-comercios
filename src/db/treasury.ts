@@ -53,6 +53,7 @@ export const MAPPABLE_METHODS = [
   "payway",
   "qr",
   "mercadopago",
+  "sanluisena",
   "tarjeta",
   "otro",
 ] as const;
@@ -67,6 +68,7 @@ export const MAPPABLE_METHOD_LABELS: Record<MappableMethod, string> = {
   payway: "Payway",
   qr: "QR",
   mercadopago: "Mercado Pago",
+  sanluisena: "Sanluiseña",
   tarjeta: "Tarjeta (gastos que pagás vos)",
   otro: "Otro medio",
 };
@@ -103,6 +105,7 @@ const DEFAULT_METHOD_KIND: Record<MappableMethod, TreasuryAccountKind | null> = 
   payway: "banco",
   qr: "mercadopago",
   mercadopago: "mercadopago",
+  sanluisena: null,
   tarjeta: "banco",
   otro: null,
 };
@@ -141,6 +144,11 @@ export function accountForMethod(
   if (m == null) return accounts.find((a) => a.kind === "cajon") ?? null;
   const id = map[m];
   return id == null ? null : (accounts.find((a) => a.id === id) ?? null);
+}
+
+/** Cuentas a las que puede entrar una transferencia: bancos, billeteras y otras. */
+export function isTransferAccount(account: Pick<TreasuryAccount, "kind" | "active">): boolean {
+  return !!account.active && (account.kind === "banco" || account.kind === "mercadopago" || account.kind === "otra");
 }
 
 export async function listTreasuryAccounts(includeInactive = false): Promise<TreasuryAccount[]> {
@@ -323,6 +331,23 @@ function sumMapped(rows: MethodTotal[], methods: Set<MappableMethod>): number {
   return total;
 }
 
+interface AssignedTotal {
+  sale_method: string;
+  account_id: number;
+  total: number;
+}
+
+/** Mueve lo que se cobró eligiendo una cuenta puntual desde la cuenta del medio hacia la elegida. */
+function assignedDelta(rows: AssignedTotal[], accountId: number, methods: Set<MappableMethod>): number {
+  let delta = 0;
+  for (const r of rows) {
+    const counted = normalizeMethod(r.sale_method);
+    if (counted && methods.has(counted)) delta -= r.total;
+    if (r.account_id === accountId) delta += r.total;
+  }
+  return delta;
+}
+
 export interface AccountFlows {
   sales: number;
   customerPayments: number;
@@ -343,7 +368,7 @@ async function accountFlows(
   const methods = methodsFor(accountId, map);
   const toSql = (col: string, idx: number) => (to ? ` AND ${col} < $${idx}` : "");
   const p = to ? [from, to] : [from];
-  const [sales, cust, exp, sup, manual] = await Promise.all([
+  const [sales, cust, exp, sup, manual, assignedSales, assignedCust] = await Promise.all([
     methods.size
       ? db.select<MethodTotal[]>(
           `SELECT payment_method AS method, COALESCE(SUM(total), 0) AS total FROM sales
@@ -381,10 +406,29 @@ async function accountFlows(
        WHERE voided = 0 AND moved_at >= $1${toSql("moved_at", 2)}`,
       [...p, accountId],
     ),
+    db.select<AssignedTotal[]>(
+      `SELECT s.payment_method AS sale_method,
+              sp.treasury_account_id AS account_id, COALESCE(SUM(sp.amount), 0) AS total
+       FROM sale_payments sp
+       JOIN sales s ON s.id = sp.sale_id
+       JOIN treasury_accounts ta ON ta.id = sp.treasury_account_id AND ta.active = 1
+       WHERE s.voided = 0 AND s.created_at >= $1${toSql("s.created_at", 2)}
+       GROUP BY s.payment_method, sp.treasury_account_id`,
+      p,
+    ),
+    db.select<AssignedTotal[]>(
+      `SELECT payment_method AS sale_method,
+              treasury_account_id AS account_id, COALESCE(SUM(amount), 0) AS total
+       FROM customer_payments
+       WHERE treasury_account_id IN (SELECT id FROM treasury_accounts WHERE active = 1)
+         AND created_at >= $1${toSql("created_at", 2)} AND ${PAYMENT_NOT_VOIDED_SQL}
+       GROUP BY payment_method, treasury_account_id`,
+      p,
+    ),
   ]);
   return {
-    sales: sumMapped(sales, methods),
-    customerPayments: sumMapped(cust, methods),
+    sales: sumMapped(sales, methods) + assignedDelta(assignedSales, accountId, methods),
+    customerPayments: sumMapped(cust, methods) + assignedDelta(assignedCust, accountId, methods),
     expenses: sumMapped(exp, methods),
     supplierPayments: sumMapped(sup, methods),
     manualIn: manual[0]?.inn ?? 0,

@@ -17,6 +17,7 @@ import { printReport } from "../../lib/prints/reportDocument";
 import { formatMoney } from "../../lib/format";
 import { formatPaymentMethod } from "../../lib/paymentLabels";
 import { showUserError, showUserSuccess } from "../../lib/notice";
+import { creditText } from "../../config/creditLabels";
 
 interface Props {
   sessionId: number | null;
@@ -203,7 +204,7 @@ export default function ShiftReportModal({ sessionId, onClose, showArqueo, onDel
               </li>
               {data.debtCash > 0 && (
                 <li className="report-result__row">
-                  <span>Cobros de fiado en efectivo</span>
+                  <span>{creditText("Cobros de fiado en efectivo", "Cobros de cuenta corriente en efectivo")}</span>
                   <span>{money(data.debtCash)}</span>
                 </li>
               )}
@@ -240,7 +241,7 @@ export default function ShiftReportModal({ sessionId, onClose, showArqueo, onDel
             </ul>
             {data.inflow.onAccount > 0 && (
               <p className="mt-2 text-xs text-ink-muted">
-                Quedó a cuenta (fiado): <strong className="text-ink">{money(data.inflow.onAccount)}</strong> en{" "}
+                {creditText("Quedó a cuenta (fiado)", "Quedó en cuenta corriente")}: <strong className="text-ink">{money(data.inflow.onAccount)}</strong> en{" "}
                 {data.inflow.onAccountCount} {data.inflow.onAccountCount === 1 ? "venta" : "ventas"}. No entró plata.
               </p>
             )}

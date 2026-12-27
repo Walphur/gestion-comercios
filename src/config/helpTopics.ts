@@ -28,6 +28,7 @@ import {
 import type { RubroDefinition } from "./rubros";
 import { getProModuleNavLabel, type ProModuleKey } from "./modules";
 import type { FeatureFlags } from "../types";
+import { creditText } from "./creditLabels";
 
 export type GuideVideoId = "instalacion" | "usuarios" | "producto" | "venta" | "tiendanube" | "arca" | "iphone";
 
@@ -344,7 +345,7 @@ export const HELP_TOPICS: HelpTopic[] = [
                   "Peritaje de ingreso anota golpes, luces y daños previos antes de recibir el vehículo.",
                 ]
               : []),
-            "Fiado: vendé a cuenta y el cliente queda con saldo.",
+            creditText("Fiado: vendé a cuenta y el cliente queda con saldo.", "Cuenta corriente: vendé a cuenta y el cliente queda con saldo.", ctx.rubro.id),
             "Registrar cobro descuenta lo que te pagó.",
             "Desde el historial del cliente ves todo lo que compró.",
           ],
@@ -369,11 +370,11 @@ export const HELP_TOPICS: HelpTopic[] = [
     to: "/caja",
     matches: (p) => p === "/caja",
     visible: sells,
-    tips: () => [
+    tips: (ctx) => [
       "Abrí turno con el efectivo que hay en el cajón al empezar.",
       "Anotá ingresos y egresos (un retiro, un gasto) para que el arqueo cierre.",
       "Si le pagás a un proveedor con efectivo del cajón desde WalQo, el egreso se anota solo en la caja.",
-      "Los cobros de fiado o cuenta corriente del turno salen en el resumen por medio (efectivo, transferencia, tarjeta, QR…). El efectivo también entra en lo que debería haber al cerrar; los otros medios no se mezclan con el cajón.",
+      `Los cobros de ${creditText("fiado o cuenta corriente", "cuenta corriente", ctx.rubro.id)} del turno salen en el resumen por medio (efectivo, transferencia, tarjeta, QR…). El efectivo también entra en lo que debería haber al cerrar; los otros medios no se mezclan con el cajón.`,
       "Al cerrar turno contás el efectivo y WalQo te muestra si sobra o falta.",
       "Si el egreso es un gasto del negocio (luz, alquiler, un arreglo), cargalo en Gastos: sale de la caja igual y cuenta en la ganancia.",
     ],

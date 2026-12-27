@@ -18,9 +18,11 @@ import {
   getSaleFiadoAmount,
   normalizeSalePayments,
   primaryPaymentMethod,
+  listSalePayments,
   replaceSalePayments,
   type SalePaymentLine,
 } from "./salePayments";
+import { SANLUISENA_ENABLED_SETTING, SANLUISENA_METHOD, transferAccountFor } from "../lib/paymentOptions";
 
 export type SaleOrderType = "counter" | "takeaway" | "delivery";
 
@@ -87,6 +89,8 @@ export interface SaleInput {
   installments?: number | null;
   /** Varios medios (suma = total). Si falta, se usa payment_method + total. */
   payments?: SalePaymentLine[] | null;
+  /** Cuenta de la transferencia cuando la venta va con un solo medio. */
+  treasury_account_id?: number | null;
   /** Detalle libre (quién retiró, para qué…). */
   note?: string | null;
   paid: number | null;
@@ -182,6 +186,17 @@ export async function recordSaleWithinTransaction(
     sale.installments,
   );
   const method = primaryPaymentMethod(paymentLines);
+  if (sale.treasury_account_id != null) {
+    for (const line of paymentLines) {
+      line.treasury_account_id ??= transferAccountFor(line.payment_method, sale.treasury_account_id);
+    }
+  }
+  if (paymentLines.some((p) => p.payment_method === SANLUISENA_METHOD)) {
+    const { getSetting } = await import("./settings");
+    if ((await getSetting(SANLUISENA_ENABLED_SETTING)) !== "1") {
+      throw new Error("El cobro con Sanluiseña está desactivado. Se activa en Configuración.");
+    }
+  }
   const { chequeAmountFromLines } = await import("./receivedChecks");
   if (chequeAmountFromLines(paymentLines) > 0.004) {
     const { getSetting } = await import("./settings");
@@ -603,6 +618,8 @@ export interface SaleUpdateInput {
   change_due: number | null;
   items: SaleUpdateItemInput[];
   removed_item_ids: number[];
+  /** Sin dato conserva la cuenta que ya tenía la transferencia. */
+  treasury_account_id?: number | null;
 }
 
 async function adjustItemStock(
@@ -807,6 +824,17 @@ export async function updateSale(
       null,
     );
     const method = primaryPaymentMethod(paymentLines);
+    if (method === SANLUISENA_METHOD && sale.payment_method.trim().toLowerCase() !== SANLUISENA_METHOD) {
+      const { getSetting } = await import("./settings");
+      if ((await getSetting(SANLUISENA_ENABLED_SETTING)) !== "1") {
+        throw new Error("El cobro con Sanluiseña está desactivado. Se activa en Configuración.");
+      }
+    }
+    const previousAccount =
+      input.treasury_account_id !== undefined
+        ? input.treasury_account_id
+        : (await listSalePayments(saleId)).find((p) => p.treasury_account_id != null)?.treasury_account_id;
+    paymentLines[0]!.treasury_account_id = transferAccountFor(method, previousAccount);
     if (method === "cheque" && sale.payment_method.trim().toLowerCase() !== "cheque") {
       const { getSetting } = await import("./settings");
       const { CHECKS_ENABLED_SETTING } = await import("../lib/checks");

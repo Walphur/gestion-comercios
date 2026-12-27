@@ -75,4 +75,5 @@
 - [x] (alta) DNI en factura a consumidor final, sin crear el cliente
 - [x] (alta) Cobro con cheque: cartera, fecha de pago y aviso para cobrarlo
 - [x] (alta) Cobro con cheque apagado de entrada; se activa en Configuración
+- [x] (media) Sanluiseña opcional, cuenta por transferencia y textos de cuenta corriente sin «fiado»
 <!-- walplan:tasks:end -->

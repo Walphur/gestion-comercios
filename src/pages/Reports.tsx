@@ -136,6 +136,7 @@ import {
   SupplierDebtPanel,
 } from "../components/reports/ReportPanels";
 import { printReport, type PrintableReport } from "../lib/prints/reportDocument";
+import { creditText } from "../config/creditLabels";
 
 type SalesTab =
   | "summary"
@@ -632,7 +633,7 @@ export default function Reports() {
   ];
 
   const inflowNotes = [
-    ...(scope === "local" ? ["Los cobros de fiado no se separan por caja."] : []),
+    ...(scope === "local" ? [creditText("Los cobros de fiado no se separan por caja.", "Los cobros de cuenta corriente no se separan por caja.")] : []),
     ...(cashierName ? [`Solo lo que cobró ${cashierName}.`] : []),
   ];
 
@@ -978,7 +979,7 @@ export default function Reports() {
               ? [{ label: "Contra el período anterior", value: `${comparison.change_pct >= 0 ? "+" : ""}${comparison.change_pct.toFixed(1)}%` }]
               : []),
             ...(showProfit && profit ? [{ label: "Ganancia estimada", value: money(profit.profit) }] : []),
-            ...(inflow ? [{ label: "Total que entró (ventas cobradas y fiado cobrado)", value: money(inflow.totalIn) }] : []),
+            ...(inflow ? [{ label: creditText("Total que entró (ventas cobradas y fiado cobrado)", "Total que entró (ventas cobradas y cuentas corrientes cobradas)"), value: money(inflow.totalIn) }] : []),
             { label: "Total vendido", value: money(totals.total), grand: true },
           ],
           tables: [

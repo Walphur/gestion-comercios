@@ -809,20 +809,30 @@ fn build_sale(conn: &Connection, sync_id: &str) -> LanResult<Value> {
         .prepare("SELECT 1 FROM sale_payments LIMIT 0")
         .is_ok()
     {
+        // Las cuentas de Tesorería son de cada PC: viaja el nombre y la otra caja busca la suya.
+        let account_sql = if has_column(conn, "sale_payments", "treasury_account_id") {
+            "(SELECT ta.name FROM treasury_accounts ta WHERE ta.id = sale_payments.treasury_account_id)"
+        } else {
+            "NULL"
+        };
         let mut pay_stmt = conn
-            .prepare(
-                "SELECT payment_method, amount, installments, sort_order
-                 FROM sale_payments WHERE sale_id = ?1 ORDER BY sort_order, id",
-            )
+            .prepare(&format!(
+                "SELECT payment_method, amount, installments, sort_order, {account_sql}
+                 FROM sale_payments WHERE sale_id = ?1 ORDER BY sort_order, id"
+            ))
             .map_err(LanSyncError::db)?;
         let pays_iter = pay_stmt
             .query_map([sale_id], |r| {
-                Ok(json!({
+                let mut pay = json!({
                     "payment_method": r.get::<_, String>(0)?,
                     "amount": r.get::<_, f64>(1)?,
                     "installments": r.get::<_, Option<i64>>(2)?,
                     "sort_order": r.get::<_, i64>(3)?,
-                }))
+                });
+                if let (Some(name), Some(obj)) = (r.get::<_, Option<String>>(4)?, pay.as_object_mut()) {
+                    obj.insert("treasury_account".into(), json!(name));
+                }
+                Ok(pay)
             })
             .map_err(LanSyncError::db)?;
         let mut payments = Vec::new();

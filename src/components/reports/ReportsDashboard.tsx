@@ -38,6 +38,7 @@ import type {
   TopProductRow,
   VoidedSalesSummary,
 } from "../../db/reports";
+import { creditText } from "../../config/creditLabels";
 
 interface Props {
   currency: string;
@@ -287,7 +288,7 @@ export default function ReportsDashboard({
           hint={
             inflow
               ? `Cobradas ${money(inflow.salesCollected)} · Deudas ${money(inflow.debtPayments)}`
-              : "Ventas cobradas + cobros de fiado"
+              : creditText("Ventas cobradas + cobros de fiado", "Ventas cobradas + cobros de cuenta corriente")
           }
           detail="No es lo mismo que ventas: es plata que realmente entró."
           tone="green"
@@ -334,7 +335,7 @@ export default function ReportsDashboard({
             value={money(pending)}
             hint={
               pendingCount > 0
-                ? `${pendingCount} ${pendingCount === 1 ? "venta fiada" : "ventas fiadas"} en el período`
+                ? `${pendingCount} ${pendingCount === 1 ? creditText("venta fiada", "venta a cuenta corriente") : creditText("ventas fiadas", "ventas a cuenta corriente")} en el período`
                 : "Nada quedó a cuenta en el período"
             }
             detail={
@@ -366,7 +367,7 @@ export default function ReportsDashboard({
             <ReportIcon icon={BarChart3} size="md" className="text-brand-600" /> Evolución del negocio
           </h2>
           <p className="mb-2 text-[11px] text-ink-muted">
-            Ventas del día vs dinero que realmente entró (cobrado + cobros de fiado).
+            Ventas del día vs dinero que realmente entró (cobrado + cobros de {creditText("fiado", "cuenta corriente")}).
           </p>
           <EvolutionChart
             points={evolution}

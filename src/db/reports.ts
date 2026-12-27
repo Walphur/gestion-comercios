@@ -179,6 +179,8 @@ export interface SalesByPaymentRow {
   payment_method: string;
   count: number;
   total: number;
+  /** Solo cuando se pide separado por cuenta de destino. */
+  treasury_account_id?: number | null;
 }
 
 export interface TopProductRow {
@@ -290,32 +292,33 @@ export async function getCollectedByDay(
 export async function getSalesByPayment(
   days: ReportWindow = 30,
   scope: ReportScope = "consolidado",
+  byAccount = false,
 ): Promise<SalesByPaymentRow[]> {
   const db = await getDb();
   const { clause, params } = await salesPeriodFilter(days, scope, "s");
   return db.select<SalesByPaymentRow[]>(
-    `SELECT sp.payment_method AS payment_method,
+    `SELECT sp.payment_method AS payment_method,${byAccount ? " sp.treasury_account_id AS treasury_account_id," : ""}
             COUNT(DISTINCT s.id) AS count,
             COALESCE(SUM(sp.amount),0) AS total
      FROM sale_payments sp
      JOIN sales s ON s.id = sp.sale_id
      WHERE ${clause}
-     GROUP BY sp.payment_method
+     GROUP BY sp.payment_method${byAccount ? ", sp.treasury_account_id" : ""}
      ORDER BY total DESC`,
     params,
   );
 }
 
 /** Cobros de fiado por medio en el período (y del cajero, si se elige). No tienen cash_session_id; el arqueo los suma por horario del turno. */
-export async function getCustomerPaymentsByMethod(window: ReportWindow): Promise<SalesByPaymentRow[]> {
+export async function getCustomerPaymentsByMethod(window: ReportWindow, byAccount = false): Promise<SalesByPaymentRow[]> {
   const db = await getDb();
   const params: (string | number)[] = [];
   const clause = windowClause(window, "", params);
   return db.select<SalesByPaymentRow[]>(
-    `SELECT payment_method, COUNT(*) AS count, COALESCE(SUM(amount),0) AS total
+    `SELECT payment_method,${byAccount ? " treasury_account_id," : ""} COUNT(*) AS count, COALESCE(SUM(amount),0) AS total
      FROM customer_payments
      WHERE ${clause} AND ${PAYMENT_NOT_VOIDED_SQL}
-     GROUP BY payment_method
+     GROUP BY payment_method${byAccount ? ", treasury_account_id" : ""}
      ORDER BY total DESC`,
     params,
   );

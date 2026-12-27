@@ -9,6 +9,8 @@ import type {
   TopProductRow,
   VoidedSalesSummary,
 } from "../db/reports";
+import { creditText } from "../config/creditLabels";
+import { formatPaymentMethod } from "./paymentLabels";
 
 export type InsightTone = "up" | "down" | "warn" | "info" | "trophy";
 
@@ -101,7 +103,7 @@ export function buildReportInsights(input: {
       title: "Cuentas pendientes",
       description: `${inflow.onAccountCount} ${
         inflow.onAccountCount === 1 ? "venta" : "ventas"
-      } a fiado no ingresaron plata en el período.`,
+      } a ${creditText("fiado", "cuenta corriente")} no ingresaron plata en el período.`,
       value: money(inflow.onAccount),
       actionTab: "debtors",
       actionLabel: "Ver deudores",
@@ -124,7 +126,7 @@ export function buildReportInsights(input: {
       out.push({
         id: "debt-collected",
         tone: "info",
-        title: "Cobros de fiado viejo",
+        title: creditText("Cobros de fiado viejo", "Cobros de cuenta corriente"),
         description: `${inflow.debtPaymentsCount} ${
           inflow.debtPaymentsCount === 1 ? "cobro" : "cobros"
         } de deudas anteriores.`,
@@ -240,7 +242,7 @@ export function buildReportInsights(input: {
         id: "pay-method",
         tone: "info",
         title: "Medio dominante",
-        description: `${topPay.payment_method.replace(/_/g, " ")} concentra buena parte de las ventas.`,
+        description: `${formatPaymentMethod(topPay.payment_method)} concentra buena parte de las ventas.`,
         value: `${share.toFixed(0)}% · ${money(topPay.total)}`,
         actionTab: "payments",
       });

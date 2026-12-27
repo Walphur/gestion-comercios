@@ -21,14 +21,23 @@ fn fmt_money(n: f64) -> String {
     format!("{n:.2}")
 }
 
-fn payment_label(method: &str) -> String {
+/// Mismos rubros que src/config/creditLabels.ts.
+pub fn uses_cuenta_corriente(conn: &Connection) -> bool {
+    matches!(
+        read_setting_or(conn, "rubro", "general").as_str(),
+        "ropa" | "ferreteria" | "farmacia" | "petshop" | "taller"
+    )
+}
+
+fn payment_label(method: &str, cuenta: bool) -> String {
     match method.to_lowercase().as_str() {
         "efectivo" => "Efectivo".into(),
         "tarjeta" => "Tarjeta".into(),
         "transferencia" => "Transferencia".into(),
         "cheque" => "Cheque".into(),
+        "sanluisena" => "Sanluiseña".into(),
         "mercadopago" | "mercado_pago" => "Mercado Pago".into(),
-        "fiado" | "cuenta_corriente" => "Fiado".into(),
+        "fiado" | "cuenta_corriente" => if cuenta { "Cuenta corriente" } else { "Fiado" }.into(),
         other => {
             if other.is_empty() {
                 "—".into()
@@ -76,6 +85,7 @@ fn write_bom(file: &mut File) -> Result<(), String> {
 pub fn write_sales_csv(conn: &Connection, file_path: &Path, days: i32) -> Result<u32, String> {
     let since = since_modifier(days.max(1));
     let business = read_setting_or(conn, "business_name", "Mi comercio");
+    let cuenta = uses_cuenta_corriente(conn);
 
     if let Some(parent) = file_path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
@@ -115,7 +125,7 @@ pub fn write_sales_csv(conn: &Connection, file_path: &Path, days: i32) -> Result
         writeln!(
             file,
             "{};{};{}",
-            csv_cell(&payment_label(&method)),
+            csv_cell(&payment_label(&method, cuenta)),
             cnt,
             fmt_money(sum)
         )
@@ -205,7 +215,7 @@ pub fn write_sales_csv(conn: &Connection, file_path: &Path, days: i32) -> Result
             fmt_money(subtotal),
             fmt_money(discount_pct),
             fmt_money(total),
-            csv_cell(&payment_label(&payment_method)),
+            csv_cell(&payment_label(&payment_method, cuenta)),
             fmt_money(paid.unwrap_or(0.0)),
             fmt_money(change_due.unwrap_or(0.0)),
             csv_cell(customer_out),
@@ -229,6 +239,7 @@ pub fn export_sales_detail_csv(file_path: String, days: i32) -> Result<u32, Stri
     let conn = open_exclusive()?;
     let since = since_modifier(days.max(1));
     let business = read_setting_or(&conn, "business_name", "Mi comercio");
+    let cuenta = uses_cuenta_corriente(&conn);
 
     let path = Path::new(&file_path);
     if let Some(parent) = path.parent() {
@@ -304,7 +315,7 @@ pub fn export_sales_detail_csv(file_path: String, days: i32) -> Result<u32, Stri
             fmt_money(unit_price),
             fmt_money(discount_pct),
             fmt_money(line_total),
-            csv_cell(&payment_label(&payment_method)),
+            csv_cell(&payment_label(&payment_method, cuenta)),
             csv_cell(&seller),
         )
         .map_err(|e| e.to_string())?;

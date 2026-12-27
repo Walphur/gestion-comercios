@@ -51,6 +51,7 @@ import {
 import { formatDateShort, formatMoney, formatTime, shiftYmd, todayYmd } from "../lib/format";
 import { confirmAction } from "../lib/confirm";
 import { showUserError, showUserSuccess } from "../lib/notice";
+import { creditText } from "../config/creditLabels";
 
 type Tab = "movimientos" | "cuentas";
 type ListPeriod = "month" | "prev" | "quarter" | "year";
@@ -98,7 +99,7 @@ function movementRoute(m: TreasuryMovement): string {
 }
 
 export default function Treasury() {
-  const { currency } = useAppConfig();
+  const { currency, sanluisenaEnabled } = useAppConfig();
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const tab: Tab = params.get("tab") === "cuentas" ? "cuentas" : "movimientos";
@@ -212,7 +213,7 @@ export default function Treasury() {
         icon: Wallet,
         lines: [
           ["Ventas en efectivo", d.cashSales],
-          ["Cobros de fiado en efectivo", d.cashCustomerPayments],
+          [creditText("Cobros de fiado en efectivo", "Cobros de cuenta corriente en efectivo"), d.cashCustomerPayments],
           ["Otras entradas a la caja", d.cashIn],
           ["Salidas de la caja", -d.cashOut],
           ["Sobró o faltó al cerrar", d.closeDifference],
@@ -227,7 +228,7 @@ export default function Treasury() {
         icon: KIND_ICONS[account.kind],
         lines: [
           ["Ventas", flows.sales],
-          ["Cobros de fiado", flows.customerPayments],
+          [creditText("Cobros de fiado", "Cobros de cuenta corriente"), flows.customerPayments],
           ["Gastos", -flows.expenses],
           ["Pagos a proveedores", -flows.supplierPayments],
           ["Movimientos a mano", flows.manualIn - flows.manualOut],
@@ -496,12 +497,12 @@ export default function Treasury() {
 
             <h2 className="expense-pending__title">¿A qué cuenta va cada medio de pago?</h2>
             <p className="mb-3 text-xs text-ink-muted">
-              Vale para ventas y cobros de fiado (entra plata) y para gastos y pagos a proveedores (sale plata). El
-              efectivo va siempre al cajón y el fiado no entra hasta que se cobra.
+              Vale para ventas y cobros de {creditText("fiado", "cuenta corriente")} (entra plata) y para gastos y pagos a proveedores (sale plata). El
+              efectivo va siempre al cajón y {creditText("el fiado no entra hasta que se cobra", "la cuenta corriente no entra hasta que se cobra")}.
             </p>
             {map && (
               <div className="treasury-map">
-                {MAPPABLE_METHODS.map((m) => (
+                {MAPPABLE_METHODS.filter((m) => m !== "sanluisena" || sanluisenaEnabled || map.sanluisena != null).map((m) => (
                   <label key={m} className="treasury-map__row">
                     <span className="truncate">{MAPPABLE_METHOD_LABELS[m]}</span>
                     <select

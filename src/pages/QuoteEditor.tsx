@@ -44,6 +44,7 @@ import VehiclePicker from "../components/VehiclePicker";
 import CustomerPicker from "../components/CustomerPicker";
 import WorkshopLinks from "../components/WorkshopLinks";
 import ChargePaymentFields, { useChargePaymentOptions } from "../components/ChargePaymentFields";
+import { useTransferAccounts } from "../components/TransferAccountSelect";
 import { normalizeSaleNote } from "../lib/saleNote";
 import QuickWriteChips, { QUOTE_NOTES_CHIPS } from "../components/QuickWriteChips";
 import {
@@ -92,6 +93,8 @@ export default function QuoteEditor() {
   const [payment, setPayment] = useState("efectivo");
   const [paid, setPaid] = useState<number | "">("");
   const [installments, setInstallments] = useState(1);
+  const transferAccounts = useTransferAccounts();
+  const [transferAccountId, setTransferAccountId] = useState<number | null>(null);
   const [saleNote, setSaleNote] = useState("");
   const [vehicleId, setVehicleId] = useState<number | "">("");
   const [appointmentId, setAppointmentId] = useState<number | null>(null);
@@ -364,6 +367,7 @@ export default function QuoteEditor() {
         paid: paid === "" ? null : paid,
         user_id: user?.id ?? null,
         installments,
+        treasury_account_id: transferAccounts.resolve(transferAccountId),
         note: normalizeSaleNote(saleNote),
       });
       if (user) void logAuditAction(user.id, "quote_converted", "quote", quoteId, `sale=${saleId}`);
@@ -821,6 +825,9 @@ export default function QuoteEditor() {
           paidLabel="Paga con (opcional)"
           note={saleNote}
           onNoteChange={setSaleNote}
+          transferAccounts={transferAccounts}
+          transferAccountId={transferAccountId}
+          onTransferAccountChange={setTransferAccountId}
         />
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setConvertOpen(false)}>

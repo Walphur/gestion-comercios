@@ -7,6 +7,7 @@ import type { ExpenseSummary } from "../../db/expenses";
 import type { CustomerDebtRow, PeriodProfit, StockValuationRow } from "../../db/reports";
 import type { SupplierWithBalance } from "../../db/supplierAccounts";
 import { formatDateShort, formatMoney, formatQty } from "../../lib/format";
+import { creditText } from "../../config/creditLabels";
 
 export interface GridColumn {
   label: string;
@@ -170,9 +171,9 @@ export function DebtorsPanel({ rows, currency }: { rows: CustomerDebtRow[]; curr
       <h2 className="report-section-title mb-1 flex items-center gap-2">
         <Users size={16} className="text-brand-600" /> Clientes que deben
       </h2>
-      <p className="mb-3 text-xs text-ink-muted">Lo que te deben hoy por fiado. No depende del período.</p>
+      <p className="mb-3 text-xs text-ink-muted">Lo que te deben hoy por {creditText("fiado", "cuenta corriente")}. No depende del período.</p>
       {rows.length === 0 ? (
-        <EmptyState compact icon={Users} title="Nadie te debe" description="Cuando vendas fiado, acá vas a ver quién debe y cuánto." />
+        <EmptyState compact icon={Users} title="Nadie te debe" description={creditText("Cuando vendas fiado, acá vas a ver quién debe y cuánto.", "Cuando vendas a cuenta corriente, acá vas a ver quién debe y cuánto.")} />
       ) : (
         <>
           <ReportGridList

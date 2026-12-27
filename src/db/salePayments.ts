@@ -1,10 +1,13 @@
 import { getDb } from "./index";
 import { roundMoney } from "./supplierAccounts";
+import { transferAccountFor } from "../lib/paymentOptions";
 
 export interface SalePaymentLine {
   payment_method: string;
   amount: number;
   installments?: number | null;
+  /** Cuenta de Tesorería elegida para una transferencia. */
+  treasury_account_id?: number | null;
 }
 
 export interface SalePaymentRow extends SalePaymentLine {
@@ -31,10 +34,11 @@ export function normalizeSalePayments(
       payment_method: (p.payment_method || "").trim().toLowerCase() || "efectivo",
       amount: roundMoney(Number(p.amount) || 0),
       installments: p.installments ?? null,
+      treasury_account_id: transferAccountFor(p.payment_method, p.treasury_account_id),
     }))
     .filter((p) => p.amount > 0.004);
 
-  const lines =
+  const lines: SalePaymentLine[] =
     raw.length > 0
       ? raw
       : [
@@ -80,7 +84,7 @@ export function collectedAmountFromLines(lines: SalePaymentLine[]): number {
 export async function listSalePayments(saleId: number): Promise<SalePaymentRow[]> {
   const db = await getDb();
   return db.select<SalePaymentRow[]>(
-    `SELECT id, sale_id, payment_method, amount, installments, sort_order
+    `SELECT id, sale_id, payment_method, amount, installments, sort_order, treasury_account_id
      FROM sale_payments WHERE sale_id = $1 ORDER BY sort_order, id`,
     [saleId],
   );
@@ -92,14 +96,15 @@ export async function replaceSalePayments(saleId: number, lines: SalePaymentLine
   let i = 0;
   for (const line of lines) {
     await db.execute(
-      `INSERT INTO sale_payments (sale_id, payment_method, amount, installments, sort_order)
-       VALUES ($1,$2,$3,$4,$5)`,
+      `INSERT INTO sale_payments (sale_id, payment_method, amount, installments, sort_order, treasury_account_id)
+       VALUES ($1,$2,$3,$4,$5,$6)`,
       [
         saleId,
         line.payment_method,
         line.amount,
         line.payment_method === "crédito" ? line.installments ?? null : null,
         i++,
+        transferAccountFor(line.payment_method, line.treasury_account_id),
       ],
     );
   }

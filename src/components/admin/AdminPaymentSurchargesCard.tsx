@@ -7,6 +7,7 @@ import {
   SURCHARGE_FIELDS,
   type PaymentSurchargeMap,
 } from "../../lib/paymentSurcharges";
+import { creditText } from "../../config/creditLabels";
 
 interface Props {
   onFlash: (msg: string) => void;
@@ -38,7 +39,7 @@ export default function AdminPaymentSurchargesCard({ onFlash }: Props) {
       </h3>
       <p className="mb-4 text-sm text-ink-muted">
         Porcentajes que se suman al elegir el medio en la caja, la orden de servicio y el presupuesto
-        (ej. crédito en 3 cuotas +10%). Efectivo y fiado no llevan recargo. El cajero puede cambiar el
+        (ej. crédito en 3 cuotas +10%). Efectivo y {creditText("fiado", "cuenta corriente")} no llevan recargo. El cajero puede cambiar el
         ajuste a mano en la venta.
       </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">

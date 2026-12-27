@@ -230,6 +230,7 @@ export interface ConvertQuoteInput {
   installments?: number | null;
   /** Detalle de la venta (quién retiró, para qué…). */
   note?: string | null;
+  treasury_account_id?: number | null;
 }
 
 /** Convierte presupuesto aprobado o enviado en venta y descuenta stock. */
@@ -265,7 +266,15 @@ export async function convertQuoteToSale(
   }));
 
   if (isFiado(input.payment_method) && !q.customer_id) {
-    throw new Error("Para cobrar a fiado, el presupuesto tiene que tener un cliente.");
+    const { creditText } = await import("../config/creditLabels");
+    const rubro = (await (await import("./settings")).getSetting("rubro")) ?? "general";
+    throw new Error(
+      creditText(
+        "Para cobrar a fiado, el presupuesto tiene que tener un cliente.",
+        "Para cobrar a cuenta corriente, el presupuesto tiene que tener un cliente.",
+        rubro,
+      ),
+    );
   }
   const cuotas = normalizeInstallments(input.payment_method, input.installments);
   const charged = applyPaymentSurcharge(
@@ -302,6 +311,7 @@ export async function convertQuoteToSale(
       total: charged.total,
       payment_method: input.payment_method,
       installments: cuotas,
+      treasury_account_id: input.treasury_account_id ?? null,
       note: input.note ?? null,
       paid,
       change_due: change,

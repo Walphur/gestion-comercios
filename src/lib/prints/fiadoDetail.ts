@@ -4,6 +4,7 @@ import { formatDateShort, formatMoney, formatTime } from "../format";
 import { escapeHtml, printHtml } from "../printHtml";
 import { PRICE_STEP_CSS, SALE_NOTE_CSS, saleItemsHtml, saleNoteHtml } from "./customerStatement";
 import { buildPrintFooter, buildPrintHeader } from "./printLayout";
+import { creditText } from "../../config/creditLabels";
 
 function totalsLines(t: FiadoReportTotals, money: (n: number) => string): string {
   return [
@@ -69,7 +70,7 @@ export function printFiadoDetail(opts: {
     .join("");
 
   const meta = [
-    `Detalle de fiado (cuenta corriente) · ${period}`,
+    `${creditText("Detalle de fiado (cuenta corriente)", "Detalle de cuenta corriente")} · ${period}`,
     ...(opts.businessCuit ? [`CUIT del comercio: ${opts.businessCuit}`] : []),
     ...(report.organization ? [`Organismo: ${report.organization}`] : []),
     `${report.customers.length} ${report.customers.length === 1 ? "cliente" : "clientes"}`,
@@ -77,7 +78,7 @@ export function printFiadoDetail(opts: {
 
   const body = `
     ${buildPrintHeader(opts.branding, meta)}
-    ${sections || `<p class="muted">No hay clientes con fiado en el período.</p>`}
+    ${sections || `<p class="muted">${creditText("No hay clientes con fiado en el período.", "No hay clientes con cuenta corriente en el período.")}</p>`}
     <div class="totals">
       <p><strong>Totales del período</strong></p>
       ${totalsLines(report.totals, money)}
@@ -86,7 +87,7 @@ export function printFiadoDetail(opts: {
     ${buildPrintFooter(opts.branding)}
   `;
   printHtml(
-    `Detalle de fiado · ${period}`,
+    `${creditText("Detalle de fiado", "Detalle de cuenta corriente")} · ${period}`,
     body,
     `.nowrap { white-space: nowrap; }
      .items { margin-top: 4px; font-size: 11px; color: #475569; }

@@ -5,6 +5,7 @@ import { getSetting } from "../db/settings";
 import { formatMoney, todayYmd } from "./format";
 import type { PrintableTable } from "./prints/reportDocument";
 import { openWhatsApp, openWhatsAppShare } from "./openExternal";
+import { creditText } from "../config/creditLabels";
 
 export interface DailySummary {
   ymd: string;
@@ -66,7 +67,7 @@ export function buildDailySummaryMessage(businessName: string, currency: string,
     lines.push(`Total que entro: ${money(s.inflow.totalIn)}`);
   }
   if (s.inflow.onAccount > 0) {
-    lines.push(`Quedo a cuenta (fiado): ${money(s.inflow.onAccount)}`);
+    lines.push(`${creditText("Quedo a cuenta (fiado)", "Quedo en cuenta corriente")}: ${money(s.inflow.onAccount)}`);
   }
   if (s.expenses.total > 0) lines.push(`Gastos: ${money(s.expenses.total)}`);
   if (s.profit) lines.push(`Ganancia estimada: ${money(s.profit.profit)}`);
@@ -85,7 +86,7 @@ export function inflowPrintTable(inflow: MoneyInflow, currency: string): Printab
   }
   rows.push(["Total que entró", "", "", money(inflow.totalIn)]);
   if (inflow.onAccount > 0) {
-    rows.push(["Quedó a cuenta (fiado)", "", String(inflow.onAccountCount), money(inflow.onAccount)]);
+    rows.push([creditText("Quedó a cuenta (fiado)", "Quedó en cuenta corriente"), "", String(inflow.onAccountCount), money(inflow.onAccount)]);
   }
   return {
     heading: "¿Dónde entró la plata?",

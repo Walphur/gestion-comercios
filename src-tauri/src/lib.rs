@@ -667,6 +667,12 @@ pub fn run() {
             sql: include_str!("../migrations/0092_fiscal_doc_and_checks.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 93,
+            description: "transfer_account",
+            sql: include_str!("../migrations/0093_transfer_account.sql"),
+            kind: MigrationKind::Up,
+        },
     ];
 
     tauri::Builder::default()

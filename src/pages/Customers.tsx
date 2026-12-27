@@ -59,6 +59,8 @@ import CustomerHistoryModal from "../components/CustomerHistoryModal";
 import DentalChartModal from "../components/DentalChartModal";
 import CustomerOrganizationInput from "../components/CustomerOrganizationInput";
 import FiadoDetailModal from "../components/FiadoDetailModal";
+import TransferAccountSelect, { useTransferAccounts } from "../components/TransferAccountSelect";
+import { isTransferMethod, SANLUISENA_METHOD } from "../lib/paymentOptions";
 import GymMemberQr from "../components/GymMemberQr";
 import {
   isArgentinaStoredPhone,
@@ -97,7 +99,7 @@ function ageLabel(birth: string | null | undefined): string {
 const EMPTY_VEHICLE = { plate: "", brand: "", model: "", kind: "" };
 
 export default function Customers() {
-  const { currency, rubro } = useAppConfig();
+  const { currency, rubro, sanluisenaEnabled } = useAppConfig();
   const labels = getCustomerLabels(rubro);
   const creditLabels = getCreditLabels(rubro);
   const showVehicles = rubroUsesVehicles(rubro);
@@ -114,6 +116,8 @@ export default function Customers() {
   const [payTarget, setPayTarget] = useState<Customer | null>(null);
   const [payAmount, setPayAmount] = useState("");
   const [payMethod, setPayMethod] = useState("efectivo");
+  const transferAccounts = useTransferAccounts();
+  const [transferAccountId, setTransferAccountId] = useState<number | null>(null);
   const [payNote, setPayNote] = useState("");
   const [payments, setPayments] = useState<CustomerPayment[]>([]);
   const [vehiclesTarget, setVehiclesTarget] = useState<Customer | null>(null);
@@ -250,6 +254,7 @@ export default function Customers() {
   async function openPayments(c: Customer) {
     setPayTarget(c);
     setPayAmount("");
+    setTransferAccountId(null);
     setPayNote("");
     setPayments(await listCustomerPayments(c.id));
   }
@@ -294,7 +299,7 @@ export default function Customers() {
     const userId = user?.id ?? null;
     try {
       try {
-        await registerCustomerPayment(target.id, amount, payMethod, userId, payNote, { allowOverpay });
+        await registerCustomerPayment(target.id, amount, payMethod, userId, payNote, { allowOverpay, treasuryAccountId: transferAccounts.resolve(transferAccountId) });
       } catch (e) {
         if (!(e instanceof DuplicatePaymentError)) throw e;
         const again = await confirmAction({
@@ -312,6 +317,7 @@ export default function Customers() {
         await registerCustomerPayment(target.id, amount, payMethod, userId, payNote, {
           allowOverpay,
           allowRepeat: true,
+          treasuryAccountId: transferAccounts.resolve(transferAccountId),
         });
       }
     } catch (e) {
@@ -872,8 +878,17 @@ export default function Customers() {
                 <option value="efectivo">Efectivo</option>
                 <option value="transferencia">Transferencia</option>
                 <option value="débito">Débito</option>
+                {sanluisenaEnabled ? <option value={SANLUISENA_METHOD}>Sanluiseña</option> : null}
               </Select>
             </FormGrid>
+            {isTransferMethod(payMethod) ? (
+              <TransferAccountSelect
+                className="mt-3"
+                options={transferAccounts}
+                value={transferAccountId}
+                onChange={setTransferAccountId}
+              />
+            ) : null}
             <div className="mt-3">
               <Input
                 label="Nota (opcional)"

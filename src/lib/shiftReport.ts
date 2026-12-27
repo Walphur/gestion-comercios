@@ -9,6 +9,7 @@ import { formatMoney } from "./format";
 import { formatPaymentMethod } from "./paymentLabels";
 import type { PrintableReport } from "./prints/reportDocument";
 import { inflowPrintTable } from "./dailySummary";
+import { creditText } from "../config/creditLabels";
 
 const OPENING_CONCEPT = "Efectivo de apertura";
 
@@ -91,12 +92,13 @@ export async function loadShiftReport(sessionId: number): Promise<ShiftReport> {
     await Promise.all([
       db.select<SalesByPaymentRow[]>(
         `SELECT sp.payment_method AS payment_method,
+                sp.treasury_account_id AS treasury_account_id,
                 COUNT(DISTINCT s.id) AS count,
                 COALESCE(SUM(sp.amount), 0) AS total
          FROM sale_payments sp
          JOIN sales s ON s.id = sp.sale_id
          WHERE s.cash_session_id = $1 AND s.voided = 0
-         GROUP BY sp.payment_method ORDER BY total DESC`,
+         GROUP BY sp.payment_method, sp.treasury_account_id ORDER BY total DESC`,
         [sessionId],
       ),
       db.select<{ count: number; total: number }[]>(
@@ -130,13 +132,14 @@ export async function loadShiftReport(sessionId: number): Promise<ShiftReport> {
       // Todos los cobros de deuda del horario del turno (efectivo, transferencia, tarjeta, QR, …).
       db.select<SalesByPaymentRow[]>(
         `SELECT payment_method AS payment_method,
+                treasury_account_id AS treasury_account_id,
                 COUNT(*) AS count,
                 COALESCE(SUM(amount), 0) AS total
          FROM customer_payments
          WHERE ${PAYMENT_NOT_VOIDED_SQL}
            AND created_at >= $1
            AND created_at <= COALESCE($2, datetime('now', 'localtime'))
-         GROUP BY payment_method
+         GROUP BY payment_method, treasury_account_id
          ORDER BY total DESC`,
         [session.opened_at, session.closed_at],
       ),
@@ -161,11 +164,23 @@ export async function loadShiftReport(sessionId: number): Promise<ShiftReport> {
     }
   }
 
-  const debtRows = debtPayments.map((r) => ({
+  const debtByAccount = debtPayments.map((r) => ({
     payment_method: r.payment_method,
+    treasury_account_id: r.treasury_account_id ?? null,
     count: Number(r.count) || 0,
     total: roundMoney(r.total),
   }));
+  const debtByMethod = new Map<string, SalesByPaymentRow>();
+  for (const r of debtByAccount) {
+    const prev = debtByMethod.get(r.payment_method);
+    if (prev) {
+      prev.count += r.count;
+      prev.total = roundMoney(prev.total + r.total);
+    } else {
+      debtByMethod.set(r.payment_method, { payment_method: r.payment_method, count: r.count, total: r.total });
+    }
+  }
+  const debtRows = [...debtByMethod.values()].sort((a, b) => b.total - a.total);
   const cashDebt = debtRows.filter((r) => isCashMethod(r.payment_method));
   const debtCash = roundMoney(cashDebt.reduce((a, r) => a + r.total, 0));
   const debtCashCount = cashDebt.reduce((a, r) => a + r.count, 0);
@@ -180,7 +195,7 @@ export async function loadShiftReport(sessionId: number): Promise<ShiftReport> {
     voidedTotal: roundMoney(voided[0]?.total ?? 0),
     tipTotal: roundMoney(Number(tips[0]?.tip_total) || 0),
     tipSales: Number(tips[0]?.tip_sales) || 0,
-    inflow: buildMoneyInflow(byPayment, debtRows, map, accounts),
+    inflow: buildMoneyInflow(byPayment, debtByAccount, map, accounts),
     cash: {
       opening: roundMoney(opening),
       cashSales,
@@ -277,7 +292,7 @@ export function buildShiftMessage(
       lines.push(`- ${p.label}: ${money(p.total)}${single ? "" : ` (${detail})`}`);
     }
   }
-  if (r.inflow.onAccount > 0) lines.push(`Quedo a cuenta (fiado): ${money(r.inflow.onAccount)}`);
+  if (r.inflow.onAccount > 0) lines.push(`${creditText("Quedo a cuenta (fiado)", "Quedo en cuenta corriente")}: ${money(r.inflow.onAccount)}`);
 
   if (r.debtPayments.length > 0) {
     lines.push("", "Cobros de cuenta corriente:");
@@ -295,7 +310,7 @@ export function buildShiftMessage(
   lines.push("", "Efectivo del cajon:");
   if (r.cash.opening > 0) lines.push(`- Apertura: ${money(r.cash.opening)}`);
   lines.push(`- Ventas en efectivo: ${money(r.cash.cashSales)}`);
-  if (r.debtCash > 0) lines.push(`- Cobros de fiado en efectivo: ${money(r.debtCash)}`);
+  if (r.debtCash > 0) lines.push(`- ${creditText("Cobros de fiado en efectivo", "Cobros de cuenta corriente en efectivo")}: ${money(r.debtCash)}`);
   if (r.cash.otherIncome > 0) lines.push(`- Ingresos: ${money(r.cash.otherIncome)}`);
   if (r.cash.expense > 0) lines.push(`- Egresos: ${money(r.cash.expense)}`);
   const a = arqueo(r);
@@ -316,7 +331,7 @@ export function shiftPrintReport(currency: string, r: ShiftReport, showArqueo: b
   const cashRows: string[][] = [];
   if (r.cash.opening > 0) cashRows.push(["Apertura", money(r.cash.opening)]);
   cashRows.push(["Ventas en efectivo", money(r.cash.cashSales)]);
-  if (r.debtCash > 0) cashRows.push(["Cobros de fiado en efectivo", money(r.debtCash)]);
+  if (r.debtCash > 0) cashRows.push([creditText("Cobros de fiado en efectivo", "Cobros de cuenta corriente en efectivo"), money(r.debtCash)]);
   if (r.cash.otherIncome > 0) cashRows.push(["Ingresos", money(r.cash.otherIncome)]);
   if (r.cash.expense > 0) cashRows.push(["Egresos", `− ${money(r.cash.expense)}`]);
   if (showArqueo) cashRows.push(["Debería haber", money(r.cash.expected)]);
@@ -326,7 +341,7 @@ export function shiftPrintReport(currency: string, r: ShiftReport, showArqueo: b
   const notes: string[] = [];
   if (r.debtCash > 0) {
     notes.push(
-      `Los cobros de fiado en efectivo del turno (${money(r.debtCash)}) entran en «Debería haber».`,
+      `${creditText("Los cobros de fiado en efectivo", "Los cobros de cuenta corriente en efectivo")} del turno (${money(r.debtCash)}) entran en «Debería haber».`,
     );
   }
   const otherDebt = r.debtPayments.filter((row) => !isCashMethod(row.payment_method));
@@ -353,7 +368,7 @@ export function shiftPrintReport(currency: string, r: ShiftReport, showArqueo: b
       ...(r.voidedCount > 0
         ? [{ label: "Anuladas", value: `${r.voidedCount} (${money(r.voidedTotal)})` }]
         : []),
-      ...(r.inflow.onAccount > 0 ? [{ label: "Quedó a cuenta (fiado)", value: money(r.inflow.onAccount) }] : []),
+      ...(r.inflow.onAccount > 0 ? [{ label: creditText("Quedó a cuenta (fiado)", "Quedó en cuenta corriente"), value: money(r.inflow.onAccount) }] : []),
       ...(debtTotal > 0 ? [{ label: "Cobros de cuenta corriente", value: money(debtTotal) }] : []),
       { label: "Total vendido", value: money(r.total), grand: true },
     ],

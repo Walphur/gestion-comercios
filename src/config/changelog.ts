@@ -1,4 +1,5 @@
 import type { FeatureFlags } from "../types";
+import { usesCuentaCorrienteLabel } from "./creditLabels";
 
 export type ChangeKind = "nuevo" | "mejora" | "arreglo";
 
@@ -38,6 +39,30 @@ const withStore = (ctx: ChangeContext) =>
  * Al publicar, agregá arriba la versión que va a salir (la que sigue a package.json).
  */
 export const CHANGELOG: ReleaseNote[] = [
+  {
+    version: "1.3.94",
+    date: "2026-12-27",
+    items: [
+      {
+        kind: "nuevo",
+        text: "Desde Configuración podés activar que en cada transferencia se elija a qué cuenta entró la plata, y verlo separado por banco en los resúmenes.",
+        to: "/admin?section=business",
+        when: (ctx) => ctx.features.pos,
+      },
+      {
+        kind: "nuevo",
+        text: "Si cobrás con Sanluiseña, ya podés sumarla como medio de pago desde Configuración.",
+        to: "/admin?section=business",
+        when: (ctx) => ctx.features.pos,
+      },
+      {
+        kind: "arreglo",
+        text: "El estado de cuenta, los tickets y los resúmenes ahora dicen siempre «cuenta corriente».",
+        to: "/clientes",
+        when: (ctx) => usesCuentaCorrienteLabel(ctx.rubroId),
+      },
+    ],
+  },
   {
     version: "1.3.93",
     date: "2026-12-23",

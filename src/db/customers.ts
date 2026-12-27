@@ -1,5 +1,7 @@
 import type { Customer, CustomerInput, CustomerLedgerEntry, CustomerPayment } from "../types";
 import { formatMoney } from "../lib/format";
+import { creditText } from "../config/creditLabels";
+import { transferAccountFor } from "../lib/paymentOptions";
 import { NEAR_ZERO_AMOUNT } from "../lib/overdueAccount";
 import { formatPhoneArgentina } from "../lib/phoneFormat";
 import { notifyWorkshopSync } from "../lib/workshopSync";
@@ -245,6 +247,8 @@ export async function registerCustomerPayment(
     allowOverpay?: boolean;
     /** El usuario ya confirmó que es otro cobro igual al de recién. */
     allowRepeat?: boolean;
+    /** Cuenta a la que entró la transferencia. */
+    treasuryAccountId?: number | null;
   } = {},
 ): Promise<void> {
   if (amount <= 0) throw new Error("El monto debe ser mayor a cero.");
@@ -282,9 +286,9 @@ export async function registerCustomerPayment(
         ? await db.select<{ display_name: string }[]>("SELECT display_name FROM users WHERE id = $1", [userId])
         : [];
     const pay = await db.execute(
-      `INSERT INTO customer_payments (customer_id, amount, payment_method, notes, user_id)
-       VALUES ($1,$2,$3,$4,$5)`,
-      [customerId, amount, paymentMethod, note, userId],
+      `INSERT INTO customer_payments (customer_id, amount, payment_method, notes, user_id, treasury_account_id)
+       VALUES ($1,$2,$3,$4,$5,$6)`,
+      [customerId, amount, paymentMethod, note, userId, transferAccountFor(paymentMethod, opts.treasuryAccountId)],
     );
     const paymentId = pay.lastInsertId as number;
     await insertBalanceMovement(customerId, -amount, "payment", "customer_payment", paymentId, {
@@ -485,8 +489,9 @@ export async function assertCreditAvailable(
   const c = await getCustomer(customerId);
   if (!c) throw new Error("Cliente no encontrado.");
   if (c.credit_limit > 0 && c.balance + saleTotal > c.credit_limit) {
+    const rubro = (await (await import("./settings")).getSetting("rubro")) ?? "general";
     throw new Error(
-      `No se puede fiar: supera el límite de crédito de ${c.name.trim()} (${formatMoney(c.credit_limit)}). Ya debe ${formatMoney(c.balance)}. Cobrá una parte o subí el límite en Clientes.`,
+      `${creditText("No se puede fiar", "No se puede anotar en cuenta corriente", rubro)}: supera el límite de crédito de ${c.name.trim()} (${formatMoney(c.credit_limit)}). Ya debe ${formatMoney(c.balance)}. Cobrá una parte o subí el límite en Clientes.`,
     );
   }
 }

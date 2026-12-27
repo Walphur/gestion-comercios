@@ -1,7 +1,7 @@
 {
     "v": 1,
     "name": "WalQo",
-    "summary": "Publicado 1.3.93: DNI en factura a consumidor final sin crear el cliente, y cobro con cheque apagado de entrada. El comercio lo activa en Configuración. GA4 Measurement ID sigue pendiente.",
+    "summary": "Pendiente de publicar 1.3.94: Sanluiseña opcional, cuenta de destino por transferencia y textos de cuenta corriente en todos los rubros que la usan. GA4 Measurement ID sigue pendiente.",
     "scope": "producto",
     "kind": "otro",
     "experience": "programador",
@@ -45,7 +45,8 @@
         "Cobro parcial de mesa (elegís ítems; el resto sigue abierto) y control de propinas en Reportes/Caja",
         "Gimnasio en WalQo Web: socios, planes, membresías, cobro, check-in QR, clases con cupo/reservas y profesores; gratis hasta 15 socios activos",
         "Al facturar a consumidor final, DNI en la factura sin crear el cliente",
-        "Cobro con cheque, apagado de entrada y activable en Configuración: cartera, fecha de pago y aviso para cobrarlo"
+        "Cobro con cheque, apagado de entrada y activable en Configuración: cartera, fecha de pago y aviso para cobrarlo",
+        "Cobro con Sanluiseña opcional y elección de la cuenta de destino en cada transferencia"
     ],
     "constraints": [
         "No cambiar la matemática de ventas, precios, stock ni los identificadores de pago",
@@ -55,7 +56,7 @@
         "No inventar certificados ni credenciales",
         "No ampliar la infraestructura de tests salvo un bug o una función nueva"
     ],
-    "next": "GA4 sigue pendiente del Measurement ID.",
+    "next": "Publicar 1.3.94 cuando Juan diga «publicá» (incluye worker catalogo-movil). GA4 sigue pendiente del Measurement ID.",
     "files": {
         "context": "project-context.md",
         "roadmap": "roadmap.md",
@@ -221,9 +222,10 @@
         "2026-12-02 — Video institucional/comercial WalQo (105s): auditoría marketing/VIDEO_AUDITORIA_PRODUCTO.md; proyecto Remotion marketing/video; exports 1080p + vertical; claims sin sync Desktop↔Web; gastro/gimnasio solo Web; sin tocar runtime ni publicar release.",
         "2026-12-23 — Factura a consumidor final puede llevar DNI sin crear el cliente (sales.fiscal_doc). Cheque como medio de cobro: la venta queda cobrada, el papel queda en cartera, diferido hasta 360 días, 30 días para presentarlo, aviso a 7 días. No entra al cajón ni a tesorería.",
         "2026-12-23 — El cobro con cheque queda apagado de entrada. Se activa en Configuración → Negocio (checks_enabled). Sin esa opción no aparece en el cobro ni en el menú.",
-        "2026-12-23 — Publicado v1.3.93: DNI de consumidor final y cheques opt-in. Worker walqo-web 73c60062; tag v1.3.93; publish:web docs/web. license-api sin cambios."
+        "2026-12-23 — Publicado v1.3.93: DNI de consumidor final y cheques opt-in. Worker walqo-web 73c60062; tag v1.3.93; publish:web docs/web. license-api sin cambios.",
+        "2026-12-27 — Sanluiseña (sanluisena_enabled) y elegir la cuenta en cada transferencia (transfer_account_choice) quedan apagados de entrada en Configuración → Negocio. La cuenta elegida es una cuenta de Tesorería guardada en sale_payments.treasury_account_id y customer_payments.treasury_account_id; los resúmenes la usan. Los textos de venta a cuenta siguen el rubro con creditText()."
     ],
     "sources": [],
     "agent": "cursor",
-    "updated": "2026-12-23"
+    "updated": "2026-12-27"
 }

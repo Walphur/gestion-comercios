@@ -107,6 +107,12 @@ fn load_sale_receipt(sale_id: i64) -> Result<SaleReceipt, String> {
         .flatten();
     let payment_method = match installments {
         Some(n) if n > 1 && payment_method == "crédito" => format!("{payment_method} - {n} cuotas"),
+        _ if payment_method == "sanluisena" => "Sanluiseña".to_string(),
+        _ if (payment_method == "fiado" || payment_method == "cuenta_corriente")
+            && crate::export_sales::uses_cuenta_corriente(&conn) =>
+        {
+            "cuenta corriente".to_string()
+        }
         _ => payment_method,
     };
     let note: Option<String> = conn

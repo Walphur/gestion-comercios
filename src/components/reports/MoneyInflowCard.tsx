@@ -13,6 +13,7 @@ import { Card, EmptyState } from "../ui";
 import type { MoneyInflow } from "../../db/moneyInflow";
 import type { TreasuryAccountKind } from "../../db/treasury";
 import { formatMoney } from "../../lib/format";
+import { creditText } from "../../config/creditLabels";
 
 const KIND_ICONS: Record<TreasuryAccountKind, LucideIcon> = {
   cajon: Wallet,
@@ -46,7 +47,7 @@ export default function MoneyInflowCard({
             <HandCoins size={16} className="text-brand-600" /> ¿Dónde entró la plata?
           </h2>
           <p className="mt-1 text-xs text-ink-muted">
-            Ventas cobradas y cobros de fiado, según a qué cuenta va cada medio de pago en Tesorería.
+            Ventas cobradas y cobros de {creditText("fiado", "cuenta corriente")}, según a qué cuenta va cada medio de pago en Tesorería.
           </p>
         </div>
         <div className="shrink-0 text-right">
@@ -60,7 +61,7 @@ export default function MoneyInflowCard({
           compact
           icon={HandCoins}
           title="Todavía no entró plata"
-          description="Cuando cobres ventas o fiado, vas a ver cuánto entró en efectivo, en el banco y en Mercado Pago."
+          description={creditText("Cuando cobres ventas o fiado, vas a ver cuánto entró en efectivo, en el banco y en Mercado Pago.", "Cuando cobres ventas o cuentas corrientes, vas a ver cuánto entró en efectivo, en el banco y en Mercado Pago.")}
         />
       ) : (
         <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -100,13 +101,13 @@ export default function MoneyInflowCard({
           <strong className="tabular-nums text-ink">{money(inflow.salesCollected)}</strong>
         </span>
         <span>
-          Cobros de fiado:{" "}
+          {creditText("Cobros de fiado", "Cobros de cuenta corriente")}:{" "}
           <strong className="tabular-nums text-ink">{money(inflow.debtPayments)}</strong>
           {inflow.debtPaymentsCount > 0 ? ` (${inflow.debtPaymentsCount})` : ""}
         </span>
         {inflow.onAccount > 0 && (
           <span className="text-amber-700 dark:text-amber-300">
-            Quedó a cuenta (fiado, no entró):{" "}
+            {creditText("Quedó a cuenta (fiado, no entró)", "Quedó en cuenta corriente (no entró)")}:{" "}
             <strong className="tabular-nums">{money(inflow.onAccount)}</strong> ({inflow.onAccountCount})
           </span>
         )}

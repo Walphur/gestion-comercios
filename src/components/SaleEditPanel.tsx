@@ -3,6 +3,9 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button, numberFieldFocusProps } from "./ui";
 import EditableAmountInput from "./EditableAmountInput";
 import AdjustPctInput from "./AdjustPctInput";
+import TransferAccountSelect, { useTransferAccounts } from "./TransferAccountSelect";
+import { listSalePayments } from "../db/salePayments";
+import { isTransferMethod, SANLUISENA_METHOD } from "../lib/paymentOptions";
 import { useAppConfig } from "../context/AppConfig";
 import { getCreditLabels } from "../config/creditLabels";
 import { listProducts } from "../db/products";
@@ -57,6 +60,7 @@ const PAYMENT_METHODS = [
   "débito",
   "crédito",
   "transferencia",
+  SANLUISENA_METHOD,
   "cheque",
   "qr",
   "mercadopago",
@@ -72,11 +76,13 @@ type Props = {
 };
 
 export default function SaleEditPanel({ sale, items, saving, onCancel, onSave }: Props) {
-  const { currency, rubro, checksEnabled } = useAppConfig();
+  const { currency, rubro, checksEnabled, sanluisenaEnabled } = useAppConfig();
   const creditLabels = getCreditLabels(rubro);
   const isWorkshop = rubroUsesWorkshopFlow(rubro);
   const baseMethods = PAYMENT_METHODS.filter(
-    (m) => m !== "cheque" || checksEnabled || sale.payment_method === "cheque",
+    (m) =>
+      (m !== "cheque" || checksEnabled || sale.payment_method === "cheque") &&
+      (m !== SANLUISENA_METHOD || sanluisenaEnabled || sale.payment_method === SANLUISENA_METHOD),
   );
   const methodOptions = baseMethods.includes(sale.payment_method)
     ? baseMethods
@@ -86,6 +92,23 @@ export default function SaleEditPanel({ sale, items, saving, onCancel, onSave }:
   const [globalDiscount, setGlobalDiscount] = useState(sale.discount_pct);
   const [globalTargetTotal, setGlobalTargetTotal] = useState<number | null>(sale.total);
   const [paymentMethod, setPaymentMethod] = useState(sale.payment_method);
+  const transferAccounts = useTransferAccounts();
+  const [transferAccountId, setTransferAccountId] = useState<number | null | undefined>(undefined);
+  const transferChoice = transferAccounts.accounts.length > 0;
+  useEffect(() => {
+    if (!transferChoice) return;
+    let cancelled = false;
+    listSalePayments(sale.id)
+      .then((rows) => {
+        if (cancelled) return;
+        const saved = rows.find((r) => r.treasury_account_id != null)?.treasury_account_id ?? null;
+        setTransferAccountId((cur) => (cur === undefined ? saved : cur));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [sale.id, transferChoice]);
   const [paid, setPaid] = useState<number | "">(sale.paid ?? "");
   const [search, setSearch] = useState("");
   const [results, setResults] = useState<Product[]>([]);
@@ -242,6 +265,9 @@ export default function SaleEditPanel({ sale, items, saving, onCancel, onSave }:
       discount_pct: saleGlobalDiscount,
       total,
       payment_method: paymentMethod,
+      ...(transferChoice && transferAccountId !== undefined && isTransferMethod(paymentMethod)
+        ? { treasury_account_id: transferAccounts.resolve(transferAccountId) }
+        : {}),
       paid: paidAmount,
       change_due: changeDue,
       removed_item_ids: removedIds,
@@ -404,6 +430,13 @@ export default function SaleEditPanel({ sale, items, saving, onCancel, onSave }:
             ))}
           </select>
         </label>
+        {isTransferMethod(paymentMethod) ? (
+          <TransferAccountSelect
+            options={transferAccounts}
+            value={transferAccountId}
+            onChange={setTransferAccountId}
+          />
+        ) : null}
         {paymentMethod === "efectivo" && (
           <label className="block">
             <span className="mb-1 block text-sm text-ink-muted">Paga con</span>

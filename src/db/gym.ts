@@ -113,6 +113,7 @@ export interface MembershipChargePayInput {
   /** Con efectivo: con cuánto paga. */
   paidCash?: number | null;
   installments?: number | null;
+  treasuryAccountId?: number | null;
   note?: string | null;
   userId?: number | null;
   /** Si false, solo actualiza la cuota sin venta (casos especiales). Default true. */
@@ -602,7 +603,11 @@ export async function payMembershipCharge(
     if (!mem) throw new Error("No encontramos la membresía de esa cuota.");
 
     if (isFiado(method) && !mem.customer_id) {
-      throw new Error("Hace falta el socio para cobrar a fiado.");
+      const { creditText } = await import("../config/creditLabels");
+      const rubro = (await (await import("./settings")).getSetting("rubro")) ?? "general";
+      throw new Error(
+        creditText("Hace falta el socio para cobrar a fiado.", "Hace falta el socio para cobrar a cuenta corriente.", rubro),
+      );
     }
 
     let saleId: number | null = null;
@@ -634,6 +639,7 @@ export async function payMembershipCharge(
           total: charged.total,
           payment_method: method,
           installments: cuotas,
+          treasury_account_id: input.treasuryAccountId ?? null,
           note: normalizeSaleNote(
             input.note?.trim() || `Cuota membresía #${charge.membership_id} · vence ${charge.due_on}`,
           ),

@@ -53,6 +53,7 @@ import type {
   VoidedSalesSummary,
 } from "../../db/reports";
 import { Link } from "react-router-dom";
+import { creditText } from "../../config/creditLabels";
 
 function formatDayShort(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
@@ -1403,7 +1404,7 @@ export function GymOpsPanel({
             compact
             icon={Wallet}
             title="Sin deuda de membresía"
-            description="Cuotas vencidas con saldo aparecen acá (aparte del fiado)."
+            description={creditText("Cuotas vencidas con saldo aparecen acá (aparte del fiado).", "Cuotas vencidas con saldo aparecen acá (aparte de la cuenta corriente).")}
           />
         ) : (
           <ReportGridList

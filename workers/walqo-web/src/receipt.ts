@@ -3,6 +3,7 @@
  * En la web lo imprime el navegador (src/lib/prints/saleReceipt.ts).
  */
 import { getDb } from "../../../src/db/index";
+import { usesCuentaCorrienteLabel } from "../../../src/config/creditLabels";
 import type { SaleReceiptData } from "../../../src/lib/prints/saleReceipt";
 
 async function setting(key: string): Promise<string | null> {
@@ -26,10 +27,17 @@ export async function loadSaleReceipt(saleId: number): Promise<SaleReceiptData> 
   );
   if (!sale) throw new Error(`Venta ${saleId} no encontrada`);
   const installments = Number(sale.installments ?? 0);
-  const paymentMethod =
+  let paymentMethod =
     installments > 1 && sale.payment_method === "crédito"
       ? `${sale.payment_method} - ${installments} cuotas`
       : sale.payment_method;
+  if (sale.payment_method === "sanluisena") paymentMethod = "Sanluiseña";
+  if (
+    (sale.payment_method === "fiado" || sale.payment_method === "cuenta_corriente") &&
+    usesCuentaCorrienteLabel(await setting("rubro"))
+  ) {
+    paymentMethod = "cuenta corriente";
+  }
 
   const items = await db.select<
     { name: string; qty: number; unit_price: number; line_total: number; warranty_months: number | null }[]

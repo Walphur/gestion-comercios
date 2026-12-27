@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { Input, Select } from "./ui";
 import SaleNoteField from "./SaleNoteField";
+import TransferAccountSelect, { type TransferAccounts } from "./TransferAccountSelect";
+import { useAppConfig } from "../context/AppConfig";
+import { getCreditLabels } from "../config/creditLabels";
+import { isTransferMethod, SANLUISENA_METHOD } from "../lib/paymentOptions";
 import { formatMoney } from "../lib/format";
 import { formatPaymentMethod } from "../lib/paymentLabels";
 import { activeQrPaymentIds, loadQrProviders, type QrPaymentProvider } from "../lib/posQrProviders";
@@ -20,6 +24,7 @@ export interface ChargeMethodOption {
 
 /** Medios para cobrar una orden o un presupuesto: los manuales del POS y fiado si hay cliente. */
 export function useChargePaymentOptions(withFiado: boolean) {
+  const { rubro, sanluisenaEnabled } = useAppConfig();
   const [providers, setProviders] = useState<QrPaymentProvider[]>([]);
   const [surcharges, setSurcharges] = useState<PaymentSurchargeMap>({});
 
@@ -38,7 +43,8 @@ export function useChargePaymentOptions(withFiado: boolean) {
       id,
       label: providers.find((p) => p.id === id)?.label || formatPaymentMethod(id),
     })),
-    ...(withFiado ? [{ id: "fiado", label: "Fiado / cuenta corriente" }] : []),
+    ...(sanluisenaEnabled ? [{ id: SANLUISENA_METHOD, label: "Sanluiseña" }] : []),
+    ...(withFiado ? [{ id: "fiado", label: getCreditLabels(rubro).long }] : []),
   ];
   return { methods, surcharges };
 }
@@ -60,6 +66,9 @@ interface Props {
   /** Detalle de la venta; sin onNoteChange no se muestra. */
   note?: string;
   onNoteChange?: (note: string) => void;
+  transferAccounts?: TransferAccounts;
+  transferAccountId?: number | null;
+  onTransferAccountChange?: (accountId: number) => void;
 }
 
 /** Medio de pago, cuotas con crédito y total con el recargo que se va a cobrar. */
@@ -79,6 +88,9 @@ export default function ChargePaymentFields({
   paidLabel = "Paga con",
   note = "",
   onNoteChange,
+  transferAccounts,
+  transferAccountId,
+  onTransferAccountChange,
 }: Props) {
   const isCredit = payment === CREDIT_METHOD;
   const surcharge = surchargePctForMethod(surcharges, payment, isCredit ? installments : null);
@@ -128,6 +140,13 @@ export default function ChargePaymentFields({
           />
         )}
       </div>
+      {isTransferMethod(payment) && transferAccounts && onTransferAccountChange ? (
+        <TransferAccountSelect
+          options={transferAccounts}
+          value={transferAccountId}
+          onChange={onTransferAccountChange}
+        />
+      ) : null}
       {isCredit && (
         <CreditInstallmentsPicker
           value={installments}

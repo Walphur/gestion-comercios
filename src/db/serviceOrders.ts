@@ -365,13 +365,22 @@ export async function deliverServiceOrder(
   userId: number | null,
   installments: number | null = null,
   note: string | null = null,
+  treasuryAccountId: number | null = null,
 ): Promise<number> {
   const order = await getServiceOrder(id);
   if (!order) throw new Error("Orden no encontrada.");
   if (order.status !== "ready") throw new Error("Marcá la orden como «Lista» antes de entregar.");
   if (order.sale_id) throw new Error("Ya se registró la venta de esta orden.");
   if (isFiado(paymentMethod) && !order.customer_id) {
-    throw new Error("Para cobrar a fiado, la orden tiene que tener un cliente.");
+    const { creditText } = await import("../config/creditLabels");
+    const rubro = (await (await import("./settings")).getSetting("rubro")) ?? "general";
+    throw new Error(
+      creditText(
+        "Para cobrar a fiado, la orden tiene que tener un cliente.",
+        "Para cobrar a cuenta corriente, la orden tiene que tener un cliente.",
+        rubro,
+      ),
+    );
   }
 
   const cashSessionId = await syncCashSessionStorage();
@@ -424,6 +433,7 @@ export async function deliverServiceOrder(
       total: charged.total,
       payment_method: paymentMethod,
       installments: cuotas,
+      treasury_account_id: treasuryAccountId,
       note,
       paid: paidFinal,
       change_due: change,

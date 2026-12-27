@@ -7,6 +7,7 @@ import { verifyAdminUnlockPin } from "../../db/users";
 import { useSubmitLock } from "../../hooks/useSubmitLock";
 import { formatMoney } from "../../lib/format";
 import { showUserError, showUserSuccess } from "../../lib/notice";
+import { creditText } from "../../config/creditLabels";
 
 interface Props {
   sessionId: number | null;
@@ -123,7 +124,7 @@ export default function DeleteShiftModal({ sessionId, userId, onClose, onDeleted
               También se revierte el saldo en cuenta corriente de{" "}
               {preview.fiadoCustomers.slice(0, 4).join(", ")}
               {preview.fiadoCustomers.length > 4 ? ` y ${preview.fiadoCustomers.length - 4} más` : ""} por las ventas a
-              fiado de este turno. Lo de turnos anteriores no se toca.
+              {creditText("fiado", "cuenta corriente")} de este turno. Lo de turnos anteriores no se toca.
             </Alert>
           )}
           {preview.linkedOutside > 0 && (

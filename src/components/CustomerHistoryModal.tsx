@@ -60,7 +60,7 @@ import { getSetting } from "../db/settings";
 import { openWhatsApp, openWhatsAppShare } from "../lib/openExternal";
 import { formatPaymentMethod } from "../lib/paymentLabels";
 import { useAppConfig } from "../context/AppConfig";
-import { getCreditLabels } from "../config/creditLabels";
+import { getCreditLabels, creditText } from "../config/creditLabels";
 import { useAuth } from "../context/AuthContext";
 import { getServiceOrderLabels, getServiceOrderStatusLabels } from "../config/serviceOrderLabels";
 import { rubroUsesWorkshopFlow } from "../config/workshop";
@@ -419,7 +419,7 @@ export default function CustomerHistoryModal({ customer, open, onClose }: Props)
         />
         <p className="text-xs text-ink-muted">
           No se borra nada: el cobro queda tachado y se agrega una línea «Anulación de cobro» que vuelve a sumar ese
-          importe a la deuda. Si fue en efectivo, deja de contar como cobro de fiado en la caja y en Tesorería.
+          importe a la deuda. Si fue en efectivo, deja de contar como cobro de {creditText("fiado", "cuenta corriente")} en la caja y en Tesorería.
         </p>
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="secondary" onClick={() => setVoiding(null)}>

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { Bike, BookOpen, MessageCircle, QrCode, Scale, ScrollText, Share2 } from "lucide-react";
+import { Bike, BookOpen, MessageCircle, QrCode, Scale, ScrollText, Share2, Smartphone } from "lucide-react";
+import AdminTransferAccountsCard from "./AdminTransferAccountsCard";
+import { creditText } from "../../config/creditLabels";
 import { Button, Card, Input, SegmentToggle, Select, Switch } from "../ui";
 import { getSetting, setSetting } from "../../db/settings";
 import { useAppConfig } from "../../context/AppConfig";
@@ -30,7 +32,8 @@ interface Props {
 }
 
 export default function AdminPosPanel({ onFlash }: Props) {
-  const { rubroDef, checksEnabled, setChecksEnabled, features } = useAppConfig();
+  const { rubroDef, checksEnabled, setChecksEnabled, sanluisenaEnabled, setSanluisenaEnabled, features } =
+    useAppConfig();
   const isGastronomia = rubroDef.id === "gastronomia";
   const [shareAfterSale, setShareAfterSale] = useState(false);
   const [scalePrefix, setScalePrefix] = useState("20");
@@ -143,14 +146,43 @@ export default function AdminPosPanel({ onFlash }: Props) {
         </Card>
       ) : null}
 
+      {features.pos ? (
+        <Card>
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <h3 className="mb-1 flex items-center gap-2 text-base font-semibold text-ink">
+                <Smartphone size={18} className="shrink-0 text-brand-600 dark:text-brand-300" />
+                Cobro con Sanluiseña
+              </h3>
+              <p className="text-sm text-ink-muted">
+                Para comercios de San Luis. Si lo activás, en el cobro aparece Sanluiseña. El pago lo confirmás en
+                la app de Sanluiseña y WalQo lo registra aparte, sin sumarlo al efectivo del cajón.
+              </p>
+            </div>
+            <Switch
+              label="Cobro con Sanluiseña"
+              checked={sanluisenaEnabled}
+              onChange={(on) =>
+                setSanluisenaEnabled(on).then(() =>
+                  onFlash(on ? "Sanluiseña activada" : "Sanluiseña desactivada"),
+                )
+              }
+            />
+          </div>
+        </Card>
+      ) : null}
+
+      {features.pos ? <AdminTransferAccountsCard onFlash={onFlash} /> : null}
+
       <Card>
         <h3 className="mb-1 flex items-center gap-2 text-base font-semibold text-ink">
           <BookOpen size={18} className="text-brand-600 dark:text-brand-300" />
-          Cuenta corriente (fiado)
+          {creditText("Cuenta corriente (fiado)", "Cuenta corriente")}
         </h3>
         <p className="mb-4 text-sm text-ink-muted">
-          Cuando cambia el precio de algo que se fió y todavía no se pagó, la deuda se actualiza sola. Elegí cómo se
-          ve en el historial, el estado de cuenta, el ticket, WhatsApp y el detalle de fiado: con el precio nuevo en
+          Cuando cambia el precio de algo que {creditText("se fió", "se vendió a cuenta")} y todavía no se pagó, la
+          deuda se actualiza sola. Elegí cómo se ve en el historial, el estado de cuenta, el ticket, WhatsApp y el{" "}
+          {creditText("detalle de fiado", "detalle de cuenta corriente")}: con el precio nuevo en
           la misma compra o con un renglón aparte por cada actualización.
         </p>
         <SegmentToggle

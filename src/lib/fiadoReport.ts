@@ -21,6 +21,7 @@ import {
 import { loadPriceInPurchase } from "./fiadoPriceDisplay";
 import { formatDateShort, formatQty, formatTime, shiftYmd, todayYmd } from "./format";
 import { formatPaymentMethod } from "./paymentLabels";
+import { creditText } from "../config/creditLabels";
 
 export interface FiadoPeriod {
   from: string;
@@ -243,7 +244,7 @@ function csvCell(s: string): string {
 /** Una fila por movimiento con los datos del cliente repetidos, para filtrar en Excel. Separador «;». */
 export function fiadoReportCsv(report: FiadoReport, businessName: string): string {
   const lines: string[][] = [
-    ["WalQo - Detalle de fiado"],
+    [creditText("WalQo - Detalle de fiado", "WalQo - Detalle de cuenta corriente")],
     ["Comercio", businessName],
     ["Período", `${formatDateShort(report.period.from)} al ${formatDateShort(report.period.to)}`],
     ...(report.organization ? [["Organismo", report.organization]] : []),

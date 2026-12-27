@@ -71,7 +71,7 @@ export function formatUserError(e: unknown): string {
   }
   if (lower.includes("abrí el turno de caja")) return raw;
   if (lower.includes("seleccioná un cliente")) return raw;
-  if (lower.includes("crédito") || lower.includes("fiado")) return raw;
+  if (lower.includes("crédito") || lower.includes("fiado") || lower.includes("cuenta corriente")) return raw;
   if (lower.includes("marcá la orden") || lower.includes("lista")) return raw;
   if (lower.includes("ya se registró la venta")) return raw;
   if (lower.includes("orden ya está cerrada") || lower.includes("ya está cerrada")) return raw;

@@ -28,6 +28,7 @@ import { useAppConfig } from "../context/AppConfig";
 import { useLicense } from "../context/LicenseContext";
 import { firstMonthOffer, priceWithOff } from "../config/trialPromo";
 import ReferralCard from "../components/ReferralCard";
+import { creditText } from "../config/creditLabels";
 
 function normalize(text: string): string {
   return text
@@ -98,7 +99,7 @@ export default function Help() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={services ? "Ej: comisiones, turno, caja…" : "Ej: fiado, código de barras, arqueo…"}
+            placeholder={services ? "Ej: comisiones, turno, caja…" : creditText("Ej: fiado, código de barras, arqueo…", "Ej: cuenta corriente, código de barras, arqueo…")}
             aria-label="Buscar en la ayuda"
           />
         </div>

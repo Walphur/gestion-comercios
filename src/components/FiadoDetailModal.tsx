@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { FileSpreadsheet, Printer } from "lucide-react";
 import { Button, Input, Modal, Select } from "./ui";
 import { useAppConfig } from "../context/AppConfig";
-import { getCreditLabels } from "../config/creditLabels";
+import { getCreditLabels, creditText } from "../config/creditLabels";
 import { listCustomers } from "../db/customers";
 import { loadPrintBranding } from "../config/printBranding";
 import { arcaObtenerConfig } from "../lib/arca";
@@ -102,7 +102,7 @@ export default function FiadoDetailModal({ open, onClose, organizations }: Props
   async function handleExport() {
     if (!report) return;
     try {
-      const path = await pickExportCsvPath(`detalle_fiado_${report.period.from}_${report.period.to}.csv`);
+      const path = await pickExportCsvPath(`${creditText("detalle_fiado", "detalle_cuenta_corriente")}_${report.period.from}_${report.period.to}.csv`);
       if (!path) return;
       await writeCsvExport(path, fiadoReportCsv(report, businessName));
       const n = report.customers.length;
@@ -234,7 +234,7 @@ export default function FiadoDetailModal({ open, onClose, organizations }: Props
           <p className="rounded-lg border border-[var(--color-panel-border)] px-3 py-4 text-center text-sm text-ink-muted">
             {creditLabels.button === "Cta. cte."
               ? "No hay clientes con cuenta corriente en ese período."
-              : "No hay clientes con fiado en ese período."}
+              : creditText("No hay clientes con fiado en ese período.", "No hay clientes con cuenta corriente en ese período.")}
           </p>
         ) : null}
 

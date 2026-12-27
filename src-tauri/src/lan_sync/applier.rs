@@ -1143,6 +1143,20 @@ fn apply_sale(conn: &Connection, event: &SyncEvent) -> LanResult<()> {
                     params![sale_id, method, amount, installments, sort_order],
                 )
                 .map_err(LanSyncError::db)?;
+                if let Some(name) = str_field(pay, "treasury_account") {
+                    let row_id = conn.last_insert_rowid();
+                    if has_column(conn, "sale_payments", "treasury_account_id") {
+                        conn.execute(
+                            "UPDATE sale_payments SET treasury_account_id = (
+                               SELECT id FROM treasury_accounts
+                               WHERE name = ?1 COLLATE NOCASE AND active = 1 AND kind <> 'cajon'
+                               ORDER BY id LIMIT 1)
+                             WHERE id = ?2",
+                            params![name, row_id],
+                        )
+                        .map_err(LanSyncError::db)?;
+                    }
+                }
             }
         }
     }

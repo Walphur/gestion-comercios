@@ -52,6 +52,7 @@ import VehiclePicker from "../components/VehiclePicker";
 import CustomerPicker from "../components/CustomerPicker";
 import WorkshopLinks from "../components/WorkshopLinks";
 import ChargePaymentFields, { useChargePaymentOptions } from "../components/ChargePaymentFields";
+import { useTransferAccounts } from "../components/TransferAccountSelect";
 import { normalizeSaleNote } from "../lib/saleNote";
 import QuickWriteChips, {
   SERVICE_ORDER_TITLE_CHIPS,
@@ -134,6 +135,8 @@ export default function ServiceOrderEditor() {
   const [payment, setPayment] = useState("efectivo");
   const [paid, setPaid] = useState<number | "">("");
   const [installments, setInstallments] = useState(1);
+  const transferAccounts = useTransferAccounts();
+  const [transferAccountId, setTransferAccountId] = useState<number | null>(null);
   const [saleNote, setSaleNote] = useState("");
   const [vehicleId, setVehicleId] = useState<number | "">("");
   const [odometerKm, setOdometerKm] = useState<number | "">("");
@@ -573,6 +576,7 @@ export default function ServiceOrderEditor() {
         user?.id ?? null,
         installments,
         normalizeSaleNote(saleNote),
+        transferAccounts.resolve(transferAccountId),
       );
       if (user) void logAuditAction(user.id, "service_order_delivered", "service_order", orderId);
       setDeliverOpen(false);
@@ -1360,6 +1364,9 @@ export default function ServiceOrderEditor() {
           onPaidChange={setPaid}
           note={saleNote}
           onNoteChange={setSaleNote}
+          transferAccounts={transferAccounts}
+          transferAccountId={transferAccountId}
+          onTransferAccountChange={setTransferAccountId}
         />
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setDeliverOpen(false)}>Cancelar</Button>

@@ -141,6 +141,9 @@ import {
   type PaymentSurchargeMap,
 } from "../lib/paymentSurcharges";
 import { CreditInstallmentsPicker } from "../components/ChargePaymentFields";
+import TransferAccountSelect, { useTransferAccounts } from "../components/TransferAccountSelect";
+import { isTransferMethod, SANLUISENA_METHOD } from "../lib/paymentOptions";
+import type { SalePaymentLine } from "../db/salePayments";
 import PosModifierModal from "../components/PosModifierModal";
 import type { ProductModifier } from "../db/modifiers";
 import { isEmpanadaProduct } from "../lib/empanadaCook";
@@ -223,9 +226,10 @@ interface PosSaleDraft {
   payment: string;
   installments: number;
   combinePay: boolean;
-  splitLines: { method: string; amount: number | "" }[];
+  splitLines: SplitLine[];
   payNowAmount: number | "";
   payNowMethod: string;
+  transferAccountId: number | null;
   saleNote: string;
   paid: number | "";
   tradeIn: TradeInDraft | null;
@@ -236,6 +240,12 @@ interface PosSaleDraft {
   chargingWebOrder: WebOrder | null;
   webOrderWarnings: string[];
   chargingTable: ChargingTableState | null;
+}
+
+interface SplitLine {
+  method: string;
+  amount: number | "";
+  accountId?: number | null;
 }
 
 interface PosSaleTab {
@@ -270,6 +280,7 @@ function createEmptySaleDraft(defaultResourceId: number | "" = ""): PosSaleDraft
     ],
     payNowAmount: "",
     payNowMethod: "efectivo",
+    transferAccountId: null,
     saleNote: "",
     paid: "",
     tradeIn: null,
@@ -387,6 +398,7 @@ const PAYMENT_LABELS: Record<string, string> = {
   crédito: "Crédito",
   transferencia: "Transferencia",
   cheque: "Cheque",
+  sanluisena: "Sanluiseña",
   qr: "QR (manual)",
   mercadopago: "Mercado Pago QR",
   payway: "Payway QR",
@@ -399,13 +411,14 @@ const PAYMENT_ICONS: Record<string, LucideIcon> = {
   crédito: CreditCard,
   transferencia: Building2,
   cheque: ScrollText,
+  sanluisena: Smartphone,
   qr: QrCode,
   mercadopago: Smartphone,
   payway: QrCode,
   fiado: Nfc,
 };
 
-const PAYMENT_SHORTCUTS = ["F3", "F4", "F5", "F6", "F7", "F8"] as const;
+const PAYMENT_SHORTCUTS = ["F3", "F4", "F5", "F6", "F7"] as const;
 
 /** Texto corto del botón. El medio guardado sigue siendo el id (efectivo, fiado, …). */
 const PAYMENT_BUTTON_LABELS: Record<string, string> = {
@@ -414,6 +427,7 @@ const PAYMENT_BUTTON_LABELS: Record<string, string> = {
   crédito: "Crédito",
   transferencia: "Transferencia",
   cheque: "Cheque",
+  sanluisena: "Sanluiseña",
   qr: "QR",
   mercadopago: "Mercado Pago",
   payway: "Payway",
@@ -427,6 +441,7 @@ const PAYMENT_TONES: Record<string, string> = {
   crédito: "credit",
   transferencia: "transfer",
   cheque: "transfer",
+  sanluisena: "qr",
   qr: "qr",
   mercadopago: "mp",
   payway: "payway",
@@ -468,6 +483,7 @@ export default function POS() {
     posFulfillmentEnabled,
     kitchenEnabled,
     checksEnabled,
+    sanluisenaEnabled,
   } = useAppConfig();
   const { user, canViewStock } = useAuth();
   const { mercadoPago } = usePlanEntitlements();
@@ -514,7 +530,7 @@ export default function POS() {
   const [installments, setInstallments] = useState(() => initialActiveDraft.installments);
   /** Cobro con 2+ medios (ej. efectivo + tarjeta). */
   const [combinePay, setCombinePay] = useState(() => initialActiveDraft.combinePay);
-  const [splitLines, setSplitLines] = useState<{ method: string; amount: number | "" }[]>(
+  const [splitLines, setSplitLines] = useState<SplitLine[]>(
     () => initialActiveDraft.splitLines,
   );
   /** En cuenta corriente: cuánto paga ahora (el resto queda anotado). */
@@ -522,6 +538,10 @@ export default function POS() {
     () => initialActiveDraft.payNowAmount,
   );
   const [payNowMethod, setPayNowMethod] = useState(() => initialActiveDraft.payNowMethod);
+  const [transferAccountId, setTransferAccountId] = useState<number | null>(
+    () => initialActiveDraft.transferAccountId ?? null,
+  );
+  const transferAccounts = useTransferAccounts();
   const [saleNote, setSaleNote] = useState(() => initialActiveDraft.saleNote);
   const [paymentSurcharges, setPaymentSurcharges] = useState<PaymentSurchargeMap>({});
   const [paid, setPaid] = useState<number | "">(() => initialActiveDraft.paid);
@@ -633,6 +653,7 @@ export default function POS() {
     splitLines,
     payNowAmount,
     payNowMethod,
+    transferAccountId,
     saleNote,
     paid,
     tradeIn,
@@ -664,6 +685,7 @@ export default function POS() {
     setSplitLines(d.splitLines);
     setPayNowAmount(d.payNowAmount);
     setPayNowMethod(d.payNowMethod);
+    setTransferAccountId(d.transferAccountId ?? null);
     setSaleNote(d.saleNote);
     setPaid(d.paid);
     setTradeIn(d.tradeIn);
@@ -785,6 +807,7 @@ export default function POS() {
     splitLines,
     payNowAmount,
     payNowMethod,
+    transferAccountId,
     saleNote,
     paid,
     tradeIn,
@@ -811,6 +834,7 @@ export default function POS() {
     ...activeQrPaymentIds(qrProviders),
     ...(mercadoPago && mpConfig.enabled && mpConfig.configured ? ["mercadopago"] : []),
     ...(mercadoPago && paywayConfig.enabled && paywayConfig.configured ? ["payway"] : []),
+    ...(sanluisenaEnabled ? [SANLUISENA_METHOD] : []),
     ...(checksEnabled ? ["cheque"] : []),
     ...(features.customers ? ["fiado"] : []),
   ];
@@ -1052,9 +1076,8 @@ export default function POS() {
       .join(",");
     const modeKey = bagLooseMode ?? "";
     const key = `${product.id}:${variant?.id ?? 0}:${stockFactor}:${modKey}:${cook || ""}:${modeKey}`;
-    const baseName = variant
-      ? `${product.name} (${Object.values(variant.attributes).filter(Boolean).join(", ")})`
-      : product.name;
+    const variantLabel = variant ? Object.values(variant.attributes).filter(Boolean).join(", ") : "";
+    const baseName = variantLabel ? `${product.name} (${variantLabel})` : product.name;
     const cookLabel = cook ? ` (${cook})` : "";
     const modLabel =
       modifiers.length > 0 ? ` (+ ${modifiers.map((m) => m.name).join(", ")})` : "";
@@ -1566,6 +1589,7 @@ export default function POS() {
   }
 
   function paymentLabel(method: string): string {
+    if (method === "fiado") return creditLabels.long;
     if (PAYMENT_LABELS[method]) return PAYMENT_LABELS[method];
     return qrProviderLabel(qrProviders, method);
   }
@@ -1651,18 +1675,23 @@ export default function POS() {
     setPayment(first);
     setPayNowAmount("");
     setSplitLines([
-      { method: first, amount: half },
+      { method: first, amount: half, accountId: transferAccountId },
       { method: second, amount: rest },
     ]);
   }
 
-  function buildCheckoutPayments(): { payment_method: string; amount: number; installments?: number | null }[] {
+  function transferAccount(method: string, chosen: number | null | undefined): number | null {
+    return isTransferMethod(method) ? transferAccounts.resolve(chosen) : null;
+  }
+
+  function buildCheckoutPayments(): SalePaymentLine[] {
     if (combinePay) {
       return splitLines
         .map((l) => ({
           payment_method: l.method,
           amount: roundMoney(typeof l.amount === "number" ? l.amount : 0),
           installments: l.method === "crédito" ? installments : null,
+          treasury_account_id: transferAccount(l.method, l.accountId),
         }))
         .filter((l) => l.amount > 0.004);
     }
@@ -1670,11 +1699,12 @@ export default function POS() {
       const now = roundMoney(typeof payNowAmount === "number" ? Math.max(0, payNowAmount) : 0);
       if (now > 0.004) {
         const onAccount = roundMoney(Math.max(0, total - now));
-        const lines = [
+        const lines: SalePaymentLine[] = [
           {
             payment_method: payNowMethod,
             amount: Math.min(now, total),
             installments: payNowMethod === "crédito" ? installments : null,
+            treasury_account_id: transferAccount(payNowMethod, transferAccountId),
           },
         ];
         if (onAccount > 0.004) {
@@ -1689,6 +1719,7 @@ export default function POS() {
         payment_method: payment,
         amount: total,
         installments: payment === "crédito" ? installments : null,
+        treasury_account_id: transferAccount(payment, transferAccountId),
       },
     ];
   }
@@ -1743,15 +1774,15 @@ export default function POS() {
   }, [payment, total]);
 
   useEffect(() => {
-    if (checksEnabled) return;
-    if (payment === "cheque") setPayment("efectivo");
-    if (payNowMethod === "cheque") setPayNowMethod("efectivo");
+    const off = (m: string) => (m === "cheque" && !checksEnabled) || (m === SANLUISENA_METHOD && !sanluisenaEnabled);
+    if (off(payment)) setPayment("efectivo");
+    if (off(payNowMethod)) setPayNowMethod("efectivo");
     setSplitLines((prev) =>
-      prev.some((line) => line.method === "cheque")
-        ? prev.map((line) => (line.method === "cheque" ? { ...line, method: "efectivo" } : line))
+      prev.some((line) => off(line.method))
+        ? prev.map((line) => (off(line.method) ? { ...line, method: "efectivo" } : line))
         : prev,
     );
-  }, [checksEnabled, payment, payNowMethod]);
+  }, [checksEnabled, sanluisenaEnabled, payment, payNowMethod]);
 
   const prevChequePayRef = useRef(0);
   useEffect(() => {
@@ -2179,6 +2210,7 @@ export default function POS() {
     setCombinePay(false);
     setPayNowAmount("");
     setPayNowMethod("efectivo");
+    setTransferAccountId(null);
     setSplitLines([
       { method: "efectivo", amount: "" },
       { method: "débito", amount: "" },
@@ -2309,6 +2341,8 @@ export default function POS() {
     fiscalDni,
     checkDrafts,
     chequePayAmount,
+    transferAccountId,
+    transferAccounts,
   ]);
 
   const completeSale = useCallback(
@@ -3170,6 +3204,16 @@ export default function POS() {
                       ) : (
                         <span className="w-10" aria-hidden />
                       )}
+                      {isTransferMethod(line.method) ? (
+                        <TransferAccountSelect
+                          className="col-span-3"
+                          options={transferAccounts}
+                          value={line.accountId}
+                          onChange={(accountId) =>
+                            setSplitLines((rows) => rows.map((r, i) => (i === idx ? { ...r, accountId } : r)))
+                          }
+                        />
+                      ) : null}
                     </div>
                   );
                 })}
@@ -3257,6 +3301,14 @@ export default function POS() {
                   );
                 })}
               </div>
+              {isTransferMethod(payment) ? (
+                <TransferAccountSelect
+                  className="mt-3"
+                  options={transferAccounts}
+                  value={transferAccountId}
+                  onChange={setTransferAccountId}
+                />
+              ) : null}
               {payment !== "mercadopago" && payment !== "payway" ? (
                 <button
                   type="button"
@@ -3360,6 +3412,13 @@ export default function POS() {
                     </select>
                   </label>
                 </div>
+                {isTransferMethod(payNowMethod) && typeof payNowAmount === "number" && payNowAmount > 0 ? (
+                  <TransferAccountSelect
+                    options={transferAccounts}
+                    value={transferAccountId}
+                    onChange={setTransferAccountId}
+                  />
+                ) : null}
                 <p className="text-sm tabular-nums text-ink">
                   Queda en {creditLabels.button.toLowerCase()}:{" "}
                   <strong>
