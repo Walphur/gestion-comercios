@@ -2282,6 +2282,8 @@ async function handleAdminDelete(req: Request, env: Env): Promise<Response> {
     "menu_portal_waiters",
     "menu_portal_floor",
     "menu_portal_waiter_commands",
+    // Desde v29: el historial de cambios apunta a la licencia. Si queda una fila, el DELETE falla.
+    "license_change_log",
   ];
   for (const table of dependents) {
     try {
@@ -2294,6 +2296,16 @@ async function handleAdminDelete(req: Request, env: Env): Promise<Response> {
   await env.DB.prepare("UPDATE accounts SET license_id = NULL, license_key = NULL WHERE license_id = ?1")
     .bind(license.id)
     .run();
+  for (const sql of [
+    "UPDATE sellers SET license_id = NULL WHERE license_id = ?1",
+    "UPDATE ml_orders SET license_id = NULL WHERE license_id = ?1",
+  ]) {
+    try {
+      await env.DB.prepare(sql).bind(license.id).run();
+    } catch (e) {
+      if (!/no such table|no such column/i.test(String(e))) throw e;
+    }
+  }
   await env.DB.prepare("DELETE FROM licenses WHERE id = ?1").bind(license.id).run();
 
   return json({ ok: true, deleted: key });
