@@ -193,5 +193,6 @@ Carpetas: apps, branding, docs, public, scripts, src, src-tauri, tests, updater,
 - 2026-12-27 — Sanluiseña (sanluisena_enabled) y elegir la cuenta en cada transferencia (transfer_account_choice) quedan apagados de entrada en Configuración → Negocio. La cuenta elegida es una cuenta de Tesorería guardada en sale_payments.treasury_account_id y customer_payments.treasury_account_id; los resúmenes la usan. Los textos de venta a cuenta siguen el rubro con creditText().
 - 2026-12-27 — Publicado v1.3.94: Sanluiseña opcional, cuenta por transferencia y textos de cuenta corriente. El portal del dueño recibe cuenta_corriente en el resumen. Workers walqo-web d09224c3, license-api c4bb3edd y catalogo-movil aafd5497.
 - 2026-12-28 — El punto de venta permite cobrar un artículo escribiendo el nombre y el precio, sin cargarlo en Productos y sin mover stock. También se puede sumar al editar una venta. Changelog 1.3.95. Sin publicar.
+- 2026-12-28 — Publicado v1.3.95: venta sin producto en el punto de venta. El panel de licencias borra también el historial de cambios. Workers walqo-web y license-api.
 <!-- walplan:decisions:end -->
 
