@@ -12,6 +12,7 @@ import {
   CreditCard,
   Lock,
   Nfc,
+  PenLine,
   Plus,
   Minus,
   QrCode,
@@ -145,6 +146,7 @@ import TransferAccountSelect, { useTransferAccounts } from "../components/Transf
 import { isTransferMethod, SANLUISENA_METHOD } from "../lib/paymentOptions";
 import type { SalePaymentLine } from "../db/salePayments";
 import PosModifierModal from "../components/PosModifierModal";
+import PosFreeSaleModal, { isFreeCartProduct, type FreeSaleDraft } from "../components/PosFreeSaleModal";
 import type { ProductModifier } from "../db/modifiers";
 import { isEmpanadaProduct } from "../lib/empanadaCook";
 import { listProductModifiers } from "../db/modifiers";
@@ -183,6 +185,24 @@ interface CartItem {
   discountManual?: boolean;
   /** Bolsa cerrada o suelto por kg. */
   bagLooseMode?: BagLooseMode | null;
+  /** Nombre y precio escritos en el momento, sin producto del catálogo. */
+  freeSale?: boolean;
+}
+
+function cartLineIsFree(i: CartItem): boolean {
+  return Boolean(i.freeSale) || isFreeCartProduct(i.product.id);
+}
+
+function nextFreeSaleSeq(tabs: { draft: { cart: CartItem[] } }[]): number {
+  let max = 0;
+  for (const tab of tabs) {
+    for (const item of tab.draft.cart) {
+      const match = /^free:(\d+)$/.exec(item.key);
+      if (match) max = Math.max(max, Number(match[1]));
+      if (item.product?.id < 0) max = Math.max(max, -item.product.id);
+    }
+  }
+  return max + 1;
 }
 
 /** Aplica el escalón de descuento por cantidad del producto, salvo que el cajero haya puesto otro ajuste. */
@@ -555,6 +575,9 @@ export default function POS() {
   const saleInFlightRef = useRef(false);
   const [cashSessionId, setCashSessionId] = useState<number | null>(null);
   const [picker, setPicker] = useState<{ product: Product; variants: ProductVariant[] } | null>(null);
+  const [freeSaleOpen, setFreeSaleOpen] = useState(false);
+  const [freeSaleName, setFreeSaleName] = useState("");
+  const freeSaleSeq = useRef(nextFreeSaleSeq(initialTabsRef.current!.tabs));
   const [bulkProduct, setBulkProduct] = useState<Product | null>(null);
   const [bagLooseProduct, setBagLooseProduct] = useState<Product | null>(null);
   const [modifierPick, setModifierPick] = useState<{
@@ -1136,6 +1159,59 @@ export default function POS() {
       setResults([]);
     }
     scanRef.current?.focus();
+  }
+
+  function openFreeSale(prefill = "") {
+    const name = prefill.trim();
+    setFreeSaleName(/[a-záéíóúñü]/i.test(name) ? name : "");
+    setFreeSaleOpen(true);
+  }
+
+  function addFreeSale(draft: FreeSaleDraft) {
+    const seq = freeSaleSeq.current;
+    freeSaleSeq.current += 1;
+    const now = new Date().toISOString();
+    const product: Product = {
+      id: -seq,
+      sku: null,
+      barcode: null,
+      name: draft.name,
+      description: null,
+      category_id: null,
+      cost: 0,
+      price: draft.unitPrice,
+      stock: 0,
+      min_stock: 0,
+      unit: "unidad",
+      tax_rate: 0,
+      has_variants: 0,
+      active: 1,
+      created_at: now,
+      updated_at: now,
+      track_stock: 0,
+    };
+    setCart((c) => [
+      ...c,
+      {
+        key: `free:${seq}`,
+        product,
+        variant: null,
+        label: draft.name,
+        unitPrice: draft.unitPrice,
+        qty: draft.qty,
+        stockFactor: 1,
+        discountPct: 0,
+        lineTargetTotal: null,
+        modifiers: [],
+        freeSale: true,
+      },
+    ]);
+    setFreeSaleOpen(false);
+    setFreeSaleName("");
+    setScan("");
+    setResults([]);
+    if (isMobile) setCartOpen(true);
+    else window.setTimeout(() => scanRef.current?.focus(), 0);
   }
 
   function needsBagLooseModal(p: Product): boolean {
@@ -2007,13 +2083,15 @@ export default function POS() {
     const items = [
       ...cart.map((i) => {
         const lineFinal = cartLineFinal(i);
+        const freeLine = cartLineIsFree(i);
         return {
-          product_id: i.product.id as number | null,
-          variant_id: i.variant?.id ?? null,
+          product_id: freeLine ? null : (i.product.id as number | null),
+          variant_id: freeLine ? null : (i.variant?.id ?? null),
           name: i.label,
           qty: i.qty,
-          stock_qty:
-            i.bagLooseMode
+          stock_qty: freeLine
+            ? 0
+            : i.bagLooseMode
               ? i.bagLooseMode === "bag"
                 ? i.qty
                 : 0
@@ -2023,11 +2101,11 @@ export default function POS() {
           unit_price: i.unitPrice,
           discount_pct: i.discountPct,
           line_total: lineFinal,
-          sale_mode: i.bagLooseMode ?? null,
+          sale_mode: freeLine ? null : (i.bagLooseMode ?? null),
           warranty_months: resolveLineWarrantyMonths(
             i.product.warranty_months,
             warrantyDefault,
-            { hasProduct: i.product.id != null, isLabor: false },
+            { hasProduct: !freeLine, isLabor: false },
           ),
           side_json: (() => {
             const sides = i.modifiers
@@ -2248,7 +2326,7 @@ export default function POS() {
       void (async () => {
         try {
           const saleLines = soldLines.map((i) => ({
-            product_id: i.product.id,
+            product_id: i.product.id > 0 ? i.product.id : 0,
             label: i.label,
             qty: i.qty,
           }));
@@ -2644,6 +2722,18 @@ export default function POS() {
                 className="w-full rounded-xl border border-[var(--color-panel-border)] bg-[var(--color-input-bg)] py-3 pl-10 pr-3 text-base text-ink outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900"
               />
             </div>
+            {!posCarta && !isMobile && (
+              <button
+                type="button"
+                onClick={() => openFreeSale(scan)}
+                aria-label="Vender sin producto"
+                title="Vender sin producto"
+                className="hidden shrink-0 items-center gap-1.5 rounded-xl border border-[var(--color-panel-border)] px-3 py-3 text-sm font-semibold text-ink hover:bg-brand-50 lg:inline-flex dark:hover:bg-brand-900/40"
+              >
+                <PenLine size={18} aria-hidden />
+                <span>Sin producto</span>
+              </button>
+            )}
             {isMobile && !posCarta && (
               <button
                 type="button"
@@ -2663,6 +2753,18 @@ export default function POS() {
               </button>
             )}
           </div>
+          {!posCarta && (
+            <button
+              type="button"
+              onClick={() => openFreeSale(scan)}
+              className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[var(--color-panel-border)] px-3 py-2.5 text-sm font-semibold text-ink hover:bg-brand-50 dark:hover:bg-brand-900/40 ${
+                isMobile ? "" : "lg:hidden"
+              }`}
+            >
+              <PenLine size={18} aria-hidden />
+              Vender sin producto
+            </button>
+          )}
           {!isMobile && (
             <ShortcutBar
               items={[
@@ -2698,6 +2800,13 @@ export default function POS() {
                 posCarta
                   ? "Probá con otro nombre o tocá una categoría en la carta."
                   : "Probá con otro nombre, código o filtro de catálogo."
+              }
+              action={
+                !posCarta && /[a-záéíóúñü]/i.test(scan.trim()) ? (
+                  <Button type="button" variant="secondary" onClick={() => openFreeSale(scan)}>
+                    Vender «{scan.trim()}» sin cargarlo
+                  </Button>
+                ) : undefined
               }
             />
           )}
@@ -2892,7 +3001,7 @@ export default function POS() {
               compact
               icon={ShoppingCart}
               title="Carrito vacío"
-              description="Escaneá un código o elegí un producto del catálogo."
+              description="Escaneá un código, elegí un producto o vendé uno sin cargarlo."
             />
           ) : (
             <div className="space-y-2">
@@ -2913,7 +3022,14 @@ export default function POS() {
                   className="rounded-xl border border-[var(--color-panel-border)] bg-[var(--color-input-bg)] p-3"
                 >
                   <div className="flex min-w-0 items-start justify-between gap-2">
-                    <p className="min-w-0 break-words text-sm font-medium text-ink">{i.label}</p>
+                    <div className="min-w-0">
+                      <p className="break-words text-sm font-medium text-ink">{i.label}</p>
+                      {cartLineIsFree(i) ? (
+                        <span className="mt-1 inline-flex rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-800 dark:bg-brand-950/50 dark:text-brand-200">
+                          Sin producto
+                        </span>
+                      ) : null}
+                    </div>
                     <button
                       type="button"
                       onClick={() => void removeItem(i.key)}
@@ -3931,6 +4047,16 @@ export default function POS() {
         open={shareSaleId != null}
         saleId={shareSaleId}
         onClose={() => setShareSaleId(null)}
+      />
+
+      <PosFreeSaleModal
+        open={freeSaleOpen}
+        initialName={freeSaleName}
+        onClose={() => {
+          setFreeSaleOpen(false);
+          if (!isMobile) window.setTimeout(() => scanRef.current?.focus(), 0);
+        }}
+        onAdd={addFreeSale}
       />
 
       <Modal

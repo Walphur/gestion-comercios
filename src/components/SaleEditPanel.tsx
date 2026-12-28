@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button, numberFieldFocusProps } from "./ui";
+import PosFreeSaleModal, { type FreeSaleDraft } from "./PosFreeSaleModal";
 import EditableAmountInput from "./EditableAmountInput";
 import AdjustPctInput from "./AdjustPctInput";
 import TransferAccountSelect, { useTransferAccounts } from "./TransferAccountSelect";
@@ -112,6 +113,7 @@ export default function SaleEditPanel({ sale, items, saving, onCancel, onSave }:
   const [paid, setPaid] = useState<number | "">(sale.paid ?? "");
   const [search, setSearch] = useState("");
   const [results, setResults] = useState<Product[]>([]);
+  const [freeSaleOpen, setFreeSaleOpen] = useState(false);
   const nextTempId = useRef(-1);
 
   const subtotal = useMemo(
@@ -180,6 +182,24 @@ export default function SaleEditPanel({ sale, items, saving, onCancel, onSave }:
       stock_qty: 0,
       tracksStock: false,
     });
+  }
+
+  function addFreeLine(draft: FreeSaleDraft) {
+    const id = nextTempId.current;
+    nextTempId.current -= 1;
+    pushLine({
+      id,
+      product_id: null,
+      variant_id: null,
+      name: draft.name,
+      qty: draft.qty,
+      unit_price: draft.unitPrice,
+      discount_pct: 0,
+      lineTargetTotal: null,
+      stock_qty: 0,
+      tracksStock: false,
+    });
+    setFreeSaleOpen(false);
   }
 
   function updateLine(id: number, patch: Partial<EditableLine>) {
@@ -275,7 +295,9 @@ export default function SaleEditPanel({ sale, items, saving, onCancel, onSave }:
         id: l.id > 0 ? l.id : undefined,
         product_id: l.product_id,
         variant_id: l.variant_id,
-        name: l.name.trim() || "Mano de obra",
+        name:
+          l.name.trim() ||
+          (l.product_id == null ? (isWorkshop ? "Mano de obra" : "Sin producto") : l.name),
         qty: l.qty,
         unit_price: l.unit_price,
         discount_pct: l.discount_pct,
@@ -290,7 +312,7 @@ export default function SaleEditPanel({ sale, items, saving, onCancel, onSave }:
       <p className="mb-4 text-sm text-ink-muted">
         {isWorkshop
           ? "Corregí cantidades y precios, o agregá repuestos y mano de obra, aunque la venta sea de otro día. El stock se ajusta al guardar."
-          : "Corregí cantidades y precios, aunque la venta sea de otro día. El stock se ajusta al guardar."}
+          : "Corregí cantidades y precios, o agregá un artículo sin cargarlo en Productos, aunque la venta sea de otro día. El stock se ajusta al guardar."}
       </p>
 
       <div className="mb-4 min-w-0 rounded-xl border border-[var(--color-panel-border)] p-3">
@@ -315,12 +337,23 @@ export default function SaleEditPanel({ sale, items, saving, onCancel, onSave }:
             ))}
           </div>
         )}
-        {isWorkshop ? (
-          <Button variant="secondary" onClick={addLabor}>
-            <Plus size={16} /> Mano de obra
+        <div className="flex flex-wrap gap-2">
+          {isWorkshop ? (
+            <Button variant="secondary" onClick={addLabor}>
+              <Plus size={16} /> Mano de obra
+            </Button>
+          ) : null}
+          <Button variant="secondary" onClick={() => setFreeSaleOpen(true)}>
+            <Plus size={16} /> Sin producto
           </Button>
-        ) : null}
+        </div>
       </div>
+
+      <PosFreeSaleModal
+        open={freeSaleOpen}
+        onClose={() => setFreeSaleOpen(false)}
+        onAdd={addFreeLine}
+      />
 
       <div className="space-y-3">
         {lines.map((line) => {
@@ -333,10 +366,11 @@ export default function SaleEditPanel({ sale, items, saving, onCancel, onSave }:
               className="rounded-xl border border-[var(--color-panel-border)] bg-[var(--color-input-bg)] p-3"
             >
               <div className="flex min-w-0 items-start justify-between gap-2">
-                {line.id < 0 ? (
+                {line.id < 0 || line.product_id == null ? (
                   <input
                     value={line.name}
                     onChange={(e) => updateLine(line.id, { name: e.target.value })}
+                    aria-label="Nombre del artículo"
                     className="min-w-0 flex-1 rounded border border-[var(--color-panel-border)] bg-[var(--color-panel)] px-2 py-1 text-sm font-medium text-ink"
                   />
                 ) : (

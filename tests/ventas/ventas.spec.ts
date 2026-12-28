@@ -83,6 +83,23 @@ test.describe("Ventas", () => {
     await expect(page.getByText("Anulada", { exact: true }).first()).toBeVisible();
   });
 
+  test("venta sin producto cargado", async ({ tauriPage: page }) => {
+    await navigateSidebar(page, "Punto de venta");
+    await page.getByRole("button", { name: "Vender sin producto" }).click();
+    const dialog = page.getByRole("dialog", { name: /Vender sin producto/i });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel("Nombre").fill("Remera E2E libre");
+    await dialog.getByLabel("Precio").fill("4500");
+    await dialog.getByRole("button", { name: "Agregar a la venta" }).click();
+    await expect(page.getByText("Remera E2E libre")).toBeVisible();
+    await finalizePosSale(page);
+    await navigateSidebar(page, "Ventas");
+    await page.getByLabel("Ver detalle").first().click();
+    const detail = page.getByRole("dialog");
+    await expect(detail.getByText("Remera E2E libre")).toBeVisible();
+    await expect(detail.getByText(/4\.500|4500/)).toBeVisible();
+  });
+
   test("editar venta", async ({ tauriPage: page }) => {
     await navigateSidebar(page, "Punto de venta");
     await scanProductInPos(page, "E2E00000000");

@@ -76,4 +76,5 @@
 - [x] (alta) Cobro con cheque: cartera, fecha de pago y aviso para cobrarlo
 - [x] (alta) Cobro con cheque apagado de entrada; se activa en Configuración
 - [x] (media) Sanluiseña opcional, cuenta por transferencia y textos de cuenta corriente sin «fiado»
+- [x] (media) Venta sin producto cargado: nombre y precio en el punto de venta, sin crear el artículo
 <!-- walplan:tasks:end -->

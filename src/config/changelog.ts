@@ -40,6 +40,18 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.95",
+    date: "2026-12-28",
+    items: [
+      {
+        kind: "nuevo",
+        text: "En el punto de venta podés cobrar un artículo escribiendo el nombre y el precio, sin cargarlo antes en Productos.",
+        to: "/pos",
+        when: (ctx) => ctx.features.pos,
+      },
+    ],
+  },
+  {
     version: "1.3.94",
     date: "2026-12-27",
     items: [
