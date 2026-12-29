@@ -24,6 +24,25 @@ use sqlx::Sqlite;
 
 use crate::LastInsertId;
 
+#[cfg(feature = "sqlite")]
+fn sha384(bytes: &[u8]) -> Vec<u8> {
+    use sha2::{Digest, Sha384};
+    Sha384::digest(bytes).to_vec()
+}
+
+/// Misma carpeta que Rust (`db_path.rs`): en QA, `GESTION_E2E_DATA_DIR`.
+#[cfg(feature = "sqlite")]
+fn sqlite_dir<R: Runtime>(app: &AppHandle<R>) -> std::path::PathBuf {
+    if std::env::var("GESTION_E2E").ok().as_deref() == Some("1") {
+        if let Ok(dir) = std::env::var("GESTION_E2E_DATA_DIR") {
+            return std::path::PathBuf::from(dir);
+        }
+    }
+    app.path()
+        .app_config_dir()
+        .expect("No App config path was found!")
+}
+
 pub enum DbPool {
     #[cfg(feature = "sqlite")]
     Sqlite(Pool<Sqlite>),
@@ -78,10 +97,7 @@ impl DbPool {
         {
             #[cfg(feature = "sqlite")]
             "sqlite" => {
-                let app_path = _app
-                    .path()
-                    .app_config_dir()
-                    .expect("No App config path was found!");
+                let app_path = sqlite_dir(_app);
 
                 create_dir_all(&app_path).expect("Couldn't create app config dir");
 
@@ -144,6 +160,60 @@ impl DbPool {
             ))),
             #[cfg(any(feature = "sqlite", feature = "postgres", feature = "mysql"))]
             _ => Err(crate::Error::InvalidDbUrl(conn_url.to_string())),
+        }
+    }
+
+    /// Si una migración ya aplicada solo cambió CRLF/LF, actualiza el checksum
+    /// para que sqlx no bloquee el arranque (login sin empleados).
+    pub(crate) async fn align_newline_checksums(
+        &self,
+        migrations: &[crate::Migration],
+    ) -> Result<(), crate::Error> {
+        match self {
+            #[cfg(feature = "sqlite")]
+            DbPool::Sqlite(pool) => {
+                let exists: Option<(i64,)> = sqlx::query_as(
+                    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = '_sqlx_migrations'",
+                )
+                .fetch_optional(pool)
+                .await?;
+                if exists.is_none() {
+                    return Ok(());
+                }
+
+                for migration in migrations {
+                    if !matches!(migration.kind, crate::MigrationKind::Up) {
+                        continue;
+                    }
+                    let row: Option<(Vec<u8>,)> = sqlx::query_as(
+                        "SELECT checksum FROM _sqlx_migrations WHERE version = ? AND success = 1",
+                    )
+                    .bind(migration.version)
+                    .fetch_optional(pool)
+                    .await?;
+                    let Some((stored,)) = row else {
+                        continue;
+                    };
+                    let current = sha384(migration.sql.as_bytes());
+                    if stored == current {
+                        continue;
+                    }
+                    let lf = migration.sql.replace("\r\n", "\n");
+                    let crlf = lf.replace('\n', "\r\n");
+                    if stored == sha384(lf.as_bytes()) || stored == sha384(crlf.as_bytes()) {
+                        sqlx::query("UPDATE _sqlx_migrations SET checksum = ? WHERE version = ?")
+                            .bind(&current)
+                            .bind(migration.version)
+                            .execute(pool)
+                            .await?;
+                    }
+                }
+                Ok(())
+            }
+            #[cfg(any(feature = "mysql", feature = "postgres"))]
+            _ => Ok(()),
+            #[cfg(not(any(feature = "sqlite", feature = "mysql", feature = "postgres")))]
+            DbPool::None => Ok(()),
         }
     }
 

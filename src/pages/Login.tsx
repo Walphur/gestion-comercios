@@ -188,11 +188,8 @@ export default function Login() {
       })
       .catch((err) => {
         console.error(err);
-        setError(
-          err instanceof Error
-            ? err.message
-            : "No se pudieron cargar los empleados. Probá reiniciar WalQo.",
-        );
+        const msg = err instanceof Error ? err.message : String(err ?? "");
+        setError(msg.trim() || "No se pudieron cargar los empleados. Probá reiniciar WalQo.");
       })
       .finally(() => setLoadingStaff(false));
   }, []);

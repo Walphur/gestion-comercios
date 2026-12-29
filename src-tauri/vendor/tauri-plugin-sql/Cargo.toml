@@ -88,6 +88,9 @@ features = ["derive"]
 [dependencies.serde_json]
 version = "1"
 
+[dependencies.sha2]
+version = "0.10"
+
 [dependencies.sqlx]
 version = "0.8"
 features = [

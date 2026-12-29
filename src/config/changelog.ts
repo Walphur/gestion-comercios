@@ -54,6 +54,10 @@ export const CHANGELOG: ReleaseNote[] = [
         text: "En Facturación ya no hay que elegir Homologación o Producción: WalQo se conecta a ARCA para facturar.",
         to: "/admin?section=arca",
       },
+      {
+        kind: "arreglo",
+        text: "Al abrir WalQo vuelven a aparecer los empleados para entrar con tu PIN.",
+      },
     ],
   },
   {

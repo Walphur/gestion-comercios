@@ -1,0 +1,3 @@
+# sqlx guarda el checksum de cada migración con los bytes del archivo.
+# En Windows las bases de los comercios se crearon con CRLF.
+src-tauri/migrations/*.sql text eol=crlf

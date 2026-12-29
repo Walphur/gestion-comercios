@@ -19,6 +19,7 @@ pub(crate) async fn load<R: Runtime>(
     let pool = DbPool::connect(&db, &app).await?;
 
     if let Some(migrations) = migrations.0.lock().await.remove(&db) {
+        pool.align_newline_checksums(migrations.as_slice()).await?;
         let migrator = Migrator::new(migrations).await?;
         pool.migrate(&migrator).await?;
     }

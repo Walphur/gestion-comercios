@@ -80,7 +80,13 @@ pub struct Migration {
 }
 
 #[derive(Debug)]
-struct MigrationList(Vec<Migration>);
+pub(crate) struct MigrationList(Vec<Migration>);
+
+impl MigrationList {
+    pub(crate) fn as_slice(&self) -> &[Migration] {
+        &self.0
+    }
+}
 
 impl MigrationSource<'static> for MigrationList {
     fn resolve(self) -> BoxFuture<'static, std::result::Result<Vec<SqlxMigration>, BoxDynError>> {
@@ -157,6 +163,7 @@ impl Builder {
                         if let Some(migrations) =
                             self.migrations.as_mut().and_then(|mm| mm.remove(&db))
                         {
+                            pool.align_newline_checksums(migrations.as_slice()).await?;
                             let migrator = Migrator::new(migrations).await?;
                             pool.migrate(&migrator).await?;
                         }
