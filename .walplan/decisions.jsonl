@@ -199,3 +199,4 @@
 {"ts":"2026-12-28","decision":"Acopio queda apagado de entrada. Si se activa, la venta se cobra igual y el stock baja cuando se despacha. Reportes Despacho cuenta lo que salio, aunque este en cuenta corriente. Changelog 1.3.96. Sin publicar."}
 {"ts":"2026-12-29","decision":"Publicado v1.3.96: acopio opt-in y hoja Despacho. Worker walqo-web 5488c70a; tag v1.3.96; publish:web docs/web. license-api sin cambios."}
 {"ts":"2026-12-29","decision":"ARCA permite generar otra clave y cargar un certificado nuevo aunque ya hubiera uno guardado. El actual sigue hasta subir el nuevo y guardar. Changelog 1.3.97. Sin publicar."}
+{"ts":"2026-12-29","decision":"ARCA ya no tiene modo simulación. Homologación y Producción siguen. Un arca_simulation viejo se ignora y la conexión va directo a ARCA. Changelog 1.3.97. Sin publicar."}

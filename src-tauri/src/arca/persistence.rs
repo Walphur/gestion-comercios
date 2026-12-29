@@ -3,14 +3,13 @@
 use crate::arca::models::AccessTicket;
 use crate::arca::{ArcaConfig, ArcaEnvironment};
 use crate::db_manager::DbManager;
-use crate::settings_util::{read_setting, read_setting_flag, write_setting};
+use crate::settings_util::{read_setting, write_setting};
 
 const K_CUIT: &str = "arca_cuit";
 const K_PV: &str = "arca_punto_venta";
 const K_AMB: &str = "arca_ambiente";
 const K_CERT: &str = "arca_cert_enc";
 const K_KEY: &str = "arca_key_enc";
-const K_SIM: &str = "arca_simulation";
 const K_CBTE_TIPO: &str = "arca_cbte_tipo";
 const K_TA: &str = "arca_ta_enc";
 
@@ -39,9 +38,9 @@ pub fn clear_access_ticket() {
     let _ = DbManager::with_connection(|conn| write_setting(conn, K_TA, ""));
 }
 
-/// ¿Modo simulación activo? (no consume servicios ARCA reales).
+/// El comercio factura contra ARCA real. Un `arca_simulation` viejo se ignora.
 pub fn is_simulation_mode() -> bool {
-    DbManager::with_connection(|conn| Ok(read_setting_flag(conn, K_SIM))).unwrap_or(false)
+    false
 }
 
 /// Tipo de comprobante por defecto (11 = Factura C).

@@ -123,7 +123,7 @@ export default function Invoicing() {
 
     try {
       const [cfg, st] = await Promise.all([arcaObtenerConfig(), arcaObtenerEstado()]);
-      setArcaReady(Boolean(cfg.configurado && cfg.cert_cargado && (st.conectado || st.simulacion)));
+      setArcaReady(Boolean(cfg.configurado && cfg.cert_cargado && st.conectado));
     } catch {
       setArcaReady(false);
     }

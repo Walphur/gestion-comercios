@@ -105,6 +105,3 @@ export function arcaConsultarUltimoComprobante(cbteTipo?: number): Promise<strin
   return invoke<string>("arca_consultar_ultimo_comprobante", { cbteTipo: cbteTipo ?? null });
 }
 
-export function arcaSetSimulacion(enabled: boolean): Promise<void> {
-  return invoke("arca_set_simulacion", { enabled });
-}

@@ -36,7 +36,6 @@ import {
   arcaPickPemFile,
   arcaProbarConexion,
   arcaRenovarToken,
-  arcaSetSimulacion,
   arcaValidarInstalacion,
   type ArcaEstado,
   type ArcaInstallReport,
@@ -90,7 +89,6 @@ export default function AdminArcaPanel({ onFlash }: Props) {
   const [puntoVenta, setPuntoVenta] = useState("1");
   const [emisorIva, setEmisorIva] = useState<EmisorIva>("monotributo");
   const [produccion, setProduccion] = useState(false);
-  const [simulacion, setSimulacion] = useState(false);
 
   const [certPem, setCertPem] = useState<string | null>(null);
   const [keyPem, setKeyPem] = useState<string | null>(null);
@@ -111,7 +109,6 @@ export default function AdminArcaPanel({ onFlash }: Props) {
     try {
       const e = await arcaObtenerEstado();
       setEstado(e);
-      setSimulacion(e.simulacion);
     } catch (e) {
       setError(String(e));
     } finally {
@@ -303,18 +300,6 @@ export default function AdminArcaPanel({ onFlash }: Props) {
     }
   }
 
-  async function toggleSimulacion(v: boolean) {
-    setError(null);
-    try {
-      await arcaSetSimulacion(v);
-      setSimulacion(v);
-      onFlash(v ? "Modo simulación activado" : "Modo simulación desactivado");
-      await refreshEstado();
-    } catch (e) {
-      setError(String(e));
-    }
-  }
-
   const certReady = certPem !== null || certStored;
   const keyReady = keyPem !== null || keyStored;
   const conectado = estado?.conectado || estado?.token_valido;
@@ -447,7 +432,6 @@ export default function AdminArcaPanel({ onFlash }: Props) {
             </h3>
             <p className="text-sm text-ink-muted">
               {conectado ? "Conectado" : "Sin conexión activa"}
-              {estado?.simulacion && " · Modo simulación"}
             </p>
           </div>
           <Button variant="secondary" onClick={() => refreshEstado()} disabled={estadoLoading}>
@@ -577,22 +561,6 @@ export default function AdminArcaPanel({ onFlash }: Props) {
           <p className="mt-1.5 text-xs text-ink-muted">
             Usá <strong>Homologación</strong> para pruebas y <strong>Producción</strong> para
             facturar de verdad.
-          </p>
-        </div>
-
-        <div className="mt-4">
-          <span className="field-label">Modo simulación</span>
-          <div className="mt-1">
-            <SegmentToggle
-              value={simulacion}
-              onChange={(v) => void toggleSimulacion(v)}
-              onLabel="Simulación"
-              offLabel="ARCA real"
-            />
-          </div>
-          <p className="mt-1.5 text-xs text-ink-muted">
-            En simulación se ejecuta toda la lógica sin consumir servicios de ARCA. Ideal para
-            pruebas de emisión.
           </p>
         </div>
       </Card>

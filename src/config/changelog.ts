@@ -48,6 +48,11 @@ export const CHANGELOG: ReleaseNote[] = [
         text: "En Facturación podés volver a generar el pedido de ARCA y cargar un certificado nuevo, aunque ya hubiera uno guardado.",
         to: "/admin?section=arca",
       },
+      {
+        kind: "mejora",
+        text: "En Facturación ya no está el modo simulación: WalQo se conecta directo a ARCA.",
+        to: "/admin?section=arca",
+      },
     ],
   },
   {

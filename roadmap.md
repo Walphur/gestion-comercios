@@ -79,4 +79,5 @@
 - [x] (media) Venta sin producto cargado: nombre y precio en el punto de venta, sin crear el artículo
 - [x] (alta) Acopio de mercadería y hoja de despacho semanal o mensual
 - [x] (alta) ARCA: volver a generar el pedido y cargar un certificado nuevo
+- [x] (alta) ARCA: sacar el modo simulación y conectar directo
 <!-- walplan:tasks:end -->

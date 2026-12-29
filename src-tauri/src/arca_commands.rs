@@ -552,10 +552,8 @@ pub async fn arca_consultar_ultimo_comprobante(
     Ok(format!("{:04}-{:08}", pv, nro))
 }
 
-/// Activa o desactiva el modo simulación (sin consumir ARCA real).
+/// Compatibilidad: ARCA ya no entra en simulación.
 #[tauri::command]
-pub fn arca_set_simulacion(enabled: bool) -> Result<(), String> {
-    DbManager::with_connection(|conn| {
-        write_setting(conn, "arca_simulation", if enabled { "1" } else { "0" })
-    })
+pub fn arca_set_simulacion(_enabled: bool) -> Result<(), String> {
+    DbManager::with_connection(|conn| write_setting(conn, "arca_simulation", "0"))
 }

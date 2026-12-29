@@ -274,9 +274,8 @@ export const ARCA_COMMANDS: Record<string, (args: Args) => Promise<unknown>> = {
     return `${String(cfg.puntoVenta).padStart(4, "0")}-${String(nro).padStart(8, "0")}`;
   },
 
-  async arca_set_simulacion(args) {
-    const enabled = args.enabled === true || args.enabled === 1 || args.enabled === "1";
-    await writeSetting(K_SIM, enabled ? "1" : "0");
+  async arca_set_simulacion() {
+    await writeSetting(K_SIM, "0");
     return null;
   },
 

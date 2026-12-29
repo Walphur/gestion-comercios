@@ -197,5 +197,6 @@ Carpetas: apps, branding, docs, public, scripts, src, src-tauri, tests, updater,
 - 2026-12-28 — Acopio queda apagado de entrada. Si se activa, el cobro no baja el stock hasta despachar; Reportes Despacho cuenta lo que salió, cobre o quede en cuenta. Changelog 1.3.96. Sin publicar.
 - 2026-12-29 — Publicado v1.3.96: acopio opt-in y hoja Despacho. Worker walqo-web; tag v1.3.96; publish:web docs/web. license-api sin cambios.
 - 2026-12-29 — ARCA deja generar otra clave y cargar un certificado nuevo aunque ya hubiera uno guardado. El certificado actual sigue hasta subir el nuevo y guardar. Changelog 1.3.97. Sin publicar.
+- 2026-12-29 — ARCA ya no tiene modo simulación. Homologación y Producción siguen. Un `arca_simulation` viejo se ignora y la conexión va directo a ARCA. Changelog 1.3.97. Sin publicar.
 <!-- walplan:decisions:end -->
 

@@ -24,10 +24,9 @@ const K_PV = "arca_punto_venta";
 const K_AMB = "arca_ambiente";
 const K_CERT = "arca_cert_enc";
 const K_KEY = "arca_key_enc";
-const K_SIM = "arca_simulation";
 
 export async function isSimulation(): Promise<boolean> {
-  return (await readSetting(K_SIM)) === "1";
+  return false;
 }
 
 export async function isConfigured(): Promise<boolean> {

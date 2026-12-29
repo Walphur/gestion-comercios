@@ -1,7 +1,7 @@
 {
     "v": 1,
     "name": "WalQo",
-    "summary": "Sin publicar: ARCA permite generar otra clave y cargar un certificado nuevo. Publicado 1.3.96. GA4 Measurement ID sigue pendiente.",
+    "summary": "Sin publicar: ARCA permite generar otra clave y cargar un certificado nuevo, y ya no hay modo simulación. Publicado 1.3.96. GA4 Measurement ID sigue pendiente.",
     "scope": "producto",
     "kind": "otro",
     "experience": "programador",
