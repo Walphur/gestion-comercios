@@ -728,19 +728,27 @@ fn build_sale(conn: &Connection, sync_id: &str) -> LanResult<Value> {
         }
     }
 
+    let has_pending = has_column(conn, "sale_items", "pending_qty");
     let mut stmt = conn
-        .prepare(
+        .prepare(if has_pending {
+            "SELECT si.sync_id, si.name, si.qty, si.unit_price, si.discount_pct, si.line_total,
+                    si.stock_qty, p.sync_id, si.pending_qty, si.hold_stock_qty
+             FROM sale_items si
+             LEFT JOIN products p ON p.id = si.product_id
+             WHERE si.sale_id = ?1
+             ORDER BY si.id"
+        } else {
             "SELECT si.sync_id, si.name, si.qty, si.unit_price, si.discount_pct, si.line_total,
                     si.stock_qty, p.sync_id
              FROM sale_items si
              LEFT JOIN products p ON p.id = si.product_id
              WHERE si.sale_id = ?1
-             ORDER BY si.id",
-        )
+             ORDER BY si.id"
+        })
         .map_err(LanSyncError::db)?;
     let items_iter = stmt
         .query_map([sale_id], |r| {
-            Ok(json!({
+            let mut item = json!({
                 "sync_id": r.get::<_, String>(0)?,
                 "name": r.get::<_, String>(1)?,
                 "qty": r.get::<_, f64>(2)?,
@@ -749,7 +757,14 @@ fn build_sale(conn: &Connection, sync_id: &str) -> LanResult<Value> {
                 "line_total": r.get::<_, f64>(5)?,
                 "stock_qty": r.get::<_, Option<f64>>(6)?,
                 "product_sync_id": r.get::<_, Option<String>>(7)?,
-            }))
+            });
+            if has_pending {
+                if let Some(obj) = item.as_object_mut() {
+                    obj.insert("pending_qty".into(), json!(r.get::<_, f64>(8)?));
+                    obj.insert("hold_stock_qty".into(), json!(r.get::<_, f64>(9)?));
+                }
+            }
+            Ok(item)
         })
         .map_err(LanSyncError::db)?;
     let mut items = Vec::new();
@@ -758,6 +773,46 @@ fn build_sale(conn: &Connection, sync_id: &str) -> LanResult<Value> {
     }
     if let Some(obj) = payload.as_object_mut() {
         obj.insert("items".into(), Value::Array(items));
+    }
+    if has_column(conn, "sales", "acopio") {
+        let acopio: i64 = conn
+            .query_row(
+                "SELECT COALESCE(acopio, 0) FROM sales WHERE id = ?1",
+                [sale_id],
+                |r| r.get(0),
+            )
+            .unwrap_or(0);
+        if let Some(obj) = payload.as_object_mut() {
+            obj.insert("acopio".into(), json!(acopio));
+        }
+    }
+    if conn.prepare("SELECT 1 FROM sale_dispatches LIMIT 0").is_ok() {
+        let mut d_stmt = conn
+            .prepare(
+                "SELECT d.sync_id, si.sync_id, d.qty, d.stock_qty, d.created_at, d.user_id
+                   FROM sale_dispatches d
+                   JOIN sale_items si ON si.id = d.sale_item_id
+                  WHERE d.sale_id = ?1
+                  ORDER BY d.id",
+            )
+            .map_err(LanSyncError::db)?;
+        let dispatches = d_stmt
+            .query_map([sale_id], |r| {
+                Ok(json!({
+                    "sync_id": r.get::<_, Option<String>>(0)?,
+                    "item_sync_id": r.get::<_, Option<String>>(1)?,
+                    "qty": r.get::<_, f64>(2)?,
+                    "stock_qty": r.get::<_, f64>(3)?,
+                    "created_at": r.get::<_, String>(4)?,
+                    "user_id": r.get::<_, Option<i64>>(5)?,
+                }))
+            })
+            .map_err(LanSyncError::db)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(LanSyncError::db)?;
+        if let Some(obj) = payload.as_object_mut() {
+            obj.insert("dispatches".into(), Value::Array(dispatches));
+        }
     }
     if has_column(conn, "sales", "resource_id") {
         let resource_sync_id: Option<String> = conn

@@ -40,6 +40,24 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.96",
+    date: "2026-12-28",
+    items: [
+      {
+        kind: "nuevo",
+        text: "En Reportes, la hoja Despacho muestra lo que salió en la semana o el mes: precio de venta, costo y ganancia, aunque esté en cuenta corriente.",
+        to: "/reportes",
+        when: (ctx) => ctx.features.reports,
+      },
+      {
+        kind: "nuevo",
+        text: "Si activás Acopio en Configuración, el cliente puede pagar y dejar la mercadería. El stock baja cuando se la lleva.",
+        to: "/admin",
+        when: (ctx) => ctx.features.pos && ctx.features.stock,
+      },
+    ],
+  },
+  {
     version: "1.3.95",
     date: "2026-12-28",
     items: [

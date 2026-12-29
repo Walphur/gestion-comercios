@@ -41,6 +41,8 @@ export interface SaleItemInput {
   sale_mode?: BagLooseMode | null;
   /** Snapshot de garantía en meses. */
   warranty_months?: number | null;
+  /** El cliente paga y deja la mercadería en el local. El stock baja al despachar. */
+  hold_acopio?: boolean;
 }
 
 type SideDeduction = { product_id: number; qty: number };
@@ -209,6 +211,12 @@ export async function recordSaleWithinTransaction(
   if (onAccount > 0.004 && !sale.customer_id) {
     throw new Error("Seleccioná un cliente para vender a cuenta corriente.");
   }
+  const { acopioEnabled, insertDispatch } = await import("./acopio");
+  const acopioOn = await acopioEnabled();
+  const wantsHold = acopioOn && sale.items.some((it) => it.hold_acopio && it.product_id != null && !it.sale_mode);
+  if (wantsHold && !sale.customer_id) {
+    throw new Error("Seleccioná un cliente para dejar mercadería en acopio.");
+  }
   if (onAccount > 0.004 && sale.customer_id) {
     await assertCreditAvailable(sale.customer_id, onAccount);
   }
@@ -273,11 +281,19 @@ export async function recordSaleWithinTransaction(
   const { saveChecksForSale } = await import("./receivedChecks");
   await saveChecksForSale(saleId, sale.customer_id ?? null, paymentLines, sale.checks);
 
+  let heldAny = false;
   for (const it of sale.items) {
     const stockQty = it.stock_qty ?? it.qty;
     const saleMode = it.sale_mode === "bag" || it.sale_mode === "loose" ? it.sale_mode : null;
+    const hold =
+      acopioOn &&
+      Boolean(it.hold_acopio) &&
+      it.product_id != null &&
+      !saleMode &&
+      stockQty !== 0;
     let bagsOpened = 0;
     const itemSyncId = crypto.randomUUID().replace(/-/g, "");
+    const deductedStock = saleMode ? (saleMode === "bag" ? it.qty : 0) : hold ? 0 : stockQty;
 
     if (saleMode && it.product_id != null) {
       const result = await deductBagLooseForSale(
@@ -290,11 +306,12 @@ export async function recordSaleWithinTransaction(
       bagsOpened = result.bagsOpened;
     }
 
-    await db.execute(
+    const inserted = await db.execute(
       `INSERT INTO sale_items
          (sale_id, product_id, variant_id, name, qty, unit_price, discount_pct, line_total,
-          stock_qty, sync_id, side_json, sale_mode, bags_opened, warranty_months)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+          stock_qty, sync_id, side_json, sale_mode, bags_opened, warranty_months,
+          pending_qty, hold_stock_qty)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
       [
         saleId,
         it.product_id,
@@ -304,7 +321,7 @@ export async function recordSaleWithinTransaction(
         it.unit_price,
         it.discount_pct,
         it.line_total,
-        saleMode ? (saleMode === "bag" ? it.qty : 0) : stockQty,
+        deductedStock,
         itemSyncId,
         it.side_json ?? null,
         saleMode,
@@ -312,10 +329,15 @@ export async function recordSaleWithinTransaction(
         it.warranty_months != null && it.warranty_months > 0
           ? Math.round(it.warranty_months)
           : null,
+        hold ? it.qty : 0,
+        hold ? stockQty : 0,
       ],
     );
+    const itemId = Number(inserted.lastInsertId);
 
-    if (saleMode) {
+    if (hold) {
+      heldAny = true;
+    } else if (saleMode) {
       // Stock ya descontado arriba.
     } else if (it.variant_id != null) {
       await db.execute("UPDATE product_variants SET stock = stock - $1 WHERE id = $2", [
@@ -332,7 +354,19 @@ export async function recordSaleWithinTransaction(
     } else if (it.product_id != null && stockQty !== 0) {
       await deductStockForSale(it.product_id, stockQty, saleId, sale.user_id ?? null);
     }
+    if (!hold) {
+      await insertDispatch({
+        saleId,
+        saleItemId: itemId,
+        qty: it.qty,
+        stockQty: deductedStock,
+        userId: sale.user_id ?? null,
+      });
+    }
     await deductSides(it.side_json, it.qty, saleId, sale.user_id ?? null);
+  }
+  if (heldAny) {
+    await db.execute("UPDATE sales SET acopio = 1 WHERE id = $1", [saleId]);
   }
 
   if (onAccount > 0.004 && sale.customer_id) {
@@ -689,6 +723,13 @@ export async function updateSale(
     const sale = sales[0];
     if (!sale) throw new Error("Venta no encontrada.");
     if (sale.voided) throw new Error("No se puede editar una venta anulada.");
+    const acopioRows = await db.select<{ acopio: number }[]>(
+      "SELECT COALESCE(acopio, 0) AS acopio FROM sales WHERE id = $1",
+      [saleId],
+    );
+    if (acopioRows[0]?.acopio) {
+      throw new Error("Esta venta tiene mercadería en acopio. Despachala o anulala; no se corrige desde acá.");
+    }
     if (input.items.length === 0) throw new Error("La venta debe tener al menos un producto.");
     const { assertSaleChecksEditable } = await import("./receivedChecks");
     await assertSaleChecksEditable(saleId, input.total, sale.total, input.payment_method, sale.payment_method);
@@ -870,6 +911,8 @@ export async function updateSale(
     await replaceSalePayments(saleId, paymentLines);
     const { cancelOpenChecksIfPaymentChanged } = await import("./receivedChecks");
     await cancelOpenChecksIfPaymentChanged(saleId, method);
+    const { refreshImmediateDispatches } = await import("./acopio");
+    await refreshImmediateDispatches(saleId);
   });
 }
 

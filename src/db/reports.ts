@@ -867,6 +867,134 @@ export async function getPeriodProfit(
   return { revenue, cost, profit, margin_pct };
 }
 
+export interface DispatchProductRow {
+  name: string;
+  qty: number;
+  revenue: number;
+  cost: number;
+  profit: number;
+}
+
+export interface DispatchDayRow {
+  day: string;
+  revenue: number;
+  cost: number;
+  profit: number;
+}
+
+export interface DispatchReport {
+  revenue: number;
+  cost: number;
+  profit: number;
+  margin_pct: number;
+  units: number;
+  /** Parte de lo despachado que quedó en cuenta corriente. */
+  on_account: number;
+  byProduct: DispatchProductRow[];
+  byDay: DispatchDayRow[];
+}
+
+async function dispatchPeriodFilter(
+  window: ReportWindow,
+  scope: ReportScope,
+): Promise<{ clause: string; params: (string | number)[] }> {
+  const params: (string | number)[] = [];
+  const parts = windowParts(window);
+  let clause = `s.voided = 0 AND ${windowClause(
+    typeof window === "number" ? window : { ...window, userId: null },
+    "d.",
+    params,
+  )}`;
+  if (parts.userId != null) {
+    params.push(parts.userId);
+    clause += ` AND s.user_id = $${params.length}`;
+  }
+  if (scope === "local") {
+    const code = await getLocalDeviceCode();
+    if (code) {
+      params.push(code);
+      clause += ` AND s.device_code = $${params.length}`;
+    }
+  }
+  return { clause, params };
+}
+
+const DISPATCH_SHARE_SQL = `(CASE WHEN si.qty = 0 THEN 0 ELSE d.qty / si.qty END)`;
+
+/** Lo que salió del local en el período: al precio de venta, al costo y la ganancia. */
+export async function getDispatchReport(
+  window: ReportWindow = 30,
+  scope: ReportScope = "consolidado",
+): Promise<DispatchReport> {
+  const db = await getDb();
+  const { clause, params } = await dispatchPeriodFilter(window, scope);
+  const totals = await db.select<{ revenue: number; cost: number; units: number; on_account: number }[]>(
+    `SELECT
+       COALESCE(SUM(${DISPATCH_SHARE_SQL} * si.line_total), 0) AS revenue,
+       COALESCE(SUM(${DISPATCH_SHARE_SQL} * ${SALE_ITEM_ESTIMATED_COST_SQL}), 0) AS cost,
+       COALESCE(SUM(d.qty), 0) AS units,
+       COALESCE(SUM(
+         CASE WHEN s.total > 0.004 THEN
+           (${DISPATCH_SHARE_SQL} * si.line_total) / s.total * COALESCE((
+             SELECT SUM(sp.amount) FROM sale_payments sp
+              WHERE sp.sale_id = s.id
+                AND lower(sp.payment_method) IN ('fiado', 'cuenta_corriente')
+           ), CASE WHEN lower(s.payment_method) IN ('fiado', 'cuenta_corriente') THEN s.total ELSE 0 END)
+         ELSE 0 END
+       ), 0) AS on_account
+     FROM sale_dispatches d
+     JOIN sale_items si ON si.id = d.sale_item_id
+     JOIN sales s ON s.id = d.sale_id
+     LEFT JOIN products p ON p.id = si.product_id
+     WHERE ${clause}`,
+    params,
+  );
+  const byProduct = await db.select<DispatchProductRow[]>(
+    `SELECT si.name AS name,
+            COALESCE(SUM(d.qty), 0) AS qty,
+            COALESCE(SUM(${DISPATCH_SHARE_SQL} * si.line_total), 0) AS revenue,
+            COALESCE(SUM(${DISPATCH_SHARE_SQL} * ${SALE_ITEM_ESTIMATED_COST_SQL}), 0) AS cost,
+            COALESCE(SUM(${DISPATCH_SHARE_SQL} * si.line_total), 0)
+              - COALESCE(SUM(${DISPATCH_SHARE_SQL} * ${SALE_ITEM_ESTIMATED_COST_SQL}), 0) AS profit
+       FROM sale_dispatches d
+       JOIN sale_items si ON si.id = d.sale_item_id
+       JOIN sales s ON s.id = d.sale_id
+       LEFT JOIN products p ON p.id = si.product_id
+      WHERE ${clause}
+      GROUP BY si.name
+      ORDER BY revenue DESC`,
+    params,
+  );
+  const byDay = await db.select<DispatchDayRow[]>(
+    `SELECT date(d.created_at) AS day,
+            COALESCE(SUM(${DISPATCH_SHARE_SQL} * si.line_total), 0) AS revenue,
+            COALESCE(SUM(${DISPATCH_SHARE_SQL} * ${SALE_ITEM_ESTIMATED_COST_SQL}), 0) AS cost,
+            COALESCE(SUM(${DISPATCH_SHARE_SQL} * si.line_total), 0)
+              - COALESCE(SUM(${DISPATCH_SHARE_SQL} * ${SALE_ITEM_ESTIMATED_COST_SQL}), 0) AS profit
+       FROM sale_dispatches d
+       JOIN sale_items si ON si.id = d.sale_item_id
+       JOIN sales s ON s.id = d.sale_id
+       LEFT JOIN products p ON p.id = si.product_id
+      WHERE ${clause}
+      GROUP BY date(d.created_at)
+      ORDER BY day`,
+    params,
+  );
+  const revenue = totals[0]?.revenue ?? 0;
+  const cost = totals[0]?.cost ?? 0;
+  const profit = revenue - cost;
+  return {
+    revenue,
+    cost,
+    profit,
+    margin_pct: revenue > 0 ? (profit / revenue) * 100 : 0,
+    units: totals[0]?.units ?? 0,
+    on_account: totals[0]?.on_account ?? 0,
+    byProduct,
+    byDay,
+  };
+}
+
 export async function getPeriodTotals(
   days: ReportWindow = 30,
   scope: ReportScope = "consolidado",

@@ -31,6 +31,7 @@ import {
   Handshake,
   Landmark,
   ScrollText,
+  Warehouse,
   CircleHelp,
   ChevronDown,
   Smartphone,
@@ -84,6 +85,7 @@ const CATALOGO_ROUTES_DEFAULT = [
   "/productos?vista=servicios",
   "/celulares",
   "/stock",
+  "/acopio",
   "/proveedores",
   "/clientes",
   "/planes-gym",
@@ -217,7 +219,7 @@ function sessionRoleHint(user: AuthUser, elevatedAdmin: boolean): string | null 
 
 /** Secciones que ve este usuario según rubro, plan y permisos (menú lateral y barra del celular). */
 export function useNavModel() {
-  const { rubroDef, features, isProModuleActive, phoneStore, tablesEnabled, kitchenEnabled, checksEnabled } =
+  const { rubroDef, features, isProModuleActive, phoneStore, tablesEnabled, kitchenEnabled, checksEnabled, acopioEnabled } =
     useAppConfig();
   const { can, canViewStock } = useAuth();
   const entitlements = usePlanEntitlements();
@@ -276,6 +278,9 @@ export function useNavModel() {
         ...(kitchenEnabled ? [{ to: "/cocina", label: "Cocina", icon: ChefHat }] : []),
       ];
     }
+    if (item.to === "/stock" && acopioEnabled) {
+      return [item, { to: "/acopio", label: "Acopio", icon: Warehouse, feature: "stock" as const }];
+    }
     if (item.to === "/productos" && phoneStore) {
       return [item, { to: "/celulares", label: "Celulares", icon: Smartphone }];
     }
@@ -303,6 +308,7 @@ export function useNavModel() {
             "/ventas",
             "/productos",
             "/stock",
+            "/acopio",
             "/proveedores",
             "/caja",
             "/cheques",
@@ -318,6 +324,7 @@ export function useNavModel() {
           (item) =>
             ![
               "/stock",
+              "/acopio",
               "/proveedores",
               "/gastos",
               "/tesoreria",

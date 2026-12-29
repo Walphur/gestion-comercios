@@ -194,5 +194,6 @@ Carpetas: apps, branding, docs, public, scripts, src, src-tauri, tests, updater,
 - 2026-12-27 — Publicado v1.3.94: Sanluiseña opcional, cuenta por transferencia y textos de cuenta corriente. El portal del dueño recibe cuenta_corriente en el resumen. Workers walqo-web d09224c3, license-api c4bb3edd y catalogo-movil aafd5497.
 - 2026-12-28 — El punto de venta permite cobrar un artículo escribiendo el nombre y el precio, sin cargarlo en Productos y sin mover stock. También se puede sumar al editar una venta. Changelog 1.3.95. Sin publicar.
 - 2026-12-28 — Publicado v1.3.95: venta sin producto en el punto de venta. El panel de licencias borra también el historial de cambios. Workers walqo-web y license-api.
+- 2026-12-28 — Acopio queda apagado de entrada. Si se activa, el cobro no baja el stock hasta despachar; Reportes Despacho cuenta lo que salió, cobre o quede en cuenta. Changelog 1.3.96. Sin publicar.
 <!-- walplan:decisions:end -->
 

@@ -21,6 +21,7 @@ import CashSession from "./pages/CashSession";
 import Expenses from "./pages/Expenses";
 import Treasury from "./pages/Treasury";
 import Checks from "./pages/Checks";
+import Acopio from "./pages/Acopio";
 import AuditLog from "./pages/AuditLog";
 import Stock from "./pages/Stock";
 import Suppliers from "./pages/Suppliers";
@@ -110,6 +111,13 @@ function ChecksGated({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+function AcopioGated({ children }: { children: ReactNode }) {
+  const { acopioEnabled, features } = useAppConfig();
+  if (!features.stock) return <Navigate to="/" replace />;
+  if (!acopioEnabled) return <Navigate to="/" replace />;
+  return <StockGated>{children}</StockGated>;
+}
+
 function PhoneStoreGated({ children }: { children: ReactNode }) {
   const { phoneStore, features } = useAppConfig();
   if (!phoneStore || !features.products) return <Navigate to="/" replace />;
@@ -188,6 +196,14 @@ function Shell() {
           <Route path="ventas" element={<Gated feature="pos"><Sales /></Gated>} />
           <Route path="productos" element={<Gated feature="products"><Products /></Gated>} />
           <Route path="stock" element={<StockGated><Stock /></StockGated>} />
+          <Route
+            path="acopio"
+            element={
+              <AcopioGated>
+                <Acopio />
+              </AcopioGated>
+            }
+          />
           <Route
             path="proveedores"
             element={

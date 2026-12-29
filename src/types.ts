@@ -319,6 +319,8 @@ export interface Sale {
   table_zone?: string | null;
   table_guests?: number | null;
   table_waiter_name?: string | null;
+  /** 1 si parte de la venta quedó en el local y todavía no se despachó. */
+  acopio?: number | null;
 }
 
 export type QuoteStatus = "draft" | "sent" | "approved" | "rejected" | "converted";

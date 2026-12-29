@@ -9,6 +9,7 @@ import {
 } from "react";
 import { getAllSettings, getSetting, setSetting } from "../db/settings";
 import { CHECKS_ENABLED_SETTING } from "../lib/checks";
+import { ACOPIO_ENABLED_SETTING } from "../lib/acopio";
 import { SANLUISENA_ENABLED_SETTING, TRANSFER_ACCOUNT_SETTING } from "../lib/paymentOptions";
 import { setActiveCreditRubro } from "../config/creditLabels";
 import { ensureSuggestedCategories } from "../db/categories";
@@ -77,6 +78,9 @@ interface AppConfigValue {
   /** Al cobrar por transferencia se elige a qué cuenta entra. */
   transferAccountChoice: boolean;
   setTransferAccountChoice: (on: boolean) => Promise<void>;
+  /** El cliente puede pagar y dejar la mercadería. El stock baja al despachar. */
+  acopioEnabled: boolean;
+  setAcopioEnabled: (on: boolean) => Promise<void>;
   /** Subtipo de gastronomía (plantilla); null si no es gastro o no eligió. */
   gastroSubtype: GastroSubtype | null;
   /** Aplica plantilla del subtipo. force=true reescribe switches. */
@@ -116,6 +120,7 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
   const [checksEnabled, setChecksEnabledState] = useState(false);
   const [sanluisenaEnabled, setSanluisenaEnabledState] = useState(false);
   const [transferAccountChoice, setTransferAccountChoiceState] = useState(false);
+  const [acopioEnabled, setAcopioEnabledState] = useState(false);
   setActiveCreditRubro(rubro);
   const [gastroSubtypeState, setGastroSubtypeState] = useState<GastroSubtype | null>(null);
 
@@ -180,6 +185,7 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
       setChecksEnabledState(s[CHECKS_ENABLED_SETTING] === "1");
       setSanluisenaEnabledState(s[SANLUISENA_ENABLED_SETTING] === "1");
       setTransferAccountChoiceState(s[TRANSFER_ACCOUNT_SETTING] === "1");
+      setAcopioEnabledState(s[ACOPIO_ENABLED_SETTING] === "1");
       setGastroSubtypeState(
         r === "gastronomia" ? resolveGastroSubtype(s[GASTRO_SUBTYPE_SETTING]) : null,
       );
@@ -329,6 +335,11 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
     setSanluisenaEnabledState(on);
   }, []);
 
+  const setAcopioEnabled = useCallback(async (on: boolean) => {
+    await setSetting(ACOPIO_ENABLED_SETTING, on ? "1" : "0");
+    setAcopioEnabledState(on);
+  }, []);
+
   const setTransferAccountChoice = useCallback(async (on: boolean) => {
     if (on) {
       const { ensureDefaultTreasury } = await import("../db/treasury");
@@ -393,6 +404,8 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
       setSanluisenaEnabled,
       transferAccountChoice,
       setTransferAccountChoice,
+      acopioEnabled,
+      setAcopioEnabled,
       gastroSubtype: rubro === "gastronomia" ? gastroSubtypeState : null,
       setGastroSubtype,
       setRubro,
@@ -431,6 +444,8 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
     setSanluisenaEnabled,
     transferAccountChoice,
     setTransferAccountChoice,
+    acopioEnabled,
+    setAcopioEnabled,
     gastroSubtypeState,
     setGastroSubtype,
     setRubro,

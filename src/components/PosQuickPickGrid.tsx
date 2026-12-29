@@ -14,6 +14,8 @@ interface Props {
   onPick: (product: Product) => void;
   /** Solo gastronomía carga el menú del día (evita consultar 200 productos en otros rubros). */
   showDailyMenu?: boolean;
+  /** Stock vendido que sigue en el local y no se puede volver a vender. */
+  heldByProduct?: Record<number, number>;
 }
 
 function ProductTile({
@@ -21,11 +23,13 @@ function ProductTile({
   currency,
   onPick,
   badge,
+  held = 0,
 }: {
   product: Product;
   currency: string;
   onPick: (p: Product) => void;
   badge?: ReactNode;
+  held?: number;
 }) {
   return (
     <button
@@ -60,7 +64,9 @@ function ProductTile({
                 ? "Al momento"
                 : product.has_variants
                   ? "Variantes"
-                  : `Stock ${formatQty(product.stock)}`}
+                  : held > 0
+                    ? `Stock ${formatQty(Math.max(0, product.stock - held))} · ${formatQty(held)} en acopio`
+                    : `Stock ${formatQty(product.stock)}`}
           </p>
         </div>
       </div>
@@ -74,6 +80,7 @@ export default function PosQuickPickGrid({
   currency,
   onPick,
   showDailyMenu = true,
+  heldByProduct = {},
 }: Props) {
   const [dailyMenu, setDailyMenu] = useState<Product[]>([]);
   useEffect(() => {
@@ -112,7 +119,13 @@ export default function PosQuickPickGrid({
           </h3>
           <div className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,13.5rem),1fr))] gap-3">
             {dailyMenu.map((p) => (
-              <ProductTile key={`daily-${p.id}`} product={p} currency={currency} onPick={onPick} />
+              <ProductTile
+                key={`daily-${p.id}`}
+                product={p}
+                currency={currency}
+                onPick={onPick}
+                held={heldByProduct[p.id] ?? 0}
+              />
             ))}
           </div>
         </section>
@@ -130,6 +143,7 @@ export default function PosQuickPickGrid({
                 product={p}
                 currency={currency}
                 onPick={onPick}
+                held={heldByProduct[p.id] ?? 0}
                 badge={
                   <span className="absolute right-2 top-2 text-amber-500">
                     <Star size={14} className="fill-current" />
@@ -148,7 +162,13 @@ export default function PosQuickPickGrid({
           </h3>
           <div className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,13.5rem),1fr))] gap-3">
             {topSellers.map((p) => (
-              <ProductTile key={p.id} product={p} currency={currency} onPick={onPick} />
+              <ProductTile
+                key={p.id}
+                product={p}
+                currency={currency}
+                onPick={onPick}
+                held={heldByProduct[p.id] ?? 0}
+              />
             ))}
           </div>
         </section>

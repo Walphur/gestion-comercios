@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bike, BookOpen, MessageCircle, QrCode, Scale, ScrollText, Share2, Smartphone } from "lucide-react";
+import { Bike, BookOpen, MessageCircle, QrCode, Scale, ScrollText, Share2, Smartphone, Warehouse } from "lucide-react";
 import AdminTransferAccountsCard from "./AdminTransferAccountsCard";
 import { creditText } from "../../config/creditLabels";
 import { Button, Card, Input, SegmentToggle, Select, Switch } from "../ui";
@@ -32,7 +32,7 @@ interface Props {
 }
 
 export default function AdminPosPanel({ onFlash }: Props) {
-  const { rubroDef, checksEnabled, setChecksEnabled, sanluisenaEnabled, setSanluisenaEnabled, features } =
+  const { rubroDef, checksEnabled, setChecksEnabled, sanluisenaEnabled, setSanluisenaEnabled, acopioEnabled, setAcopioEnabled, features } =
     useAppConfig();
   const isGastronomia = rubroDef.id === "gastronomia";
   const [shareAfterSale, setShareAfterSale] = useState(false);
@@ -121,6 +121,30 @@ export default function AdminPosPanel({ onFlash }: Props) {
           onLabel="Siempre al cobrar"
         />
       </Card>
+
+      {features.pos && features.stock ? (
+        <Card>
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <h3 className="mb-1 flex items-center gap-2 text-base font-semibold text-ink">
+                <Warehouse size={18} className="text-brand-600 dark:text-brand-300" />
+                Acopio de mercadería
+              </h3>
+              <p className="text-sm text-ink-muted">
+                Para corralón y ferretería. El cliente puede pagar y dejar lo comprado en el local. El stock baja
+                cuando se lo lleva, y en Reportes la hoja Despacho cuenta lo que salió, cobrado o en cuenta.
+              </p>
+            </div>
+            <Switch
+              label="Acopio de mercadería"
+              checked={acopioEnabled}
+              onChange={(on) =>
+                setAcopioEnabled(on).then(() => onFlash(on ? "Acopio activado" : "Acopio desactivado"))
+              }
+            />
+          </div>
+        </Card>
+      ) : null}
 
       {features.pos ? (
         <Card>

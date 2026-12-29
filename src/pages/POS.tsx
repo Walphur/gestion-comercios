@@ -147,6 +147,7 @@ import { isTransferMethod, SANLUISENA_METHOD } from "../lib/paymentOptions";
 import type { SalePaymentLine } from "../db/salePayments";
 import PosModifierModal from "../components/PosModifierModal";
 import PosFreeSaleModal, { isFreeCartProduct, type FreeSaleDraft } from "../components/PosFreeSaleModal";
+import { listHeldStock, type HeldStock } from "../db/acopio";
 import type { ProductModifier } from "../db/modifiers";
 import { isEmpanadaProduct } from "../lib/empanadaCook";
 import { listProductModifiers } from "../db/modifiers";
@@ -187,6 +188,8 @@ interface CartItem {
   bagLooseMode?: BagLooseMode | null;
   /** Nombre y precio escritos en el momento, sin producto del catálogo. */
   freeSale?: boolean;
+  /** El cliente paga y deja esta línea en el local. */
+  holdAcopio?: boolean;
 }
 
 function cartLineIsFree(i: CartItem): boolean {
@@ -504,6 +507,7 @@ export default function POS() {
     kitchenEnabled,
     checksEnabled,
     sanluisenaEnabled,
+    acopioEnabled,
   } = useAppConfig();
   const { user, canViewStock } = useAuth();
   const { mercadoPago } = usePlanEntitlements();
@@ -530,6 +534,7 @@ export default function POS() {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [results, setResults] = useState<Product[]>([]);
   const [cart, setCart] = useState<CartItem[]>(() => initialActiveDraft.cart);
+  const [heldStock, setHeldStock] = useState<HeldStock>({ product: {}, variant: {} });
   const [globalDiscount, setGlobalDiscount] = useState(() => initialActiveDraft.globalDiscount);
   const [globalTargetTotal, setGlobalTargetTotal] = useState<number | null>(
     () => initialActiveDraft.globalTargetTotal,
@@ -1054,6 +1059,16 @@ export default function POS() {
     catalogFilters.supplierId !== "";
 
   const showQuickPick = !scan.trim() && !hasCatalogFilter && results.length === 0;
+
+  const reloadHeldStock = useCallback(() => {
+    listHeldStock()
+      .then(setHeldStock)
+      .catch(() => setHeldStock({ product: {}, variant: {} }));
+  }, []);
+
+  useEffect(() => {
+    reloadHeldStock();
+  }, [reloadHeldStock]);
 
   useEffect(() => {
     const seq = ++searchSeqRef.current;
@@ -1972,6 +1987,55 @@ export default function POS() {
         return;
       }
     }
+    if (acopioEnabled && cart.some((i) => i.holdAcopio && !cartLineIsFree(i) && !i.bagLooseMode && !i.unit)) {
+      if (!features.customers || customerId === "") {
+        showUserError("Seleccioná un cliente para dejar mercadería en el local.", "Falta el cliente");
+        return;
+      }
+    }
+    const heldNow = await listHeldStock().catch(() => heldStock);
+    const hasHeld =
+      Object.keys(heldNow.product).length > 0 || Object.keys(heldNow.variant).length > 0;
+    if (acopioEnabled || hasHeld) {
+      const held = heldNow;
+      const needByProduct = new Map<number, number>();
+      const needByVariant = new Map<number, number>();
+      for (const line of cart) {
+        if (cartLineIsFree(line) || line.unit || line.bagLooseMode) continue;
+        if (line.product.track_stock === 0 && !line.product.is_kit) continue;
+        const need = line.qty * line.stockFactor;
+        if (line.variant) {
+          needByVariant.set(line.variant.id, (needByVariant.get(line.variant.id) ?? 0) + need);
+        } else {
+          needByProduct.set(line.product.id, (needByProduct.get(line.product.id) ?? 0) + need);
+        }
+      }
+      for (const line of cart) {
+        if (cartLineIsFree(line) || line.unit || line.bagLooseMode) continue;
+        if (line.variant) {
+          const reserved = held.variant[line.variant.id] ?? 0;
+          const need = needByVariant.get(line.variant.id) ?? 0;
+          if ((acopioEnabled || reserved > 0) && need - (line.variant.stock - reserved) > 1e-6) {
+            showUserError(
+              `«${line.label}» tiene ${formatQty(Math.max(0, line.variant.stock - reserved))} para vender. El resto está en acopio.`,
+              "Stock en acopio",
+            );
+            return;
+          }
+        } else if (line.product.track_stock !== 0 || line.product.is_kit) {
+          const reserved = held.product[line.product.id] ?? 0;
+          if (line.product.is_kit && reserved <= 0) continue;
+          const need = needByProduct.get(line.product.id) ?? 0;
+          if ((!line.product.is_kit || reserved > 0) && need - (line.product.stock - reserved) > 1e-6 && (acopioEnabled || reserved > 0)) {
+            showUserError(
+              `«${line.product.name}» tiene ${formatQty(Math.max(0, line.product.stock - reserved))} para vender. El resto está en acopio.`,
+              "Stock en acopio",
+            );
+            return;
+          }
+        }
+      }
+    }
     if (total < 0) {
       showUserError("El usado vale más que lo que se vende. Bajá el valor de toma.", "Toma de usado");
       return;
@@ -2106,6 +2170,9 @@ export default function POS() {
             i.product.warranty_months,
             warrantyDefault,
             { hasProduct: !freeLine, isLabor: false },
+          ),
+          hold_acopio: Boolean(
+            acopioEnabled && i.holdAcopio && !freeLine && !i.bagLooseMode && !i.unit && i.product.id > 0,
           ),
           side_json: (() => {
             const sides = i.modifiers
@@ -2272,6 +2339,7 @@ export default function POS() {
 
     setCheckoutOpen(false);
     setCart([]);
+    reloadHeldStock();
     setTradeIn(null);
     setGlobalDiscount(0);
     setGlobalTargetTotal(null);
@@ -2421,6 +2489,9 @@ export default function POS() {
     chequePayAmount,
     transferAccountId,
     transferAccounts,
+    acopioEnabled,
+    heldStock,
+    reloadHeldStock,
   ]);
 
   const completeSale = useCallback(
@@ -2823,6 +2894,7 @@ export default function POS() {
                 topSellers={quickPick.topSellers}
                 currency={currency}
                 showDailyMenu={rubroDef.id === "gastronomia"}
+                heldByProduct={heldStock.product}
                 onPick={(p) => void addProduct(p)}
               />
             )
@@ -2881,7 +2953,9 @@ export default function POS() {
                               ? "Con variantes"
                               : productSellsLoose(p)
                                 ? formatBagLooseStock(p.stock, p.open_bag_kg ?? 0, formatQty)
-                                : `Stock: ${formatQty(p.stock)}`}
+                                : (heldStock.product[p.id] ?? 0) > 0
+                                  ? `Stock: ${formatQty(Math.max(0, p.stock - (heldStock.product[p.id] ?? 0)))} · ${formatQty(heldStock.product[p.id] ?? 0)} en acopio`
+                                  : `Stock: ${formatQty(p.stock)}`}
                       </p>
                     )}
                   </div>
@@ -3234,6 +3308,62 @@ export default function POS() {
                 />
               )}
             </div>
+
+            {acopioEnabled && cart.some((i) => !cartLineIsFree(i) && !i.bagLooseMode && !i.unit && i.product.id > 0) ? (
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-ink">Qué se lleva ahora</p>
+                <p className="text-xs text-ink-muted">
+                  Si deja algo en el local, el stock baja cuando lo despachás desde Acopio. Hace falta un cliente.
+                </p>
+                <ul className="space-y-2">
+                  {cart
+                    .filter((i) => !cartLineIsFree(i) && !i.bagLooseMode && !i.unit && i.product.id > 0)
+                    .map((i) => (
+                      <li key={i.key} className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                        <span className="min-w-0 truncate text-sm text-ink">{i.label}</span>
+                        <div className="flex shrink-0 gap-2">
+                          <button
+                            type="button"
+                            className={`min-h-11 rounded-xl border px-3 text-sm ${
+                              !i.holdAcopio
+                                ? "border-brand-500 bg-brand-50 text-brand-800 dark:bg-brand-950 dark:text-brand-100"
+                                : "border-[var(--color-panel-border)] text-ink"
+                            }`}
+                            aria-pressed={!i.holdAcopio}
+                            onClick={() =>
+                              setCart((prev) =>
+                                prev.map((line) =>
+                                  line.key === i.key ? { ...line, holdAcopio: false } : line,
+                                ),
+                              )
+                            }
+                          >
+                            Se lo lleva
+                          </button>
+                          <button
+                            type="button"
+                            className={`min-h-11 rounded-xl border px-3 text-sm ${
+                              i.holdAcopio
+                                ? "border-brand-500 bg-brand-50 text-brand-800 dark:bg-brand-950 dark:text-brand-100"
+                                : "border-[var(--color-panel-border)] text-ink"
+                            }`}
+                            aria-pressed={Boolean(i.holdAcopio)}
+                            onClick={() =>
+                              setCart((prev) =>
+                                prev.map((line) =>
+                                  line.key === i.key ? { ...line, holdAcopio: true } : line,
+                                ),
+                              )
+                            }
+                          >
+                            Queda acá
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            ) : null}
 
             {chargingWebOrder && isWebOrderPaid(chargingWebOrder) ? (
               <div className="min-w-0">
@@ -4068,7 +4198,7 @@ export default function POS() {
           {picker?.variants.map((v) => (
             <button
               key={v.id}
-              disabled={v.stock <= 0}
+              disabled={v.stock - (heldStock.variant[v.id] ?? 0) <= 0}
               onClick={() => {
                 void (async () => {
                   if (!picker) return;
@@ -4097,7 +4227,11 @@ export default function POS() {
                 {formatMoney(v.price ?? picker.product.price, currency)}
               </p>
               {canViewStock ? (
-                <p className="text-xs text-ink-muted">Stock: {formatQty(v.stock)}</p>
+                <p className="text-xs text-ink-muted">
+                  {(heldStock.variant[v.id] ?? 0) > 0
+                    ? `Stock: ${formatQty(Math.max(0, v.stock - (heldStock.variant[v.id] ?? 0)))} · ${formatQty(heldStock.variant[v.id] ?? 0)} en acopio`
+                    : `Stock: ${formatQty(v.stock)}`}
+                </p>
               ) : null}
             </button>
           ))}

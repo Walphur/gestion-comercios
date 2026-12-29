@@ -1029,7 +1029,9 @@ fn apply_sale(conn: &Connection, event: &SyncEvent) -> LanResult<()> {
                 .optional()
                 .map_err(LanSyncError::db)?;
 
-            if let Some(iid) = exists {
+            let pending_qty = item.get("pending_qty").and_then(|v| v.as_f64()).unwrap_or(0.0);
+            let hold_stock_qty = item.get("hold_stock_qty").and_then(|v| v.as_f64()).unwrap_or(0.0);
+            let item_id = if let Some(iid) = exists {
                 conn.execute(
                     "UPDATE sale_items SET sale_id = ?1, product_id = ?2, name = ?3, qty = ?4,
                      unit_price = ?5, discount_pct = ?6, line_total = ?7, stock_qty = ?8
@@ -1047,6 +1049,7 @@ fn apply_sale(conn: &Connection, event: &SyncEvent) -> LanResult<()> {
                     ],
                 )
                 .map_err(LanSyncError::db)?;
+                iid
             } else {
                 conn.execute(
                     "INSERT INTO sale_items (sale_id, product_id, name, qty, unit_price, discount_pct, line_total, stock_qty, sync_id)
@@ -1062,6 +1065,57 @@ fn apply_sale(conn: &Connection, event: &SyncEvent) -> LanResult<()> {
                         stock_qty,
                         item_sync
                     ],
+                )
+                .map_err(LanSyncError::db)?;
+                conn.last_insert_rowid()
+            };
+            if has_column(conn, "sale_items", "pending_qty") {
+                conn.execute(
+                    "UPDATE sale_items SET pending_qty = ?1, hold_stock_qty = ?2 WHERE id = ?3",
+                    params![pending_qty, hold_stock_qty, item_id],
+                )
+                .map_err(LanSyncError::db)?;
+            }
+        }
+    }
+
+    if has_column(conn, "sales", "acopio") {
+        if let Some(acopio) = p.get("acopio").and_then(|v| v.as_i64()) {
+            conn.execute(
+                "UPDATE sales SET acopio = ?1 WHERE id = ?2",
+                params![acopio, sale_id],
+            )
+            .map_err(LanSyncError::db)?;
+        }
+    }
+
+    if let Some(dispatches) = p.get("dispatches").and_then(|v| v.as_array()) {
+        if conn.prepare("SELECT 1 FROM sale_dispatches LIMIT 0").is_ok() {
+            conn.execute("DELETE FROM sale_dispatches WHERE sale_id = ?1", [sale_id])
+                .map_err(LanSyncError::db)?;
+            for dispatch in dispatches {
+                let item_sync = str_field(dispatch, "item_sync_id").unwrap_or("");
+                if item_sync.is_empty() {
+                    continue;
+                }
+                let item_id: Option<i64> = conn
+                    .query_row(
+                        "SELECT id FROM sale_items WHERE sync_id = ?1",
+                        [item_sync],
+                        |r| r.get(0),
+                    )
+                    .optional()
+                    .map_err(LanSyncError::db)?;
+                let Some(item_id) = item_id else { continue };
+                let sync_id = str_field(dispatch, "sync_id").filter(|s| !s.is_empty());
+                let qty = f64_field(dispatch, "qty", 0.0);
+                let stock_qty = f64_field(dispatch, "stock_qty", 0.0);
+                let created_at = str_field(dispatch, "created_at").unwrap_or("");
+                let user_id = dispatch.get("user_id").and_then(|v| v.as_i64());
+                conn.execute(
+                    "INSERT INTO sale_dispatches (sale_id, sale_item_id, qty, stock_qty, created_at, user_id, sync_id)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                    params![sale_id, item_id, qty, stock_qty, created_at, user_id, sync_id],
                 )
                 .map_err(LanSyncError::db)?;
             }

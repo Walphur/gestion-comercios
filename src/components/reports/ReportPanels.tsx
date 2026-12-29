@@ -1,10 +1,10 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Boxes, Handshake, ReceiptText, Scale, Users } from "lucide-react";
+import { Boxes, Handshake, ReceiptText, Scale, Truck, Users } from "lucide-react";
 import { Card, EmptyState } from "../ui";
 import { expenseCategory } from "../../config/expenseCategories";
 import type { ExpenseSummary } from "../../db/expenses";
-import type { CustomerDebtRow, PeriodProfit, StockValuationRow } from "../../db/reports";
+import type { CustomerDebtRow, DispatchReport, PeriodProfit, StockValuationRow } from "../../db/reports";
 import type { SupplierWithBalance } from "../../db/supplierAccounts";
 import { formatDateShort, formatMoney, formatQty } from "../../lib/format";
 import { creditText } from "../../config/creditLabels";
@@ -257,6 +257,98 @@ export function StockValuePanel({
         </>
       )}
     </Card>
+  );
+}
+
+export function DispatchPanel({
+  report,
+  collected,
+  currency,
+  showCost,
+}: {
+  report: DispatchReport | null;
+  collected: number | null;
+  currency: string;
+  showCost: boolean;
+}) {
+  if (!report) return <p className="text-sm text-ink-muted">Cargando despacho…</p>;
+  return (
+    <div className="grid min-w-0 gap-4">
+      <Card variant="elevated" className="min-w-0 !p-4">
+        <h2 className="report-section-title mb-1 flex items-center gap-2">
+          <Truck size={16} className="text-brand-600" /> Lo que salió del local
+        </h2>
+        <p className="mb-3 text-xs text-ink-muted">
+          Cuenta el día en que se despachó o se lo llevaron, no el día en que se cobró. Si no usás acopio, sale el mismo día de la venta.
+        </p>
+        <ul className="report-result">
+          <li className="report-result__row">
+            <span>Despachado a precio de venta</span>
+            <span>{formatMoney(report.revenue, currency)}</span>
+          </li>
+          {showCost ? (
+            <>
+              <li className="report-result__row is-minus">
+                <span>Costo de lo despachado</span>
+                <span>− {formatMoney(report.cost, currency)}</span>
+              </li>
+              <li className="report-result__row">
+                <span>Ganancia · margen {report.margin_pct.toFixed(1)}%</span>
+                <span>{formatMoney(report.profit, currency)}</span>
+              </li>
+            </>
+          ) : null}
+          <li className="report-result__row">
+            <span>{creditText("De eso, quedó en fiado", "De eso, quedó en cuenta corriente")}</span>
+            <span>{formatMoney(report.on_account, currency)}</span>
+          </li>
+          {collected != null ? (
+            <li className="report-result__row is-total">
+              <span>Plata que entró en el período</span>
+              <span>{formatMoney(collected, currency)}</span>
+            </li>
+          ) : null}
+        </ul>
+      </Card>
+      <Card variant="elevated" className="min-w-0 !p-4">
+        <h3 className="report-section-title mb-3">Por producto</h3>
+        {report.byProduct.length === 0 ? (
+          <EmptyState compact icon={Truck} title="No salió mercadería en este período" />
+        ) : (
+          <ReportGridList
+            columns={[
+              { label: "Producto" },
+              { label: "Cant.", num: true },
+              { label: "Venta", num: true },
+              ...(showCost ? [{ label: "Costo", num: true }, { label: "Ganancia", num: true }] : []),
+            ]}
+            rows={report.byProduct.slice(0, 40).map((r) => [
+              r.name,
+              formatQty(r.qty),
+              formatMoney(r.revenue, currency),
+              ...(showCost ? [formatMoney(r.cost, currency), formatMoney(r.profit, currency)] : []),
+            ])}
+          />
+        )}
+      </Card>
+      {report.byDay.length > 0 ? (
+        <Card variant="elevated" className="min-w-0 !p-4">
+          <h3 className="report-section-title mb-3">Por día</h3>
+          <ReportGridList
+            columns={[
+              { label: "Día" },
+              { label: "Venta", num: true },
+              ...(showCost ? [{ label: "Costo", num: true }, { label: "Ganancia", num: true }] : []),
+            ]}
+            rows={report.byDay.map((r) => [
+              formatDateShort(r.day),
+              formatMoney(r.revenue, currency),
+              ...(showCost ? [formatMoney(r.cost, currency), formatMoney(r.profit, currency)] : []),
+            ])}
+          />
+        </Card>
+      ) : null}
+    </div>
   );
 }
 

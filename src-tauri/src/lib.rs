@@ -673,6 +673,12 @@ pub fn run() {
             sql: include_str!("../migrations/0093_transfer_account.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 94,
+            description: "acopio",
+            sql: include_str!("../migrations/0094_acopio.sql"),
+            kind: MigrationKind::Up,
+        },
     ];
 
     tauri::Builder::default()

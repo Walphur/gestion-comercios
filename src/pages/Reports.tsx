@@ -23,6 +23,7 @@ import {
   Bike,
   HandCoins,
   Dumbbell,
+  Truck,
 } from "lucide-react";
 import { PageHeader, Button, PageContent } from "../components/ui";
 import SetupHintBanner from "../components/SetupHintBanner";
@@ -36,6 +37,7 @@ import {
   getCustomersSalesStats,
   getCustomersWithDebt,
   getPeriodComparison,
+  getDispatchReport,
   getPeriodProfit,
   getPeriodTotals,
   getProductSalesByDay,
@@ -130,6 +132,7 @@ import { getSetting } from "../db/settings";
 import { getWhatsAppTurnosStatus } from "../lib/whatsappTurnos";
 import {
   DebtorsPanel,
+  DispatchPanel,
   ExpensesByCategoryCard,
   ResultPanel,
   StockValuePanel,
@@ -150,7 +153,8 @@ type SalesTab =
   | "sizes"
   | "colors"
   | "clients"
-  | "channels";
+  | "channels"
+  | "dispatch";
 type FinanceTab = "expenses" | "payments" | "debtors" | "stock" | "suppliers";
 type OpsTab = "employees" | "registers" | "hours_ops" | "cash" | "tips" | "gym";
 type TabId = SalesTab | FinanceTab | OpsTab;
@@ -168,6 +172,7 @@ const CASHIER_TABS: TabId[] = [
   "colors",
   "clients",
   "channels",
+  "dispatch",
   "payments",
   "employees",
   "registers",
@@ -276,6 +281,7 @@ export default function Reports() {
   const [tipsByDay, setTipsByDay] = useState<TipsByDayRow[]>([]);
   const [gymOps, setGymOps] = useState<GymOpsReport | null>(null);
   const [gymOpsLoading, setGymOpsLoading] = useState(false);
+  const [dispatchReport, setDispatchReport] = useState<import("../db/reports").DispatchReport | null>(null);
   const showGastroReports = tablesEnabled || rubroDef.id === "gastronomia";
   const showGymReports = rubroDef.id === "gimnasio";
   const showChannelReports = Boolean(rubroDef.posFulfillment);
@@ -445,6 +451,21 @@ export default function Reports() {
   }, [baseKey, windowKey, scope, showProfit]);
 
   useEffect(() => {
+    let cancelled = false;
+    getDispatchReport(salesWindow, scope)
+      .then((row) => {
+        if (!cancelled) setDispatchReport(row);
+      })
+      .catch((e) => {
+        if (!cancelled) showUserError(e, "No se pudo cargar el despacho");
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [windowKey, scope, reloadTick]);
+
+  useEffect(() => {
     getExpenseSummary(range.from, range.to).then(setExpenses).catch(showUserError);
     getOwnerWithdrawals(range.from, range.to)
       .then(setOwnerWithdrawals)
@@ -539,6 +560,7 @@ export default function Reports() {
   const salesTabs: { id: SalesTab; label: string; icon: ReactNode }[] = [
     { id: "summary", label: "Resumen", icon: <ReportIcon icon={TrendingUp} size="sm" /> },
     ...(showProfit ? [{ id: "result" as const, label: "Resultado", icon: <ReportIcon icon={Scale} size="sm" /> }] : []),
+    { id: "dispatch", label: "Despacho", icon: <ReportIcon icon={Truck} size="sm" /> },
     { id: "daily", label: "Por día", icon: <ReportIcon icon={BarChart3} size="sm" /> },
     { id: "products", label: "Productos", icon: <ReportIcon icon={Package} size="sm" /> },
     { id: "categories", label: "Categorías", icon: <ReportIcon icon={Layers} size="sm" /> },
@@ -599,7 +621,7 @@ export default function Reports() {
 
   const isSnapshot = SNAPSHOT_TABS.includes(tab);
   const cashierApplies = CASHIER_TABS.includes(tab);
-  const scopeApplies = cashierApplies || tab === "result";
+  const scopeApplies = cashierApplies || tab === "result" || tab === "dispatch";
   const activeFilterCount = (scope !== "consolidado" && scopeApplies ? 1 : 0) + (cashierId != null && cashierApplies ? 1 : 0);
   const filterChips = [
     ...(scopeApplies && scope !== "consolidado"
@@ -649,6 +671,61 @@ export default function Reports() {
     const money = (n: number) => formatMoney(n, currency);
     const base = { subtitle: filterSubtitle };
     switch (tab) {
+      case "dispatch": {
+        const d = dispatchReport;
+        return {
+          ...base,
+          title: "Despacho del período",
+          summary: d
+            ? [
+                { label: "Despachado a precio de venta", value: money(d.revenue) },
+                ...(showProfit
+                  ? [
+                      { label: "Costo de lo despachado", value: `− ${money(d.cost)}` },
+                      { label: "Ganancia", value: money(d.profit) },
+                    ]
+                  : []),
+                { label: creditText("Quedó en fiado", "Quedó en cuenta corriente"), value: money(d.on_account) },
+                ...(inflow ? [{ label: "Plata que entró en el período", value: money(inflow.totalIn), grand: true }] : []),
+              ]
+            : [],
+          tables: d
+            ? [
+                {
+                  heading: "Por producto",
+                  columns: [
+                    { label: "Producto" },
+                    { label: "Cant.", num: true },
+                    { label: "Venta", num: true },
+                    ...(showProfit ? [{ label: "Costo", num: true }, { label: "Ganancia", num: true }] : []),
+                  ],
+                  rows: d.byProduct.map((r) => [
+                    r.name,
+                    formatQty(r.qty),
+                    money(r.revenue),
+                    ...(showProfit ? [money(r.cost), money(r.profit)] : []),
+                  ]),
+                },
+                {
+                  heading: "Por día",
+                  columns: [
+                    { label: "Día" },
+                    { label: "Venta", num: true },
+                    ...(showProfit ? [{ label: "Costo", num: true }, { label: "Ganancia", num: true }] : []),
+                  ],
+                  rows: d.byDay.map((r) => [
+                    formatDateShort(r.day),
+                    money(r.revenue),
+                    ...(showProfit ? [money(r.cost), money(r.profit)] : []),
+                  ]),
+                },
+              ]
+            : [],
+          notes: [
+            "Cuenta el día en que la mercadería salió, no el día en que se cobró.",
+          ],
+        };
+      }
       case "result": {
         const p = profitAll;
         return {
@@ -1132,6 +1209,15 @@ export default function Reports() {
             ))}
           </div>
         </div>
+
+      {tab === "dispatch" && (
+        <DispatchPanel
+          report={dispatchReport}
+          collected={inflow?.totalIn ?? null}
+          currency={currency}
+          showCost={showProfit}
+        />
+      )}
 
       {tab === "result" && showProfit && (
         <ResultPanel

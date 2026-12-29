@@ -131,6 +131,13 @@ export default function Sales() {
 
   async function openEdit(sale: Sale) {
     if (!canEdit || sale.voided) return;
+    if (sale.acopio) {
+      showUserError(
+        "Esta venta tiene mercadería en acopio. Despachala o anulala; no se corrige desde acá.",
+        "Venta en acopio",
+      );
+      return;
+    }
     const [items, payments] = await Promise.all([getSaleItems(sale.id), listSalePayments(sale.id)]);
     setEditing(true);
     setDetail({ sale, items, payments });
@@ -421,7 +428,7 @@ export default function Sales() {
                         <IconButton label="Ver detalle" onClick={() => openDetail(s)}>
                           <Eye size={16} />
                         </IconButton>
-                        {canEdit && !voided && (
+                        {canEdit && !voided && !s.acopio && (
                           <IconButton label="Editar venta" onClick={() => openEdit(s)}>
                             <Pencil size={16} />
                           </IconButton>
@@ -567,7 +574,7 @@ export default function Sales() {
                 </span>
               </div>
               <div className="flex flex-wrap gap-2">
-                {canEdit && !detail.sale.voided && (
+                {canEdit && !detail.sale.voided && !detail.sale.acopio && (
                   <Button variant="secondary" onClick={() => setEditing(true)}>
                     <Pencil size={16} /> Editar venta
                   </Button>

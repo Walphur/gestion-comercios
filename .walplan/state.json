@@ -1,7 +1,7 @@
 {
     "v": 1,
     "name": "WalQo",
-    "summary": "Publicado 1.3.95: en el punto de venta se puede cobrar un artículo escribiendo nombre y precio, sin cargarlo en Productos. El panel de licencias ya puede borrar una licencia con historial. GA4 Measurement ID sigue pendiente.",
+    "summary": "Sin publicar: acopio opt-in y hoja Despacho en Reportes. Publicado 1.3.95: venta sin producto. GA4 Measurement ID sigue pendiente.",
     "scope": "producto",
     "kind": "otro",
     "experience": "programador",
@@ -47,7 +47,8 @@
         "Al facturar a consumidor final, DNI en la factura sin crear el cliente",
         "Cobro con cheque, apagado de entrada y activable en Configuración: cartera, fecha de pago y aviso para cobrarlo",
         "Cobro con Sanluiseña opcional y elección de la cuenta de destino en cada transferencia",
-        "Venta sin producto cargado: en el punto de venta se escribe el nombre y el precio, se cobra y no se crea el artículo ni se mueve stock"
+        "Venta sin producto cargado: en el punto de venta se escribe el nombre y el precio, se cobra y no se crea el artículo ni se mueve stock",
+        "Acopio opt-in: el cliente paga y deja la mercadería; el stock baja al despachar. Reportes Despacho cuenta lo que salió en la semana o el mes"
     ],
     "constraints": [
         "No cambiar la matemática de ventas, precios, stock ni los identificadores de pago",
@@ -57,7 +58,7 @@
         "No inventar certificados ni credenciales",
         "No ampliar la infraestructura de tests salvo un bug o una función nueva"
     ],
-    "next": "GA4 sigue pendiente del Measurement ID.",
+    "next": "Publicar 1.3.96 cuando Juan diga publicá. GA4 sigue pendiente del Measurement ID.",
     "files": {
         "context": "project-context.md",
         "roadmap": "roadmap.md",
