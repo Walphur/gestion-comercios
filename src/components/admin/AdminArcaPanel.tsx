@@ -50,7 +50,7 @@ const ARCA_PASOS = [
   "En arca.gob.ar, con Clave Fiscal nivel 3, entrá a «Administración de Certificados Digitales» (si no la ves, sumala desde «Administrador de Relaciones de Clave Fiscal» → «Adherir servicio»). Elegí tu nombre, «Agregar alias», escribí walqo, subí el archivo .csr y descargá el certificado.",
   "En «Administrador de Relaciones de Clave Fiscal» → «Nueva relación» → ARCA → Web Services → «Facturación Electrónica». Como representante, buscá el computador fiscal walqo y confirmá.",
   "En «Administración de puntos de venta y domicilios» creá un punto de venta nuevo del tipo «Factura Electrónica - Monotributo - Web Services» (o «RECE para aplicativo y Web Services» si sos Responsable Inscripto). Anotá el número.",
-  "Volvé acá: poné ese punto de venta, subí el certificado (.crt) con «Elegir», elegí Producción, guardá y tocá «Probar conexión».",
+  "Volvé acá: poné ese punto de venta, subí el certificado (.crt) con «Elegir», guardá y tocá «Probar conexión». WalQo ya queda conectado a ARCA para facturar.",
 ];
 
 interface Props {
@@ -88,8 +88,6 @@ export default function AdminArcaPanel({ onFlash }: Props) {
   const [cuit, setCuit] = useState("");
   const [puntoVenta, setPuntoVenta] = useState("1");
   const [emisorIva, setEmisorIva] = useState<EmisorIva>("monotributo");
-  const [produccion, setProduccion] = useState(false);
-
   const [certPem, setCertPem] = useState<string | null>(null);
   const [keyPem, setKeyPem] = useState<string | null>(null);
   const [certName, setCertName] = useState<string | null>(null);
@@ -131,7 +129,6 @@ export default function AdminArcaPanel({ onFlash }: Props) {
       .then((cfg) => {
         setCuit(cfg.cuit ?? "");
         setPuntoVenta(String(cfg.punto_venta || 1));
-        setProduccion(cfg.ambiente === "prod");
         setCertStored(cfg.cert_cargado);
         setKeyStored(cfg.key_cargada);
         setPedidoPendiente(cfg.pedido_pendiente === true);
@@ -209,7 +206,7 @@ export default function AdminArcaPanel({ onFlash }: Props) {
       await arcaGuardarConfig({
         cuit: cuitDigits,
         puntoVenta: pv,
-        ambiente: produccion ? "prod" : "homo",
+        ambiente: "prod",
         certPem,
         keyPem,
       });
@@ -443,8 +440,8 @@ export default function AdminArcaPanel({ onFlash }: Props) {
         {estado && (
           <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
             <div>
-              <dt className="text-ink-muted">Ambiente</dt>
-              <dd className="font-medium text-ink">{estado.ambiente}</dd>
+              <dt className="text-ink-muted">Conexión</dt>
+              <dd className="font-medium text-ink">ARCA</dd>
             </div>
             <div>
               <dt className="text-ink-muted">CUIT</dt>
@@ -548,21 +545,9 @@ export default function AdminArcaPanel({ onFlash }: Props) {
           </p>
         </div>
 
-        <div className="mt-4">
-          <span className="field-label">Ambiente</span>
-          <div className="mt-1">
-            <SegmentToggle
-              value={produccion}
-              onChange={setProduccion}
-              onLabel="Producción"
-              offLabel="Homologación"
-            />
-          </div>
-          <p className="mt-1.5 text-xs text-ink-muted">
-            Usá <strong>Homologación</strong> para pruebas y <strong>Producción</strong> para
-            facturar de verdad.
-          </p>
-        </div>
+        <p className="mt-4 text-sm text-ink-muted">
+          WalQo se conecta a ARCA para facturar. No hay un ambiente de prueba.
+        </p>
       </Card>
 
       <Card>
@@ -662,8 +647,7 @@ export default function AdminArcaPanel({ onFlash }: Props) {
             <p className="font-semibold">{result.mensaje}</p>
             {result.ok && (
               <p className="text-sm">
-                Ambiente: {result.ambiente} · Servidores:{" "}
-                {result.servidores_ok ? "OK" : "con demoras"} · Token válido hasta{" "}
+                Servidores: {result.servidores_ok ? "OK" : "con demoras"} · Token válido hasta{" "}
                 {result.ta_expira}
               </p>
             )}

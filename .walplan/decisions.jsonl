@@ -201,3 +201,5 @@
 {"ts":"2026-12-29","decision":"ARCA permite generar otra clave y cargar un certificado nuevo aunque ya hubiera uno guardado. El actual sigue hasta subir el nuevo y guardar. Changelog 1.3.97. Sin publicar."}
 {"ts":"2026-12-29","decision":"ARCA ya no tiene modo simulaci√≥n. Homologaci√≥n y Producci√≥n siguen. Un arca_simulation viejo se ignora y la conexi√≥n va directo a ARCA. Changelog 1.3.97. Sin publicar."}
 {"ts":"2026-12-29","decision":"Publicado v1.3.97: ARCA permite recargar el certificado y ya no tiene modo simulaci√≥n. Worker walqo-web b9901b9b; tag v1.3.97; publish:web docs/web. license-api sin cambios."}
+{"ts":"2026-12-29","decision":"ARCA: se quitÛ el selector HomologaciÛn/ProducciÛn. WalQo fuerza arca_ambiente=prod en PC y Web, limpia el ticket WSAA al migrar y muestra estado ARCA. El certificado debe ser de producciÛn en arca.gob.ar. Changelog 1.3.98. Sin publicar."}
+{"ts":"2026-12-29","decision":"Rubro ropa: pantalla Cambios (/cambios) escanea prenda que vuelve (+1) y la que se lleva (-1), sin cobro; permiso modificar productos; movimientos reference_type exchange. Changelog 1.3.98. Sin publicar."}

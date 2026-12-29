@@ -80,4 +80,6 @@
 - [x] (alta) Acopio de mercadería y hoja de despacho semanal o mensual
 - [x] (alta) ARCA: volver a generar el pedido y cargar un certificado nuevo
 - [x] (alta) ARCA: sacar el modo simulación y conectar directo
+- [x] (alta) ARCA: quitar Homologación/Producción y forzar producción
+- [x] (media) Ropa: pantalla Cambios (dos escaneos, sin dinero)
 <!-- walplan:tasks:end -->

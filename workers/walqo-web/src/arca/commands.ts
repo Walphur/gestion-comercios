@@ -3,6 +3,7 @@ import { inspectCertificate, validateKeypair } from "./cms";
 import { generatePedidoWebCrypto } from "./csr";
 import {
   emitFiscalAdjustment,
+  ensureProductionAmbiente,
   isConfigured,
   isSimulation,
   loadArcaConfig,
@@ -24,6 +25,7 @@ const K_KEY_PENDING = "arca_key_pending_enc";
 const K_SIM = "arca_simulation";
 
 async function arcaConfigDto() {
+  await ensureProductionAmbiente();
   const cuit = (await readSetting(K_CUIT)) ?? "";
   const pv = Number.parseInt((await readSetting(K_PV)) ?? "", 10);
   const certCargado = (await readSetting(K_CERT)) != null;
@@ -32,7 +34,7 @@ async function arcaConfigDto() {
   return {
     cuit,
     punto_venta: Number.isFinite(pv) ? pv : 1,
-    ambiente: (await readSetting(K_AMB)) ?? "homo",
+    ambiente: "prod",
     cert_cargado: certCargado,
     key_cargada: keyCargada,
     configurado: cuit.trim() !== "" && certCargado && keyCargada,
@@ -110,7 +112,8 @@ export const ARCA_COMMANDS: Record<string, (args: Args) => Promise<unknown>> = {
     if (!Number.isInteger(puntoVenta) || puntoVenta <= 0) {
       throw new Error("El punto de venta debe ser mayor a cero.");
     }
-    const ambiente = String(args.ambiente ?? "homo") === "prod" ? "prod" : "homo";
+    const ambiente = "prod";
+    void args.ambiente;
     let certPem = args.certPem != null ? String(args.certPem) : null;
     let keyPem = args.keyPem != null ? String(args.keyPem) : null;
 

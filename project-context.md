@@ -199,5 +199,7 @@ Carpetas: apps, branding, docs, public, scripts, src, src-tauri, tests, updater,
 - 2026-12-29 — ARCA deja generar otra clave y cargar un certificado nuevo aunque ya hubiera uno guardado. El certificado actual sigue hasta subir el nuevo y guardar. Changelog 1.3.97. Sin publicar.
 - 2026-12-29 — ARCA ya no tiene modo simulación. Homologación y Producción siguen. Un `arca_simulation` viejo se ignora y la conexión va directo a ARCA. Changelog 1.3.97. Sin publicar.
 - 2026-12-29 — Publicado v1.3.97: ARCA permite recargar el certificado y ya no tiene modo simulación. Worker walqo-web; tag v1.3.97; publish:web docs/web. license-api sin cambios.
+- 2026-12-29 — ARCA: se quitó Homologación/Producción; WalQo conecta siempre a producción (certificado de producción en arca.gob.ar). Changelog 1.3.98. Sin publicar.
+- 2026-12-29 — Ropa: pantalla Cambios con dos escaneos (+1 devolución, −1 salida), sin cobro. Changelog 1.3.98. Sin publicar.
 <!-- walplan:decisions:end -->
 

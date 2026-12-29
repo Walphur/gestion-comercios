@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   BarChart3,
+  ArrowLeftRight,
   Boxes,
   Brain,
   Calculator,
@@ -307,6 +308,19 @@ export const HELP_TOPICS: HelpTopic[] = [
         ? [`El stock se cuenta por ${variantWords(ctx)}, no solo por producto.`]
         : []),
       "Movimientos muestra cada cambio, con fecha y usuario.",
+    ],
+  },
+  {
+    id: "cambios",
+    title: "Cambios",
+    icon: ArrowLeftRight,
+    to: "/cambios",
+    matches: (p) => p === "/cambios",
+    visible: (ctx) => ctx.rubro.id === "ropa" && ctx.features.stock,
+    tips: () => [
+      "Escaneá primero la prenda que vuelve: suma 1 al stock.",
+      "Después escaneá la que se lleva: resta 1. Cada talle tiene su propio código.",
+      "Confirmar cambio mueve las dos cantidades juntas. No cobra ni devuelve plata.",
     ],
   },
   {

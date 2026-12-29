@@ -24,6 +24,7 @@ import Checks from "./pages/Checks";
 import Acopio from "./pages/Acopio";
 import AuditLog from "./pages/AuditLog";
 import Stock from "./pages/Stock";
+import GarmentExchange from "./pages/GarmentExchange";
 import Suppliers from "./pages/Suppliers";
 import Reports from "./pages/Reports";
 import Invoicing from "./pages/Invoicing";
@@ -69,6 +70,15 @@ function StockGated({ children }: { children: ReactNode }) {
   // Plus entra a Stock para «Ingreso compra» aunque no vea cantidades.
   if (!(can("receive_stock") || canViewStock)) return <Navigate to="/" replace />;
   return <Gated feature="stock">{children}</Gated>;
+}
+
+function GarmentExchangeGated({ children }: { children: ReactNode }) {
+  const { can } = useAuth();
+  const { rubroDef, features } = useAppConfig();
+  if (rubroDef.id !== "ropa" || !features.stock || !can("manage_products")) {
+    return <Navigate to="/" replace />;
+  }
+  return <>{children}</>;
 }
 
 function SuppliersGated({ children }: { children: ReactNode }) {
@@ -196,6 +206,14 @@ function Shell() {
           <Route path="ventas" element={<Gated feature="pos"><Sales /></Gated>} />
           <Route path="productos" element={<Gated feature="products"><Products /></Gated>} />
           <Route path="stock" element={<StockGated><Stock /></StockGated>} />
+          <Route
+            path="cambios"
+            element={
+              <GarmentExchangeGated>
+                <GarmentExchange />
+              </GarmentExchangeGated>
+            }
+          />
           <Route
             path="acopio"
             element={

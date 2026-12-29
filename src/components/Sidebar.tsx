@@ -32,6 +32,7 @@ import {
   Landmark,
   ScrollText,
   Warehouse,
+  ArrowLeftRight,
   CircleHelp,
   ChevronDown,
   Smartphone,
@@ -278,8 +279,15 @@ export function useNavModel() {
         ...(kitchenEnabled ? [{ to: "/cocina", label: "Cocina", icon: ChefHat }] : []),
       ];
     }
-    if (item.to === "/stock" && acopioEnabled) {
-      return [item, { to: "/acopio", label: "Acopio", icon: Warehouse, feature: "stock" as const }];
+    if (item.to === "/stock") {
+      const extra = [];
+      if (acopioEnabled) {
+        extra.push({ to: "/acopio", label: "Acopio", icon: Warehouse, feature: "stock" as const });
+      }
+      if (rubroDef.id === "ropa" && can("manage_products")) {
+        extra.push({ to: "/cambios", label: "Cambios", icon: ArrowLeftRight, feature: "stock" as const });
+      }
+      if (extra.length) return [item, ...extra];
     }
     if (item.to === "/productos" && phoneStore) {
       return [item, { to: "/celulares", label: "Celulares", icon: Smartphone }];

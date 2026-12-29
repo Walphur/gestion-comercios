@@ -16,7 +16,7 @@ import type {
   SaleInvoiceInput,
   SaleLineTax,
 } from "./types";
-import { getAccessTicket } from "./wsaa";
+import { clearTicket, getAccessTicket } from "./wsaa";
 import { emitirComprobante } from "./wsfe";
 
 const K_CUIT = "arca_cuit";
@@ -36,10 +36,19 @@ export async function isConfigured(): Promise<boolean> {
   return Boolean(cuit?.trim() && cert?.trim() && key?.trim());
 }
 
+/** WalQo factura solo contra ARCA de producción. */
+export async function ensureProductionAmbiente(): Promise<void> {
+  const amb = await readSetting(K_AMB);
+  if (amb !== "prod") {
+    await writeSetting(K_AMB, "prod");
+    await clearTicket();
+  }
+}
+
 export async function loadArcaConfig(): Promise<ArcaConfig> {
+  await ensureProductionAmbiente();
   const cuitRaw = (await readSetting(K_CUIT))?.trim();
   const pvRaw = (await readSetting(K_PV))?.trim();
-  const amb = (await readSetting(K_AMB)) ?? "homo";
   const certEnc = await readSetting(K_CERT);
   const keyEnc = await readSetting(K_KEY);
   if (!cuitRaw) throw new Error("Falta el CUIT.");
@@ -53,7 +62,7 @@ export async function loadArcaConfig(): Promise<ArcaConfig> {
   return {
     cuit,
     puntoVenta,
-    ambiente: amb === "prod" ? "prod" : "homo",
+    ambiente: "prod",
     certPem: await decryptSecret(certEnc),
     keyPem: await decryptSecret(keyEnc),
   };

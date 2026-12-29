@@ -40,6 +40,23 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.98",
+    date: "2026-12-29",
+    items: [
+      {
+        kind: "nuevo",
+        text: "En ropa, Cambios mueve el stock al escanear la prenda que vuelve y la que se lleva.",
+        to: "/cambios",
+        when: (ctx) => ctx.rubroId === "ropa",
+      },
+      {
+        kind: "mejora",
+        text: "En Facturación ya no hay que elegir Homologación o Producción: WalQo se conecta a ARCA para facturar.",
+        to: "/admin?section=arca",
+      },
+    ],
+  },
+  {
     version: "1.3.97",
     date: "2026-12-29",
     items: [

@@ -583,3 +583,132 @@ export async function adjustStock(
   });
   notifyTnStock(productId);
 }
+
+export interface ExchangeScan {
+  code: string;
+  productId: number;
+  variantId: number | null;
+  name: string;
+  detail: string;
+  stock: number;
+}
+
+function variantDetail(raw: string | null): string {
+  if (!raw) return "";
+  try {
+    const attrs = JSON.parse(raw) as Record<string, string>;
+    return Object.values(attrs)
+      .map((v) => String(v).trim())
+      .filter(Boolean)
+      .join(" · ");
+  } catch {
+    return "";
+  }
+}
+
+/** Resuelve un código para un cambio de prenda: producto, talle/color y stock. */
+export async function resolveExchangeScan(code: string): Promise<ExchangeScan> {
+  const hit = await findProductByBarcode(code);
+  if (!hit) throw new Error("No encontré ese código.");
+  const db = await getDb();
+  const products = await db.select<
+    { id: number; name: string; stock: number; has_variants: number; track_stock: number | null }[]
+  >("SELECT id, name, stock, has_variants, track_stock FROM products WHERE id = $1 AND active = 1", [
+    hit.product_id,
+  ]);
+  const product = products[0];
+  if (!product) throw new Error("No encontré ese código.");
+  if (product.track_stock === 0) throw new Error(`«${product.name}» no controla stock.`);
+  if (product.has_variants === 1 && hit.variant_id == null) {
+    throw new Error(`Escaneá el código del talle de «${product.name}».`);
+  }
+  if (hit.variant_id != null) {
+    const variants = await db.select<{ id: number; attributes: string | null; stock: number }[]>(
+      "SELECT id, attributes, stock FROM product_variants WHERE id = $1 AND product_id = $2",
+      [hit.variant_id, product.id],
+    );
+    const variant = variants[0];
+    if (!variant) throw new Error("No encontré ese talle.");
+    return {
+      code: code.trim(),
+      productId: product.id,
+      variantId: variant.id,
+      name: product.name,
+      detail: variantDetail(variant.attributes),
+      stock: variant.stock,
+    };
+  }
+  return {
+    code: code.trim(),
+    productId: product.id,
+    variantId: null,
+    name: product.name,
+    detail: "",
+    stock: product.stock,
+  };
+}
+
+async function moveExchangeStock(
+  item: ExchangeScan,
+  qtyDelta: number,
+  userId: number | null,
+): Promise<void> {
+  const db = await getDb();
+  const syncId = crypto.randomUUID().replace(/-/g, "");
+  if (item.variantId != null) {
+    await db.execute("UPDATE product_variants SET stock = stock + $1 WHERE id = $2", [
+      qtyDelta,
+      item.variantId,
+    ]);
+    await db.execute("UPDATE products SET stock = stock + $1 WHERE id = $2", [qtyDelta, item.productId]);
+    await db.execute(
+      `INSERT INTO stock_movements
+         (product_id, movement_type, qty, reference_type, reference_id, user_id, sync_id)
+       VALUES ($1, 'adjustment', $2, 'exchange', $3, $4, $5)`,
+      [item.productId, qtyDelta, item.variantId, userId, syncId],
+    );
+    return;
+  }
+  await db.execute("UPDATE products SET stock = stock + $1 WHERE id = $2", [qtyDelta, item.productId]);
+  await db.execute(
+    `INSERT INTO stock_movements
+       (product_id, movement_type, qty, reference_type, user_id, sync_id)
+     VALUES ($1, 'adjustment', $2, 'exchange', $3, $4)`,
+    [item.productId, qtyDelta, userId, syncId],
+  );
+}
+
+/**
+ * Cambio de prenda: la que vuelve suma 1 y la que se lleva resta 1.
+ * No mueve plata: solo el stock, en una sola operación.
+ */
+export async function applyGarmentExchange(
+  returnedCode: string,
+  outgoingCode: string,
+  userId: number | null,
+): Promise<{ returned: ExchangeScan; outgoing: ExchangeScan }> {
+  const returned = await resolveExchangeScan(returnedCode);
+  const outgoing = await resolveExchangeScan(outgoingCode);
+  if (returned.productId === outgoing.productId && returned.variantId === outgoing.variantId) {
+    throw new Error("Son la misma prenda. Escaneá la que vuelve y la que se lleva.");
+  }
+  if (outgoing.stock < 1) {
+    const label = outgoing.detail ? `${outgoing.name} · ${outgoing.detail}` : outgoing.name;
+    throw new Error(`No queda stock de ${label}.`);
+  }
+  await withImmediateTransaction(async () => {
+    const freshOut = await resolveExchangeScan(outgoingCode);
+    if (freshOut.stock < 1) {
+      const label = freshOut.detail ? `${freshOut.name} · ${freshOut.detail}` : freshOut.name;
+      throw new Error(`No queda stock de ${label}.`);
+    }
+    await moveExchangeStock(returned, 1, userId);
+    await moveExchangeStock(freshOut, -1, userId);
+  });
+  notifyTnStock(returned.productId);
+  if (outgoing.productId !== returned.productId) notifyTnStock(outgoing.productId);
+  return {
+    returned: { ...returned, stock: returned.stock + 1 },
+    outgoing: { ...outgoing, stock: outgoing.stock - 1 },
+  };
+}

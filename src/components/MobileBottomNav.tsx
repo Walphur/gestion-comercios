@@ -3,7 +3,7 @@ import { Menu } from "lucide-react";
 import { useNavModel } from "./Sidebar";
 
 /** Orden de preferencia; se muestran las primeras 4 que el usuario puede ver. */
-const PREFERRED = ["/", "/pos", "/productos", "/caja", "/clientes", "/ventas", "/stock", "/turnos"];
+const PREFERRED = ["/", "/pos", "/productos", "/caja", "/clientes", "/ventas", "/stock", "/cambios", "/turnos"];
 /** En gimnasio: recepción + socios/membresías/clases (Tienda no domina). */
 const PREFERRED_GYM = ["/", "/clientes", "/membresias", "/clases-gym", "/caja", "/pos"];
 

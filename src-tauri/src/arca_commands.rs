@@ -96,12 +96,13 @@ impl ArcaTestResult {
 /// Devuelve la configuración ARCA actual (sin material sensible).
 #[tauri::command]
 pub fn arca_obtener_configuracion() -> Result<ArcaConfigDto, String> {
+    crate::arca::persistence::ensure_production_ambiente();
     DbManager::with_connection(|conn| {
         let cuit = read_setting(conn, K_CUIT).unwrap_or_default();
         let punto_venta = read_setting(conn, K_PV)
             .and_then(|s| s.trim().parse().ok())
             .unwrap_or(1);
-        let ambiente = read_setting(conn, K_AMB).unwrap_or_else(|| "homo".to_string());
+        let ambiente = "prod".to_string();
         let cert_cargado = read_setting(conn, K_CERT).is_some();
         let key_cargada = read_setting(conn, K_KEY).is_some();
         let pedido_pendiente = read_setting(conn, K_KEY_PENDING)
@@ -140,7 +141,8 @@ pub fn arca_guardar_configuracion(
     if punto_venta == 0 {
         return Err("El punto de venta debe ser mayor a cero.".to_string());
     }
-    let amb = if ambiente == "prod" { "prod" } else { "homo" };
+    let _ = ambiente;
+    let amb = "prod";
 
     let mut key_pem = key_pem;
     let mut usa_clave_pendiente = false;
@@ -498,11 +500,7 @@ pub async fn arca_obtener_estado(
 
     Ok(ArcaEstadoDto {
         conectado,
-        ambiente: if cfg_dto.ambiente == "prod" {
-            "Producción".into()
-        } else {
-            "Homologación".into()
-        },
+        ambiente: "ARCA".into(),
         cuit: cfg_dto.cuit.clone(),
         cuit_formateado: cfg_dto
             .cuit

@@ -64,21 +64,34 @@ pub fn is_configured() -> bool {
     .unwrap_or(false)
 }
 
+/// WalQo factura solo contra ARCA de producción. Si quedó guardado homologación,
+/// se pasa a producción y se descarta el ticket viejo.
+pub fn ensure_production_ambiente() {
+    let _ = DbManager::with_connection(|conn| {
+        let amb = read_setting(conn, K_AMB).unwrap_or_default();
+        if amb != "prod" {
+            write_setting(conn, K_AMB, "prod")?;
+            write_setting(conn, K_TA, "")?;
+        }
+        Ok(())
+    });
+}
+
 /// Reconstruye [`ArcaConfig`] desde la base de datos.
 pub fn load_arca_config() -> Result<ArcaConfig, String> {
-    let (cuit, pv, amb, cert_enc, key_enc) = DbManager::with_connection(|conn| {
+    ensure_production_ambiente();
+    let (cuit, pv, cert_enc, key_enc) = DbManager::with_connection(|conn| {
         let cuit = read_setting(conn, K_CUIT)
             .filter(|s| !s.trim().is_empty())
             .ok_or_else(|| "Falta el CUIT.".to_string())?;
         let pv = read_setting(conn, K_PV)
             .filter(|s| !s.trim().is_empty())
             .ok_or_else(|| "Falta el punto de venta.".to_string())?;
-        let amb = read_setting(conn, K_AMB).unwrap_or_else(|| "homo".to_string());
         let cert_enc =
             read_setting(conn, K_CERT).ok_or_else(|| "Falta el certificado.".to_string())?;
         let key_enc =
             read_setting(conn, K_KEY).ok_or_else(|| "Falta la clave privada.".to_string())?;
-        Ok((cuit, pv, amb, cert_enc, key_enc))
+        Ok((cuit, pv, cert_enc, key_enc))
     })?;
 
     let cuit_num: u64 = cuit
@@ -93,11 +106,7 @@ pub fn load_arca_config() -> Result<ArcaConfig, String> {
     let cert_pem = crate::arca::secrets::decrypt_secret(&cert_enc)?;
     let key_pem = crate::arca::secrets::decrypt_secret(&key_enc)?;
 
-    let environment = if amb == "prod" {
-        ArcaEnvironment::Produccion
-    } else {
-        ArcaEnvironment::Homologacion
-    };
+    let environment = ArcaEnvironment::Produccion;
 
     ArcaConfig::new(cuit_num, pv_num, cert_pem, key_pem, environment).map_err(|e| e.to_string())
 }

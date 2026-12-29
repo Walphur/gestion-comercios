@@ -1,7 +1,7 @@
 {
     "v": 1,
     "name": "WalQo",
-    "summary": "Publicado 1.3.97: ARCA permite generar otra clave y cargar un certificado nuevo, y ya no hay modo simulación. GA4 Measurement ID sigue pendiente.",
+    "summary": "1.3.98 en main sin publicar: ARCA solo producción (sin Homologación/Producción) y pantalla Cambios en rubro ropa. En producción sigue 1.3.97. GA4 Measurement ID pendiente.",
     "scope": "producto",
     "kind": "otro",
     "experience": "programador",
@@ -49,7 +49,9 @@
         "Cobro con Sanluiseña opcional y elección de la cuenta de destino en cada transferencia",
         "Venta sin producto cargado: en el punto de venta se escribe el nombre y el precio, se cobra y no se crea el artículo ni se mueve stock",
         "Acopio opt-in: el cliente paga y deja la mercadería; el stock baja al despachar. Reportes Despacho cuenta lo que salió en la semana o el mes",
-        "ARCA: se puede volver a generar el pedido y cargar un certificado nuevo aunque ya hubiera uno guardado"
+        "ARCA: se puede volver a generar el pedido y cargar un certificado nuevo aunque ya hubiera uno guardado",
+        "ARCA: WalQo conecta siempre a producción; no hay ambiente de prueba en Facturación (certificado de producción en arca.gob.ar)",
+        "Ropa: Cambios mueve stock al escanear la prenda que vuelve y la que se lleva, sin cobrar"
     ],
     "constraints": [
         "No cambiar la matemática de ventas, precios, stock ni los identificadores de pago",
@@ -59,7 +61,7 @@
         "No inventar certificados ni credenciales",
         "No ampliar la infraestructura de tests salvo un bug o una función nueva"
     ],
-    "next": "GA4 sigue pendiente del Measurement ID.",
+    "next": "Publicar 1.3.98 cuando Juan diga (release.ps1 + worker si aplica). GA4: Measurement ID pendiente.",
     "files": {
         "context": "project-context.md",
         "roadmap": "roadmap.md",
