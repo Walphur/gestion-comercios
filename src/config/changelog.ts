@@ -40,6 +40,17 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.97",
+    date: "2026-12-29",
+    items: [
+      {
+        kind: "arreglo",
+        text: "En Facturación podés volver a generar el pedido de ARCA y cargar un certificado nuevo, aunque ya hubiera uno guardado.",
+        to: "/admin?section=arca",
+      },
+    ],
+  },
+  {
     version: "1.3.96",
     date: "2026-12-28",
     items: [

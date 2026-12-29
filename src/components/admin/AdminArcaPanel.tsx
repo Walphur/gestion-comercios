@@ -318,11 +318,14 @@ export default function AdminArcaPanel({ onFlash }: Props) {
   const certReady = certPem !== null || certStored;
   const keyReady = keyPem !== null || keyStored;
   const conectado = estado?.conectado || estado?.token_valido;
+  const certInvalido = certStored && estado != null && !estado.cert_valido;
 
   const setupHint = !cuit.trim()
     ? "Falta cargar el CUIT y guardarlo."
     : pedidoPendiente
       ? "Falta subir el certificado que te dio ARCA para el pedido que generó WalQo."
+    : certInvalido
+      ? "El certificado cargado no sirve en esta PC. Generá un pedido nuevo y subí el certificado que te dé ARCA."
     : !certReady || !keyReady
       ? "Falta subir el certificado y la clave privada."
       : !conectado
@@ -600,36 +603,39 @@ export default function AdminArcaPanel({ onFlash }: Props) {
           Certificado y clave privada
         </h3>
 
-        {!certStored && (
-          <div className="mb-4 rounded-xl border border-brand-500/30 bg-brand-500/5 p-3">
-            <p className="text-sm font-medium text-ink">¿Todavía no tenés certificado?</p>
-            <p className="mt-0.5 text-xs text-ink-muted">
-              WalQo arma la clave y el pedido para ARCA. Solo tenés que subir el archivo en ARCA y
-              traer el certificado que te dan.
-              {IS_WEB ? " El pedido se descarga a esta computadora." : ""}
+        <div className="mb-4 rounded-xl border border-brand-500/30 bg-brand-500/5 p-3">
+          <p className="text-sm font-medium text-ink">
+            {certStored ? "¿Necesitás un certificado nuevo?" : "¿Todavía no tenés certificado?"}
+          </p>
+          <p className="mt-0.5 text-xs text-ink-muted">
+            {certStored
+              ? "Podés generar otra clave y otro pedido. El certificado actual sigue hasta que subas el nuevo de ARCA y guardes."
+              : "WalQo arma la clave y el pedido para ARCA. Solo tenés que subir el archivo en ARCA y traer el certificado que te dan."}
+            {IS_WEB ? " El pedido se descarga a esta computadora." : ""}
+          </p>
+          <Button
+            type="button"
+            className="mt-3 w-full sm:w-auto"
+            onClick={() => void generarPedido()}
+            disabled={generating}
+          >
+            {generating ? <Loader2 size={16} className="animate-spin" /> : <FileKey size={16} />}
+            Generar pedido de certificado
+          </Button>
+          {pedido && (
+            <p className="mt-2 break-all text-xs text-ink-muted">
+              {IS_WEB ? "Descargado: " : "Guardado en Descargas: "}
+              <strong className="text-ink">{pedido.archivo}</strong>
             </p>
-            <Button
-              type="button"
-              className="mt-3"
-              onClick={() => void generarPedido()}
-              disabled={generating}
-            >
-              {generating ? <Loader2 size={16} className="animate-spin" /> : <FileKey size={16} />}
-              Generar pedido de certificado
-            </Button>
-            {pedido && (
-              <p className="mt-2 break-all text-xs text-ink-muted">
-                {IS_WEB ? "Descargado: " : "Guardado en Descargas: "}
-                <strong className="text-ink">{pedido.archivo}</strong>
-              </p>
-            )}
-            {!pedido && pedidoPendiente && (
-              <p className="mt-2 text-xs text-ink-muted">
-                Ya generaste un pedido. Si lo volvés a generar, tenés que subir el nuevo en ARCA.
-              </p>
-            )}
-          </div>
-        )}
+          )}
+          {!pedido && pedidoPendiente && (
+            <p className="mt-2 text-xs text-ink-muted">
+              {certStored
+                ? "Ya generaste un pedido nuevo. El certificado actual sigue en uso hasta que subas el de ARCA y guardes."
+                : "Ya generaste un pedido. Si lo volvés a generar, tenés que subir el nuevo en ARCA."}
+            </p>
+          )}
+        </div>
 
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-panel-border)] bg-[var(--color-input-bg)] p-3">

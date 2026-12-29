@@ -78,4 +78,5 @@
 - [x] (media) Sanluiseña opcional, cuenta por transferencia y textos de cuenta corriente sin «fiado»
 - [x] (media) Venta sin producto cargado: nombre y precio en el punto de venta, sin crear el artículo
 - [x] (alta) Acopio de mercadería y hoja de despacho semanal o mensual
+- [x] (alta) ARCA: volver a generar el pedido y cargar un certificado nuevo
 <!-- walplan:tasks:end -->

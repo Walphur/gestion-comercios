@@ -198,3 +198,4 @@
 {"ts":"2026-12-28","decision":"Publicado v1.3.95: venta sin producto en el punto de venta. El panel de licencias borra tambien el historial de cambios. Workers walqo-web b969e976 y license-api d21e1df4."}
 {"ts":"2026-12-28","decision":"Acopio queda apagado de entrada. Si se activa, la venta se cobra igual y el stock baja cuando se despacha. Reportes Despacho cuenta lo que salio, aunque este en cuenta corriente. Changelog 1.3.96. Sin publicar."}
 {"ts":"2026-12-29","decision":"Publicado v1.3.96: acopio opt-in y hoja Despacho. Worker walqo-web 5488c70a; tag v1.3.96; publish:web docs/web. license-api sin cambios."}
+{"ts":"2026-12-29","decision":"ARCA permite generar otra clave y cargar un certificado nuevo aunque ya hubiera uno guardado. El actual sigue hasta subir el nuevo y guardar. Changelog 1.3.97. Sin publicar."}
