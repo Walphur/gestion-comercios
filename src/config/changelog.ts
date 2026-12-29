@@ -58,6 +58,11 @@ export const CHANGELOG: ReleaseNote[] = [
         kind: "arreglo",
         text: "Al abrir WalQo vuelven a aparecer los empleados para entrar con tu PIN.",
       },
+      {
+        kind: "arreglo",
+        text: "Si ARCA rechaza el punto de venta, Facturación lo dice claro y no pide cambiar el certificado.",
+        to: "/facturacion",
+      },
     ],
   },
   {

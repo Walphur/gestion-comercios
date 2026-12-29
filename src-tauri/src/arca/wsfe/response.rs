@@ -44,13 +44,13 @@ pub fn ensure_no_wsfe_errors(xml: &[u8]) -> ArcaResult<()> {
     if errs.is_empty() {
         let code = find_first_text(xml, "Code")?.unwrap_or_else(|| "?".into());
         let msg = find_first_text(xml, "Msg")?.unwrap_or_else(|| "Error WSFE".into());
-        return Err(ArcaError::Authentication(format!("WSFE [{code}]: {msg}")));
+        return Err(ArcaError::InvalidResponse(format!("WSFE [{code}]: {msg}")));
     }
     let detail: Vec<String> = errs
         .iter()
         .map(|e| format!("[{}] {}", e.code, e.msg))
         .collect();
-    Err(ArcaError::Authentication(detail.join("; ")))
+    Err(ArcaError::InvalidResponse(detail.join("; ")))
 }
 
 /// `FEDummy`
@@ -489,5 +489,18 @@ mod tests {
     #[test]
     fn parse_cae_rechazado_falla() {
         assert!(parse_fe_cae_solicitar(CAE_RECHAZADO.as_bytes()).is_err());
+    }
+
+    #[test]
+    fn error_11002_no_se_marca_como_autenticacion() {
+        let xml = r#"<Errors><Err><Code>11002</Code><Msg>Pto Vta no habilitado</Msg></Err></Errors>"#;
+        let err = ensure_no_wsfe_errors(xml.as_bytes()).unwrap_err();
+        let text = err.to_string();
+        assert!(
+            matches!(err, ArcaError::InvalidResponse(_)),
+            "11002 es rechazo de WSFE, no de WSAA: {text}"
+        );
+        assert!(text.contains("[11002]"), "{text}");
+        assert!(!text.to_lowercase().contains("autenticación"), "{text}");
     }
 }
