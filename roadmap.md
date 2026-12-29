@@ -82,4 +82,5 @@
 - [x] (alta) ARCA: sacar el modo simulación y conectar directo
 - [x] (alta) ARCA: quitar Homologación/Producción y forzar producción
 - [x] (media) Ropa: pantalla Cambios (dos escaneos, sin dinero)
+- [x] (alta) ARCA: el rechazo 11002 se explica como punto de venta no habilitado
 <!-- walplan:tasks:end -->

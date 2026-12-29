@@ -201,5 +201,8 @@ Carpetas: apps, branding, docs, public, scripts, src, src-tauri, tests, updater,
 - 2026-12-29 — Publicado v1.3.97: ARCA permite recargar el certificado y ya no tiene modo simulación. Worker walqo-web; tag v1.3.97; publish:web docs/web. license-api sin cambios.
 - 2026-12-29 — ARCA: se quitó Homologación/Producción; WalQo conecta siempre a producción (certificado de producción en arca.gob.ar). Changelog 1.3.98. Sin publicar.
 - 2026-12-29 — Ropa: pantalla Cambios con dos escaneos (+1 devolución, −1 salida), sin cobro. Changelog 1.3.98. Sin publicar.
+- 2026-12-29 — Si el checksum de una migración solo cambia por saltos de línea, el login vuelve a mostrar los empleados.
+- 2026-12-29 — Si ARCA responde 11002, Facturación dice que el punto de venta no está habilitado para facturar por sistema y no pide cambiar el certificado.
+- 2026-12-29 — Publicado v1.3.98: ARCA solo producción, Cambios en ropa, login de empleados y mensaje claro del 11002. Worker walqo-web; tag v1.3.98; WalQo Web. license-api sin cambios.
 <!-- walplan:decisions:end -->
 

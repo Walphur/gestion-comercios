@@ -1,7 +1,7 @@
 {
     "v": 1,
     "name": "WalQo",
-    "summary": "1.3.98 en main sin publicar: ARCA solo producción (sin Homologación/Producción) y pantalla Cambios en rubro ropa. En producción sigue 1.3.97. GA4 Measurement ID pendiente.",
+    "summary": "Publicado v1.3.98: ARCA solo producción, Cambios en ropa, login de empleados restaurado y mensaje claro si ARCA rechaza el punto de venta (código 11002). Worker walqo-web 2d237151; tag v1.3.98; WalQo Web. El 11002 de un comercio con PV 0015 es de habilitación del punto en ARCA, no del certificado. GA4 Measurement ID pendiente.",
     "scope": "producto",
     "kind": "otro",
     "experience": "programador",
@@ -61,7 +61,7 @@
         "No inventar certificados ni credenciales",
         "No ampliar la infraestructura de tests salvo un bug o una función nueva"
     ],
-    "next": "Publicar 1.3.98 cuando Juan diga (release.ps1 + worker si aplica). GA4: Measurement ID pendiente.",
+    "next": "Si el comercio del 11002 sigue sin facturar: en ARCA el punto de venta tiene que ser Factura Electrónica - Web Services; no regenerar el certificado por este código. GA4: Measurement ID pendiente.",
     "files": {
         "context": "project-context.md",
         "roadmap": "roadmap.md",
@@ -233,7 +233,14 @@
         "2026-12-28 — El punto de venta permite cobrar un artículo con nombre y precio escritos en el momento. La línea queda sin product_id, no crea el producto y no descuenta stock. También se puede agregar al editar una venta. Sin publicar.",
         "2026-12-28 — Publicado v1.3.95: venta sin producto en el punto de venta. El panel de licencias borra también el historial de cambios. Workers walqo-web b969e976 y license-api d21e1df4.",
         "2026-12-29 — Publicado v1.3.96: acopio opt-in y hoja Despacho. Worker walqo-web 5488c70a; tag v1.3.96; publish:web docs/web. license-api sin cambios.",
-        "2026-12-29 — ARCA deja generar otra clave y cargar un certificado nuevo aunque ya hubiera uno guardado. El certificado actual sigue hasta guardar el nuevo. Changelog 1.3.97. Sin publicar."
+        "2026-12-29 — ARCA deja generar otra clave y cargar un certificado nuevo aunque ya hubiera uno guardado. El certificado actual sigue hasta guardar el nuevo. Changelog 1.3.97. Sin publicar.",
+        "2026-12-29 — ARCA ya no tiene modo simulación. Homologación y Producción siguen. Un arca_simulation viejo se ignora y la conexión va directo a ARCA. Changelog 1.3.97. Sin publicar.",
+        "2026-12-29 — Publicado v1.3.97: ARCA permite recargar el certificado y ya no tiene modo simulación. Worker walqo-web b9901b9b; tag v1.3.97; publish:web docs/web. license-api sin cambios.",
+        "2026-12-29 — ARCA: se quitó el selector Homologación/Producción. WalQo fuerza arca_ambiente=prod en PC y Web, limpia el ticket WSAA al migrar y muestra estado ARCA. El certificado debe ser de producción en arca.gob.ar. Changelog 1.3.98. Sin publicar.",
+        "2026-12-29 — Rubro ropa: pantalla Cambios (/cambios) escanea prenda que vuelve (+1) y la que se lleva (-1), sin cobro; permiso modificar productos; movimientos reference_type exchange. Changelog 1.3.98. Sin publicar.",
+        "2026-12-29 — Login: si el checksum de una migración solo cambia por CRLF o LF, WalQo lo acepta y vuelven a aparecer los empleados para entrar con PIN. Changelog 1.3.98.",
+        "2026-12-29 — ARCA 11002: WSFE «Debe ser un punto de venta habilitado en este WS». Facturación lo muestra como punto de venta no habilitado y ya no pide cambiar el certificado. El panel Conectado/token válido no prueba que el PV esté habilitado. Changelog 1.3.98.",
+        "2026-12-29 — Publicado v1.3.98: ARCA solo producción, Cambios en ropa, login de empleados y mensaje claro del 11002. Worker walqo-web 2d237151; tag v1.3.98; publish:web docs/web. license-api sin cambios."
     ],
     "sources": [],
     "agent": "cursor",
