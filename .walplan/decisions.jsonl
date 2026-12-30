@@ -206,3 +206,4 @@
 {"ts":"2026-12-29","decision":"Login: si el checksum de una migración solo cambia por CRLF o LF, WalQo lo acepta y vuelven a aparecer los empleados para entrar con PIN. Changelog 1.3.98."}
 {"ts":"2026-12-29","decision":"ARCA 11002: el manual COMPG dice «Debe ser un punto de venta habilitado en este WS». El panel Conectado y el token válido no alcanzan: el PV tiene que ser Factura Electrónica - Web Services. WalQo ya no trata 11002 como certificado inválido. Changelog 1.3.98."}
 {"ts":"2026-12-29","decision":"Publicado v1.3.98: ARCA solo producción, Cambios en ropa, login de empleados y mensaje claro del 11002. Worker walqo-web 2d237151; tag v1.3.98; publish:web docs/web. license-api sin cambios."}
+{"ts":"2026-12-30","decision":"Ropa: Cambios muestra costo y precio de venta. Si la venta no es igual, cobra o devuelve la diferencia y lo anota en la caja abierta. El costo queda informativo. Changelog 1.3.99. Sin publicar."}

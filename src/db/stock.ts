@@ -591,6 +591,23 @@ export interface ExchangeScan {
   name: string;
   detail: string;
   stock: number;
+  /** Precio de costo del producto. */
+  cost: number;
+  /** Precio de venta: el del talle si tiene uno propio, si no el del producto. */
+  price: number;
+}
+
+export interface GarmentExchangeResult {
+  returned: ExchangeScan;
+  outgoing: ExchangeScan;
+  /** Venta de la que se lleva menos venta de la que vuelve. Positivo: hay que cobrar. Negativo: hay que devolver. */
+  saleDiff: number;
+  /** Costo de la que se lleva menos costo de la que vuelve. */
+  costDiff: number;
+}
+
+function roundMoney(value: number): number {
+  return Math.round(value * 100) / 100;
 }
 
 function variantDetail(raw: string | null): string {
@@ -612,23 +629,37 @@ export async function resolveExchangeScan(code: string): Promise<ExchangeScan> {
   if (!hit) throw new Error("No encontré ese código.");
   const db = await getDb();
   const products = await db.select<
-    { id: number; name: string; stock: number; has_variants: number; track_stock: number | null }[]
-  >("SELECT id, name, stock, has_variants, track_stock FROM products WHERE id = $1 AND active = 1", [
-    hit.product_id,
-  ]);
+    {
+      id: number;
+      name: string;
+      stock: number;
+      has_variants: number;
+      track_stock: number | null;
+      cost: number;
+      price: number;
+    }[]
+  >(
+    "SELECT id, name, stock, has_variants, track_stock, cost, price FROM products WHERE id = $1 AND active = 1",
+    [hit.product_id],
+  );
   const product = products[0];
   if (!product) throw new Error("No encontré ese código.");
   if (product.track_stock === 0) throw new Error(`«${product.name}» no controla stock.`);
   if (product.has_variants === 1 && hit.variant_id == null) {
     throw new Error(`Escaneá el código del talle de «${product.name}».`);
   }
+  const cost = roundMoney(Number(product.cost) || 0);
+  const productPrice = roundMoney(Number(product.price) || 0);
   if (hit.variant_id != null) {
-    const variants = await db.select<{ id: number; attributes: string | null; stock: number }[]>(
-      "SELECT id, attributes, stock FROM product_variants WHERE id = $1 AND product_id = $2",
-      [hit.variant_id, product.id],
-    );
+    const variants = await db.select<
+      { id: number; attributes: string | null; stock: number; price: number | null }[]
+    >("SELECT id, attributes, stock, price FROM product_variants WHERE id = $1 AND product_id = $2", [
+      hit.variant_id,
+      product.id,
+    ]);
     const variant = variants[0];
     if (!variant) throw new Error("No encontré ese talle.");
+    const variantPrice = variant.price == null ? null : Number(variant.price);
     return {
       code: code.trim(),
       productId: product.id,
@@ -636,6 +667,8 @@ export async function resolveExchangeScan(code: string): Promise<ExchangeScan> {
       name: product.name,
       detail: variantDetail(variant.attributes),
       stock: variant.stock,
+      cost,
+      price: variantPrice != null && Number.isFinite(variantPrice) ? roundMoney(variantPrice) : productPrice,
     };
   }
   return {
@@ -645,6 +678,8 @@ export async function resolveExchangeScan(code: string): Promise<ExchangeScan> {
     name: product.name,
     detail: "",
     stock: product.stock,
+    cost,
+    price: productPrice,
   };
 }
 
@@ -678,31 +713,57 @@ async function moveExchangeStock(
   );
 }
 
+function exchangeLabel(item: ExchangeScan): string {
+  return item.detail ? `${item.name} · ${item.detail}` : item.name;
+}
+
 /**
  * Cambio de prenda: la que vuelve suma 1 y la que se lleva resta 1.
- * No mueve plata: solo el stock, en una sola operación.
+ * Si el precio de venta no es el mismo, anota en la caja abierta lo que hay que cobrar o devolver.
  */
 export async function applyGarmentExchange(
   returnedCode: string,
   outgoingCode: string,
   userId: number | null,
-): Promise<{ returned: ExchangeScan; outgoing: ExchangeScan }> {
+): Promise<GarmentExchangeResult> {
   const returned = await resolveExchangeScan(returnedCode);
   const outgoing = await resolveExchangeScan(outgoingCode);
   if (returned.productId === outgoing.productId && returned.variantId === outgoing.variantId) {
     throw new Error("Son la misma prenda. Escaneá la que vuelve y la que se lleva.");
   }
   if (outgoing.stock < 1) {
-    const label = outgoing.detail ? `${outgoing.name} · ${outgoing.detail}` : outgoing.name;
-    throw new Error(`No queda stock de ${label}.`);
+    throw new Error(`No queda stock de ${exchangeLabel(outgoing)}.`);
   }
+  let saleDiff = 0;
+  let costDiff = 0;
   await withImmediateTransaction(async () => {
+    const freshBack = await resolveExchangeScan(returnedCode);
     const freshOut = await resolveExchangeScan(outgoingCode);
     if (freshOut.stock < 1) {
-      const label = freshOut.detail ? `${freshOut.name} · ${freshOut.detail}` : freshOut.name;
-      throw new Error(`No queda stock de ${label}.`);
+      throw new Error(`No queda stock de ${exchangeLabel(freshOut)}.`);
     }
-    await moveExchangeStock(returned, 1, userId);
+    saleDiff = roundMoney(freshOut.price - freshBack.price);
+    costDiff = roundMoney(freshOut.cost - freshBack.cost);
+    if (Math.abs(saleDiff) >= 0.01) {
+      const db = await getDb();
+      const open = await db.select<{ id: number }[]>(
+        "SELECT id FROM cash_sessions WHERE status = 'open' ORDER BY id DESC LIMIT 1",
+      );
+      if (!open[0]) {
+        throw new Error("Abrí la caja para cobrar o devolver la diferencia de precio.");
+      }
+      const amount = Math.abs(saleDiff);
+      const concept =
+        saleDiff > 0
+          ? `Cambio: cobró diferencia · ${exchangeLabel(freshBack)} → ${exchangeLabel(freshOut)}`
+          : `Cambio: devolvió diferencia · ${exchangeLabel(freshBack)} → ${exchangeLabel(freshOut)}`;
+      await db.execute(
+        `INSERT INTO cash_movements (cash_session_id, user_id, type, amount, concept)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [open[0].id, userId, saleDiff > 0 ? "income" : "expense", amount, concept],
+      );
+    }
+    await moveExchangeStock(freshBack, 1, userId);
     await moveExchangeStock(freshOut, -1, userId);
   });
   notifyTnStock(returned.productId);
@@ -710,5 +771,7 @@ export async function applyGarmentExchange(
   return {
     returned: { ...returned, stock: returned.stock + 1 },
     outgoing: { ...outgoing, stock: outgoing.stock - 1 },
+    saleDiff,
+    costDiff,
   };
 }

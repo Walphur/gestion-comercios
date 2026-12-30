@@ -320,7 +320,8 @@ export const HELP_TOPICS: HelpTopic[] = [
     tips: () => [
       "Escaneá primero la prenda que vuelve: suma 1 al stock.",
       "Después escaneá la que se lleva: resta 1. Cada talle tiene su propio código.",
-      "Confirmar cambio mueve las dos cantidades juntas. No cobra ni devuelve plata.",
+      "Se ven el costo y el precio de venta de cada una. Si la venta no es igual, hay que cobrar o devolver la diferencia.",
+      "Esa diferencia queda en la caja abierta. Si la caja está cerrada, abrila antes de confirmar.",
     ],
   },
   {

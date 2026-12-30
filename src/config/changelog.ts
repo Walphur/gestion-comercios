@@ -40,6 +40,18 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.99",
+    date: "2026-12-30",
+    items: [
+      {
+        kind: "mejora",
+        text: "En Cambios se ve el costo y el precio de cada prenda. Si no valen lo mismo, se cobra o se devuelve la diferencia y queda en la caja.",
+        to: "/cambios",
+        when: (ctx) => ctx.rubroId === "ropa",
+      },
+    ],
+  },
+  {
     version: "1.3.98",
     date: "2026-12-29",
     items: [
