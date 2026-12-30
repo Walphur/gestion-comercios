@@ -1614,6 +1614,9 @@ export default function Products() {
           onCatalogChanged={() => {
             void reloadMeta();
           }}
+          onStartNew={() => {
+            setEditing(null);
+          }}
         />
       ) : (
         <ProductForm
@@ -1628,6 +1631,13 @@ export default function Products() {
           onSaved={reload}
           onCatalogChanged={() => {
             void reloadMeta();
+          }}
+          onLoadExisting={(p) => {
+            setCreateKind(null);
+            setEditing(p);
+          }}
+          onStartNew={() => {
+            setEditing(null);
           }}
         />
       )}

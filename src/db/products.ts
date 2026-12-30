@@ -67,8 +67,7 @@ async function syncPrimaryBarcode(
     [code, productId],
   );
   if (taken.length) {
-    // Otro producto activo ya usa ese código: no lo robamos; el escaneo usa products.barcode legacy.
-    return;
+    throw new Error(`Ya existe un producto con el código ${code}.`);
   }
 
   await db.execute(
@@ -369,6 +368,66 @@ export async function findProductForScan(
   return null;
 }
 
+/** Busca un producto activo por código de barras, SKU, código de variante o PLU. */
+export async function findProductByCatalogCode(code: string): Promise<Product | null> {
+  const trimmed = code.trim();
+  if (!trimmed) return null;
+  const scan = await findProductForScan(trimmed);
+  if (scan) return scan.product;
+  const digits = trimmed.replace(/\D/g, "");
+  if (digits && digits === trimmed) return findByScalePlu(digits);
+  return null;
+}
+
+function sameCatalogCode(a: string | null | undefined, b: string | null | undefined): boolean {
+  return (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
+}
+
+async function ownerOfCatalogCode(
+  code: string,
+  excludeId?: number | null,
+): Promise<Product | null> {
+  const hit = await findProductByCatalogCode(code);
+  if (!hit) return null;
+  if (excludeId != null && hit.id === excludeId) return null;
+  return hit;
+}
+
+/**
+ * Un código de barras, SKU o PLU no puede repetirse en otro producto activo.
+ * En edición, si el código no cambió, se deja pasar un repetido viejo.
+ */
+export async function assertUniqueProductCodes(
+  input: { barcode?: string | null; sku?: string | null; scale_plu?: string | null },
+  options: {
+    excludeId?: number | null;
+    previous?: { barcode?: string | null; sku?: string | null; scale_plu?: string | null } | null;
+  } = {},
+): Promise<void> {
+  const barcode = input.barcode?.trim() ?? "";
+  const sku = input.sku?.trim() ?? "";
+  const plu = (input.scale_plu ?? "").replace(/\D/g, "");
+  const prev = options.previous ?? null;
+  const excludeId = options.excludeId ?? null;
+
+  if (barcode && !(prev && sameCatalogCode(barcode, prev.barcode))) {
+    const hit = await ownerOfCatalogCode(barcode, excludeId);
+    if (hit) throw new Error(`Ya existe un producto con el código ${barcode}: «${hit.name}».`);
+  }
+  if (sku && !(prev && sameCatalogCode(sku, prev.sku))) {
+    const hit = await ownerOfCatalogCode(sku, excludeId);
+    if (hit) throw new Error(`Ya existe un producto con el SKU ${sku}: «${hit.name}».`);
+  }
+  const prevPlu = (prev?.scale_plu ?? "").replace(/\D/g, "").replace(/^0+/, "");
+  const nextPlu = plu.replace(/^0+/, "");
+  if (plu && !(prev && prevPlu === nextPlu)) {
+    const hit = await findByScalePlu(plu);
+    if (hit && hit.id !== excludeId) {
+      throw new Error(`Ya existe un producto con el PLU ${plu}: «${hit.name}».`);
+    }
+  }
+}
+
 export async function getProduct(id: number): Promise<Product | null> {
   const db = await getDb();
   const rows = await db.select<Product[]>(`${PRODUCT_SELECT} WHERE p.id = $1`, [id]);
@@ -381,6 +440,7 @@ export async function createProduct(
   options: { demo?: boolean } = {},
 ): Promise<number> {
   if (!options.demo) await assertCanCreateProduct();
+  await assertUniqueProductCodes(input);
   const id = await withImmediateTransaction(async () => {
     const db = await getDb();
     const productSyncId = crypto.randomUUID().replace(/-/g, "");
@@ -449,6 +509,10 @@ export async function createProduct(
 export async function updateProduct(id: number, input: ProductInput): Promise<void> {
   let priceChanged = false;
   let newPrice = input.price;
+  const prevCodes = await (await getDb()).select<
+    { barcode: string | null; sku: string | null; scale_plu: string | null }[]
+  >("SELECT barcode, sku, scale_plu FROM products WHERE id = $1", [id]);
+  await assertUniqueProductCodes(input, { excludeId: id, previous: prevCodes[0] ?? null });
   await withImmediateTransaction(async () => {
     const db = await getDb();
     const prev = await db.select<{ stock: number; price: number; name: string }[]>(

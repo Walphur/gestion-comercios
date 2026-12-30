@@ -4,6 +4,7 @@ import {
   ChefHat,
   CircleDollarSign,
   CookingPot,
+  Eraser,
   GlassWater,
   ImagePlus,
   Package,
@@ -66,6 +67,7 @@ interface Props {
   onClose: () => void;
   onSaved: () => void;
   onCatalogChanged?: () => void;
+  onStartNew?: () => void;
 }
 
 const DAYS = [
@@ -183,6 +185,7 @@ export default function GastroProductForm({
   onClose,
   onSaved,
   onCatalogChanged,
+  onStartNew,
 }: Props) {
   const { currency, rubroDef, tablesEnabled, kitchenEnabled } = useAppConfig();
   const { can } = useAuth();
@@ -221,6 +224,7 @@ export default function GastroProductForm({
   const [saving, setSaving] = useState(false);
   const saveLock = useRef(false);
   const [error, setError] = useState("");
+  const [blankNonce, setBlankNonce] = useState(0);
   const [localCategories, setLocalCategories] = useState(categories);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [showNewCategory, setShowNewCategory] = useState(false);
@@ -341,7 +345,7 @@ export default function GastroProductForm({
     void listStockMovementsForProduct(product.id, 15)
       .then(setMovements)
       .catch(() => setMovements([]));
-  }, [open, product, initialKind]);
+  }, [open, product, initialKind, blankNonce]);
 
   // Re-enrich kit costs when catalog loads
   useEffect(() => {
@@ -460,6 +464,14 @@ export default function GastroProductForm({
       if (await confirmDiscard()) onClose();
     })();
     return false;
+  }
+
+  async function clearForm() {
+    const ok = await confirmDiscard("¿Limpiar el formulario? Se borra lo que cargaste.");
+    if (!ok) return;
+    setError("");
+    if (product) onStartNew?.();
+    else setBlankNonce((n) => n + 1);
   }
 
   async function persist(andCreateAnother: boolean) {
@@ -687,6 +699,12 @@ export default function GastroProductForm({
                 Cancelar
               </Button>
               <KeyCap>Esc</KeyCap>
+              {canEdit && !showTypePicker ? (
+                <Button type="button" variant="ghost" onClick={() => void clearForm()}>
+                  <Eraser size={16} />
+                  Limpiar
+                </Button>
+              ) : null}
             </div>
             {!showTypePicker && canEdit ? (
               <div className="pf-footer__side">

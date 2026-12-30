@@ -1,6 +1,7 @@
 import type { ProductVariant, VariantDraft } from "../types";
 import { getDb } from "./index";
 import { withImmediateTransaction } from "./tx";
+import { findProductByCatalogCode } from "./products";
 
 let minStockColumnReady: Promise<void> | null = null;
 
@@ -82,6 +83,22 @@ export async function saveProductVariants(
   drafts: VariantDraft[],
 ): Promise<void> {
   await ensureVariantMinStockColumn();
+  const seen = new Set<string>();
+  for (const d of drafts) {
+    for (const raw of [d.sku, d.barcode]) {
+      const code = (raw ?? "").trim();
+      if (!code) continue;
+      const key = code.toLowerCase();
+      if (seen.has(key)) {
+        throw new Error(`El código ${code} está repetido en las variantes.`);
+      }
+      seen.add(key);
+      const hit = await findProductByCatalogCode(code);
+      if (hit && hit.id !== productId) {
+        throw new Error(`Ya existe un producto con el código ${code}: «${hit.name}».`);
+      }
+    }
+  }
   await withImmediateTransaction(async () => {
     const db = await getDb();
     await db.execute("DELETE FROM product_variants WHERE product_id = $1", [productId]);

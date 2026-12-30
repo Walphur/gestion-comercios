@@ -206,5 +206,6 @@ Carpetas: apps, branding, docs, public, scripts, src, src-tauri, tests, updater,
 - 2026-12-29 — Publicado v1.3.98: ARCA solo producción, Cambios en ropa, login de empleados y mensaje claro del 11002. Worker walqo-web; tag v1.3.98; WalQo Web. license-api sin cambios.
 - 2026-12-30 — Ropa: Cambios muestra costo y precio de venta. Si la venta no es igual, se cobra o se devuelve la diferencia y queda en la caja abierta. Changelog 1.3.99. Sin publicar.
 - 2026-12-30 — Publicado v1.3.99: Cambios de ropa cobra o devuelve la diferencia de precio. Worker walqo-web; tag v1.3.99; WalQo Web. license-api sin cambios.
+- 2026-12-30 — Productos: código de barras, SKU y PLU únicos. Si el código ya existe se cargan los datos. Limpiar deja el alta vacía. Changelog 1.3.100. Sin publicar.
 <!-- walplan:decisions:end -->
 

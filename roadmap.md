@@ -84,4 +84,5 @@
 - [x] (media) Ropa: pantalla Cambios (dos escaneos, sin dinero)
 - [x] (media) Ropa: en Cambios, diferencia de costo y venta; cobrar o devolver en caja
 - [x] (alta) ARCA: el rechazo 11002 se explica como punto de venta no habilitado
+- [x] (media) Productos: códigos únicos, carga si ya existen y botón Limpiar
 <!-- walplan:tasks:end -->

@@ -40,6 +40,17 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.3.100",
+    date: "2026-12-30",
+    items: [
+      {
+        kind: "mejora",
+        text: "En Productos, el código de barras, el SKU y el PLU no se pueden repetir. Si ponés uno que ya existe, se cargan todos los datos. El botón Limpiar deja el formulario vacío para crear otro.",
+        to: "/productos",
+      },
+    ],
+  },
+  {
     version: "1.3.99",
     date: "2026-12-30",
     items: [

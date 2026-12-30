@@ -94,6 +94,13 @@ export function formatUserError(e: unknown): string {
   }
 
   if (
+    lower.startsWith("ya existe un producto") ||
+    lower.startsWith("el código ") ||
+    lower.startsWith("ese código ya")
+  ) {
+    return raw;
+  }
+  if (
     lower.includes("unique") &&
     (lower.includes("barcode") || lower.includes("código") || lower.includes("codigo"))
   ) {

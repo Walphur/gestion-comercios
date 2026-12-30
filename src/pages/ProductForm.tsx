@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleDollarSign,
+  Eraser,
   Gift,
   Lock,
   Package,
@@ -24,7 +25,7 @@ import { getProductWarrantyDefaultMonths } from "../db/productWarrantySettings";
 import { getUsdRate, usdToArs } from "../lib/usdRate";
 import { formatMoney, formatQty } from "../lib/format";
 import { normalizeWarrantyMonths } from "../lib/productWarranty";
-import { Modal, Input, NumericField, NumericInput, Select, Button, Switch } from "../components/ui";
+import { Modal, Input, NumericField, NumericInput, Select, Button, Switch, Alert } from "../components/ui";
 import ListPriceField from "../components/ListPriceField";
 import QtyDiscountField from "../components/QtyDiscountField";
 import { parseQtyDiscounts, type QtyDiscountTier } from "../lib/qtyDiscount";
@@ -36,6 +37,7 @@ import { usePlanEntitlements } from "../hooks/usePlanEntitlements";
 
 import {
   createProduct,
+  findProductByCatalogCode,
   listProducts,
   saveProductBagLoose,
   saveProductListPrice,
@@ -96,6 +98,10 @@ interface Props {
   onSaved: () => void;
   /** Refresh parent category/brand lists after inline create. */
   onCatalogChanged?: () => void;
+  /** Al crear, si el código ya existe se abre esa ficha con todos los datos. */
+  onLoadExisting?: (product: Product) => void;
+  /** Vuelve el formulario a un alta vacía. */
+  onStartNew?: () => void;
 }
 
 const EMPTY: ProductInput = {
@@ -190,6 +196,8 @@ export default function ProductForm({
   onClose,
   onSaved,
   onCatalogChanged,
+  onLoadExisting,
+  onStartNew,
 }: Props) {
   const { rubroDef, phoneStore, currency } = useAppConfig();
   const { can, canViewStock } = useAuth();
@@ -236,6 +244,10 @@ export default function ProductForm({
   const [saving, setSaving] = useState(false);
   const saveLock = useRef(false);
   const [error, setError] = useState("");
+  const [codeNotice, setCodeNotice] = useState("");
+  const [blankNonce, setBlankNonce] = useState(0);
+  const lookupSeq = useRef(0);
+  const pendingFillName = useRef<string | null>(null);
   const [marginEdit, setMarginEdit] = useState<number | "">("");
   const [localCategories, setLocalCategories] = useState<Category[]>(categories);
   const [localBrands, setLocalBrands] = useState<Brand[]>(brands);
@@ -480,6 +492,14 @@ export default function ProductForm({
       setMarginEdit("");
     }
     setError("");
+    if (pendingFillName.current && product) {
+      setCodeNotice(
+        `Ese código ya está cargado en «${pendingFillName.current}». Se completaron todos los datos. Si querés crear otro, tocá Limpiar.`,
+      );
+      pendingFillName.current = null;
+    } else if (!product) {
+      setCodeNotice("");
+    }
     setKitSearch("");
     if (open && (rubroDef.id === "estetica" || rubroDef.id === "clinica" || rubroDef.id === "taller")) {
       void listWorkshopResources()
@@ -488,10 +508,55 @@ export default function ProductForm({
     } else if (!open) {
       setStaff([]);
     }
-  }, [product, open, rubroDef, fields.batches, fields.variants, attrs, createKind]);
+  }, [product, open, rubroDef, fields.batches, fields.variants, attrs, createKind, blankNonce]);
 
   function set<K extends keyof ProductInput>(key: K, value: ProductInput[K]) {
     setForm((f) => ({ ...f, [key]: value }));
+  }
+
+  async function resolveCatalogCode(raw: string) {
+    const code = raw.trim();
+    if (!code || !canEdit) return;
+    const seq = ++lookupSeq.current;
+    try {
+      const hit = await findProductByCatalogCode(code);
+      if (seq !== lookupSeq.current) return;
+      if (!hit) {
+        setCodeNotice("");
+        return;
+      }
+      if (product && hit.id === product.id) {
+        setCodeNotice("");
+        return;
+      }
+      if (product) {
+        setError(`Ese código ya es de «${hit.name}».`);
+        return;
+      }
+      pendingFillName.current = hit.name;
+      onLoadExisting?.(hit);
+    } catch (e) {
+      if (seq !== lookupSeq.current) return;
+      setError(formatDbError(e));
+    }
+  }
+
+  function onCatalogCodeKey(e: { key: string; preventDefault: () => void }, value: string) {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    void resolveCatalogCode(value);
+  }
+
+  async function clearForm() {
+    if (formHasChanges()) {
+      const ok = await confirmDiscard("¿Limpiar el formulario? Se borra lo que cargaste.");
+      if (!ok) return;
+    }
+    pendingFillName.current = null;
+    setCodeNotice("");
+    setError("");
+    if (product) onStartNew?.();
+    else setBlankNonce((n) => n + 1);
   }
 
   const isKit = Boolean(form.is_kit);
@@ -629,6 +694,23 @@ export default function ProductForm({
       document.activeElement.blur();
       await new Promise((r) => requestAnimationFrame(r));
     }
+    if (!product) {
+      for (const raw of [form.barcode, form.sku, fields.scalePlu ? form.scale_plu : ""]) {
+        const code = (raw ?? "").trim();
+        if (!code) continue;
+        try {
+          const hit = await findProductByCatalogCode(code);
+          if (hit) {
+            pendingFillName.current = hit.name;
+            onLoadExisting?.(hit);
+            return;
+          }
+        } catch (e) {
+          setError(formatDbError(e));
+          return;
+        }
+      }
+    }
     if (!form.name.trim()) {
       setError("El nombre es obligatorio.");
       return;
@@ -753,7 +835,7 @@ export default function ProductForm({
       onSaved();
       onClose();
     } catch (e) {
-      setError(String(e));
+      setError(formatDbError(e));
     } finally {
       setSaving(false);
     }
@@ -886,6 +968,12 @@ export default function ProductForm({
                 Cancelar
               </Button>
               <KeyCap>Esc</KeyCap>
+              {canEdit ? (
+                <Button type="button" variant="ghost" onClick={() => void clearForm()}>
+                  <Eraser size={16} />
+                  Limpiar
+                </Button>
+              ) : null}
             </div>
             {canEdit ? (
               <Button type="button" onClick={() => handleSave()} disabled={saving}>
@@ -907,6 +995,7 @@ export default function ProductForm({
       }
     >
       <div className="pf-form">
+        {codeNotice ? <Alert variant="info">{codeNotice}</Alert> : null}
         {!product && rubroDef.productFormHint ? (
           <p className="pf-hint">{rubroDef.productFormHint}</p>
         ) : null}
@@ -1212,7 +1301,10 @@ export default function ProductForm({
                   label="Código de barras"
                   value={form.barcode ?? ""}
                   onChange={(e) => set("barcode", e.target.value)}
+                  onBlur={(e) => void resolveCatalogCode(e.target.value)}
+                  onKeyDown={(e) => onCatalogCodeKey(e, form.barcode ?? "")}
                   placeholder="Escaneá o escribí el código"
+                  hint="Si el código ya existe, se cargan todos los datos de ese producto."
                 />
               )}
               {fields.sku && (
@@ -1220,7 +1312,10 @@ export default function ProductForm({
                   label="SKU / Código interno"
                   value={form.sku ?? ""}
                   onChange={(e) => set("sku", e.target.value)}
+                  onBlur={(e) => void resolveCatalogCode(e.target.value)}
+                  onKeyDown={(e) => onCatalogCodeKey(e, form.sku ?? "")}
                   placeholder="Código interno"
+                  hint="No se puede repetir. Si ya existe, se cargan los datos de ese producto."
                 />
               )}
               {fields.scalePlu && (
@@ -1228,8 +1323,10 @@ export default function ProductForm({
                   label="PLU balanza"
                   value={form.scale_plu ?? ""}
                   onChange={(e) => set("scale_plu", e.target.value.replace(/\D/g, "").slice(0, 5))}
+                  onBlur={(e) => void resolveCatalogCode(e.target.value)}
+                  onKeyDown={(e) => onCatalogCodeKey(e, form.scale_plu ?? "")}
                   placeholder="Mismo número que en Kretz"
-                  hint="Para etiquetas de balanza (formato 2-5-5). No reemplaza el código de barras del producto."
+                  hint="No se puede repetir. Si ya existe, se cargan los datos de ese producto."
                 />
               )}
             </div>
@@ -1921,6 +2018,8 @@ export default function ProductForm({
                 label="Código de barras"
                 value={form.barcode ?? ""}
                 onChange={(e) => set("barcode", e.target.value)}
+                onBlur={(e) => void resolveCatalogCode(e.target.value)}
+                onKeyDown={(e) => onCatalogCodeKey(e, form.barcode ?? "")}
                 placeholder="Escaneá o escribí el código"
               />
             )}
@@ -1929,6 +2028,8 @@ export default function ProductForm({
                 label="SKU / Código interno"
                 value={form.sku ?? ""}
                 onChange={(e) => set("sku", e.target.value)}
+                onBlur={(e) => void resolveCatalogCode(e.target.value)}
+                onKeyDown={(e) => onCatalogCodeKey(e, form.sku ?? "")}
                 placeholder="Código interno"
               />
             )}

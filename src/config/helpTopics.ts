@@ -268,6 +268,7 @@ export const HELP_TOPICS: HelpTopic[] = [
           ]
         : []),
       "Cargá el costo además del precio: así Inicio te muestra la ganancia estimada.",
+      "El código de barras, el SKU y el PLU no se pueden repetir. Si escribís uno que ya existe, se cargan los datos de ese producto. Limpiar deja el formulario vacío para crear otro.",
       ...(ctx.features.stock
         ? [
             hasVariants(ctx)
