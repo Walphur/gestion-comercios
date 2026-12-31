@@ -48,6 +48,11 @@ export const CHANGELOG: ReleaseNote[] = [
         text: "La comanda, la pre-cuenta y el ticket salen en el rollo cuando la impresora térmica lo permite.",
         to: "/pos",
       },
+      {
+        kind: "arreglo",
+        text: "En Inicio, los fuegos artificiales de Año Nuevo se ven aunque Windows tenga las animaciones apagadas.",
+        to: "/",
+      },
     ],
   },
   {

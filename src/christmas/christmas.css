@@ -334,17 +334,6 @@ html.dark.season-newyear .season-confetti {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html.season-newyear .season-confetti-layer,
-  html.season-newyear .season-newyear-banner__burst {
-    display: none;
-  }
-  html.season-newyear .season-newyear-logo__mark,
-  html.season-newyear .season-newyear-logo__ring {
-    animation: none;
-  }
-}
-
 html.season-newyear .season-newyear-banner {
   border-color: color-mix(in srgb, var(--season-gold) 58%, var(--color-panel-border));
   background: linear-gradient(
@@ -435,5 +424,22 @@ html.dark.season-newyear .season-newyear-banner__year {
     align-items: flex-start;
     gap: 0.35rem;
     padding: 0.9rem 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Windows con animaciones apagadas pide reduced motion. El confeti cae; los fuegos quedan quietos y visibles. */
+  html.season-newyear .season-confetti {
+    display: none;
+  }
+  html.season-newyear .season-firework,
+  html.season-newyear .season-newyear-banner__burst {
+    animation: none;
+    opacity: 0.92;
+    transform: scale(var(--firework-scale, 1));
+  }
+  html.season-newyear .season-newyear-logo__mark,
+  html.season-newyear .season-newyear-logo__ring {
+    animation: none;
   }
 }
