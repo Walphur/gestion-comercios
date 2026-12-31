@@ -1,4 +1,4 @@
-import { escapeHtml, printHtml } from "../printHtml";
+import { escapeHtml, printHtml, rollPageCss } from "../printHtml";
 import { formatQty } from "../format";
 
 export interface KitchenTicketItem {
@@ -64,7 +64,7 @@ export function printKitchenTicket(opts: {
   `;
 
   const css = `
-    @page { size: 80mm auto; margin: 4mm; }
+    ${rollPageCss(80, 297, 4)}
     body { padding: 4px 0 !important; font-size: 13px !important; }
     .print-when, .print-chrome-hint, .print-header, .print-footer { display: none !important; }
     .kitchen {
@@ -141,7 +141,7 @@ export function printKitchenTicket(opts: {
     titleLabel ? `Cocina · ${titleLabel}` : station ? `Cocina · ${station} #${opts.saleId}` : `Cocina #${opts.saleId}`,
     body,
     css,
-    { brandHeader: false },
+    { brandHeader: false, rollWidthMm: 80, rollMarginMm: 4 },
   );
 }
 

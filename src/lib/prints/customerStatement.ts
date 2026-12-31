@@ -1,6 +1,6 @@
 import { formatDateShort, formatMoney, formatQty, formatTime } from "../format";
 import { formatPaymentMethod } from "../paymentLabels";
-import { escapeHtml, printHtml } from "../printHtml";
+import { escapeHtml, printHtml, rollPageCss } from "../printHtml";
 import {
   buildLedgerRows,
   groupLedgerBySale,
@@ -307,7 +307,7 @@ export function printCustomerStatementTicket(
   `;
 
   const css = `
-    @page { size: ${paperMm}mm auto; margin: 3mm; }
+    ${rollPageCss(paperMm, 297, 3)}
     body { padding: 0 !important; font-size: ${paperMm === 58 ? 11 : 12}px !important; }
     .receipt { width: 100%; }
     .receipt h1 { font-size: ${paperMm === 58 ? 14 : 16}px; margin: 0 0 2px; text-align: center; }
@@ -324,5 +324,9 @@ export function printCustomerStatementTicket(
     .receipt .total { font-size: 1.25em; font-weight: 800; margin: 2px 0 4px; }
   `;
 
-  printHtml(`Estado de cuenta · ${opts.customerName}`, body, css, { brandHeader: false });
+  printHtml(`Estado de cuenta · ${opts.customerName}`, body, css, {
+    brandHeader: false,
+    rollWidthMm: paperMm,
+    rollMarginMm: 3,
+  });
 }

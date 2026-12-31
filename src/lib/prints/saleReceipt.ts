@@ -1,4 +1,4 @@
-import { escapeHtml, printHtml } from "../printHtml";
+import { escapeHtml, printHtml, rollPageCss } from "../printHtml";
 import { formatMoney, formatQty } from "../format";
 import { formatWarrantyMonthsLabel } from "../productWarranty";
 
@@ -103,7 +103,7 @@ export function printSaleReceipt(data: SaleReceiptData, widthChars: number, titl
   `;
 
   const css = `
-    @page { size: ${paperMm}mm auto; margin: 3mm; }
+    ${rollPageCss(paperMm, 297, 3)}
     body { padding: 0 !important; font-size: ${paperMm === 58 ? 11 : 12}px !important; }
     .receipt { width: 100%; }
     .receipt h1 { font-size: ${paperMm === 58 ? 14 : 16}px; margin: 0 0 2px; text-align: center; }
@@ -120,5 +120,9 @@ export function printSaleReceipt(data: SaleReceiptData, widthChars: number, titl
     .receipt .thanks { margin-top: 10px; }
   `;
 
-  printHtml(`${title} #${data.saleId}`, body, css, { brandHeader: false });
+  printHtml(`${title} #${data.saleId}`, body, css, {
+    brandHeader: false,
+    rollWidthMm: paperMm,
+    rollMarginMm: 3,
+  });
 }

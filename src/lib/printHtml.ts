@@ -4,6 +4,32 @@ const PRINT_FONTS_URL =
 export interface PrintHtmlOptions {
   /** Logo de WalQo y fecha arriba de cada hoja. Las etiquetas lo apagan para no gastar papel de rollo. */
   brandHeader?: boolean;
+  /** Ancho del rollo térmico (58 o 80). El alto se calcula con el contenido. */
+  rollWidthMm?: number;
+  /** Margen de la hoja del rollo. Por defecto 4 mm. */
+  rollMarginMm?: number;
+}
+
+/** Chromium ignora `size: 80mm auto`; hace falta ancho y alto en mm. */
+export function rollPageCss(widthMm: number, heightMm: number, marginMm: number): string {
+  return `@page { size: ${widthMm}mm ${heightMm}mm; margin: ${marginMm}mm; }`;
+}
+
+function applyRollPageSize(doc: Document, widthMm: number, marginMm: number): void {
+  const html = doc.documentElement;
+  const body = doc.body;
+  html.style.height = "auto";
+  body.style.height = "auto";
+  const px = Math.max(body.scrollHeight, body.offsetHeight, 1);
+  const contentMm = (px * 25.4) / 96;
+  const heightMm = Math.max(32, Math.ceil(contentMm + marginMm * 2 + 3));
+  let style = doc.getElementById("wt-roll-page");
+  if (!style) {
+    style = doc.createElement("style");
+    style.id = "wt-roll-page";
+    doc.head.appendChild(style);
+  }
+  style.textContent = rollPageCss(widthMm, heightMm, marginMm);
 }
 
 /** Abre el diálogo de impresión (o «Guardar como PDF») con HTML formateado. */
@@ -14,6 +40,9 @@ export function printHtml(
   options: PrintHtmlOptions = {},
 ): void {
   const brandHeader = options.brandHeader !== false;
+  const rollWidthMm = options.rollWidthMm && options.rollWidthMm > 0 ? options.rollWidthMm : 0;
+  const rollMarginMm = options.rollMarginMm ?? 4;
+  const rollFallbackCss = rollWidthMm ? rollPageCss(rollWidthMm, 297, rollMarginMm) : "";
   const printedAt = new Date();
   const dateLabel = printedAt.toLocaleDateString("es-AR", {
     day: "2-digit",
@@ -190,6 +219,7 @@ export function printHtml(
       .print-header { break-inside: avoid; }
     }
     ${extraCss}
+    ${rollFallbackCss}
   </style>
 </head>
 <body>
@@ -200,11 +230,20 @@ export function printHtml(
   const frame = document.createElement("iframe");
   frame.setAttribute("title", title || "Documento");
   frame.style.position = "fixed";
-  frame.style.right = "0";
-  frame.style.bottom = "0";
-  frame.style.width = "0";
-  frame.style.height = "0";
   frame.style.border = "none";
+  if (rollWidthMm) {
+    frame.style.left = "-240mm";
+    frame.style.top = "0";
+    frame.style.width = `${rollWidthMm}mm`;
+    frame.style.height = "1600px";
+    frame.style.opacity = "0";
+    frame.style.pointerEvents = "none";
+  } else {
+    frame.style.right = "0";
+    frame.style.bottom = "0";
+    frame.style.width = "0";
+    frame.style.height = "0";
+  }
   document.body.appendChild(frame);
 
   const doc = frame.contentDocument ?? frame.contentWindow?.document;
@@ -222,6 +261,7 @@ export function printHtml(
     const fontsReady = doc.fonts?.ready ?? Promise.resolve();
     const timeout = new Promise((resolve) => setTimeout(resolve, 1500));
     void Promise.race([fontsReady, timeout]).then(() => {
+      if (rollWidthMm) applyRollPageSize(doc, rollWidthMm, rollMarginMm);
       frame.contentWindow?.focus();
       frame.contentWindow?.print();
       setTimeout(() => document.body.removeChild(frame), 1000);

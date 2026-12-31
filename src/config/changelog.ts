@@ -40,6 +40,17 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.4.2",
+    date: "2026-12-31",
+    items: [
+      {
+        kind: "arreglo",
+        text: "La comanda, la pre-cuenta y el ticket salen en el rollo cuando la impresora térmica lo permite.",
+        to: "/pos",
+      },
+    ],
+  },
+  {
     version: "1.4.1",
     date: "2026-12-31",
     items: [

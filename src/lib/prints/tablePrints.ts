@@ -1,5 +1,5 @@
 import QRCode from "qrcode";
-import { escapeHtml, printHtml } from "../printHtml";
+import { escapeHtml, printHtml, rollPageCss } from "../printHtml";
 import { formatMoney, formatQty } from "../format";
 
 /** Pre-cuenta para llevar a la mesa: lo consumido con precios, sin cobrar. */
@@ -38,7 +38,7 @@ export function printPreBill(opts: {
     </div>
   `;
   const css = `
-    @page { size: 80mm auto; margin: 4mm; }
+    ${rollPageCss(80, 297, 4)}
     body { padding: 4px 0 !important; font-size: 13px !important; }
     .print-when, .print-chrome-hint { display: none !important; }
     .bill {
@@ -59,7 +59,11 @@ export function printPreBill(opts: {
     .bill .total { display: flex; justify-content: space-between; font-size: 18px; margin: 10px 0 6px; }
     .bill .foot { text-align: center; font-size: 10px; color: #64748b; margin-top: 10px; }
   `;
-  printHtml(`Pre-cuenta · ${opts.tableLabel}`, body, css, { brandHeader: false });
+  printHtml(`Pre-cuenta · ${opts.tableLabel}`, body, css, {
+    brandHeader: false,
+    rollWidthMm: 80,
+    rollMarginMm: 4,
+  });
 }
 
 /** Hoja A4 con un QR por mesa para recortar y dejar en cada mesa. */
