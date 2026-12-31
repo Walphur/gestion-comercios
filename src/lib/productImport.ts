@@ -193,7 +193,7 @@ function mapColumns(headers: Map<string, number>): ColumnMap {
     ),
     min_stock: fieldIndexFuzzy(
       headers,
-      ["min_stock", "stock_minimo", "minimo", "stock_min"],
+      ["min_stock", "stock_minimo", "minimo", "stock_min", "min"],
       ["minimo", "min_stock"],
     ),
     category: fieldIndexFuzzy(
@@ -247,10 +247,17 @@ function formatHeadersHint(raw: string[]): string {
     : `Columnas leídas: ${shown.join(", ")}`;
 }
 
-/** 1.234,56 (formato argentino), 1234.56 o 1234,56. */
+function isBlankMark(s: string): boolean {
+  return !s || s === "—" || s === "–" || s === "-" || s === "−";
+}
+
+/** 1.234,56 (formato argentino), 1234.56, 1234,56 o «138 bolsas». */
 export function parseImportNumber(s: string): number {
-  const t = s.trim();
-  if (!t) return 0;
+  const raw = s.trim();
+  if (isBlankMark(raw)) return 0;
+  const found = raw.match(/-?\d[\d.,]*/);
+  if (!found) return 0;
+  const t = found[0];
   let normalized = t;
   if (t.includes(".") && t.includes(",")) normalized = t.replace(/\./g, "").replace(",", ".");
   else if ((t.match(/,/g) ?? []).length === 1 && !t.includes(".")) normalized = t.replace(",", ".");
@@ -262,11 +269,16 @@ function cell(row: string[], idx: Col): string {
   return idx == null ? "" : (row[idx] ?? "").trim();
 }
 
+function cellText(row: string[], idx: Col): string {
+  const value = cell(row, idx);
+  return isBlankMark(value) ? "" : value;
+}
+
 function categoryAndDescription(row: string[], cols: ColumnMap): [string | null, string | null] {
-  const c1 = cell(row, cols.cat1);
-  const single = cell(row, cols.category);
+  const c1 = cellText(row, cols.cat1);
+  const single = cellText(row, cols.category);
   const primary = c1 || single;
-  const sub = [cell(row, cols.cat2), cell(row, cols.cat3)].filter(Boolean);
+  const sub = [cellText(row, cols.cat2), cellText(row, cols.cat3)].filter(Boolean);
   return [primary || null, sub.length ? sub.join(" / ") : null];
 }
 
@@ -308,8 +320,8 @@ export function prepareProductImport(
   let marginApplied = 0;
   for (const record of resolved.rows) {
     const name = cell(record, cols.name);
-    const barcode = cell(record, cols.barcode) || null;
-    const sku = cell(record, cols.sku) || null;
+    const barcode = cellText(record, cols.barcode) || null;
+    const sku = cellText(record, cols.sku) || null;
     const displayName = name || (barcode ? `Producto ${barcode}` : sku ? `Producto ${sku}` : "");
     if (!displayName) {
       skipped += 1;
@@ -340,8 +352,8 @@ export function prepareProductImport(
       stock: cols.stock == null ? 0 : parseImportNumber(cell(record, cols.stock)),
       min_stock: cols.min_stock == null ? 0 : parseImportNumber(cell(record, cols.min_stock)),
       category,
-      brand: cell(record, cols.brand) || null,
-      supplier: cell(record, cols.supplier) || null,
+      brand: cellText(record, cols.brand) || null,
+      supplier: cellText(record, cols.supplier) || null,
       unit: cell(record, cols.unit) || "unidad",
       tax_rate: cols.tax == null ? 21 : parseImportNumber(cell(record, cols.tax)),
       image: imageRaw || null,

@@ -9,10 +9,36 @@ import { readFileText } from "./files";
 const XLS_MESSAGE =
   "En WalQo Web no se pueden leer archivos .xls viejos. Abrilo en Excel y guardalo como .xlsx o CSV.";
 
+function countSep(line: string, sep: string): number {
+  let n = 0;
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (quoted && line[i + 1] === '"') {
+        i++;
+        continue;
+      }
+      quoted = !quoted;
+    } else if (!quoted && ch === sep) {
+      n++;
+    }
+  }
+  return n;
+}
+
+/** El listado de inventario empieza con un título sin separador; hay que mirar las filas de abajo. */
 function detectDelimiter(text: string): string {
-  const first = text.split(/\r?\n/, 1)[0] ?? "";
-  const commas = (first.match(/,/g) ?? []).length;
-  const semis = (first.match(/;/g) ?? []).length;
+  let commas = 0;
+  let semis = 0;
+  let seen = 0;
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    commas += countSep(line, ",");
+    semis += countSep(line, ";");
+    seen += 1;
+    if (seen >= 40) break;
+  }
   return semis > commas ? ";" : ",";
 }
 

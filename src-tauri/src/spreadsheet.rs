@@ -78,11 +78,40 @@ fn load_csv(path: &Path) -> Result<Spreadsheet, String> {
     Ok(Spreadsheet { headers, rows })
 }
 
-/// Elige `,` o `;` según la primera línea (común en Excel en español).
+fn count_sep(line: &str, sep: char) -> usize {
+    let mut n = 0;
+    let mut quoted = false;
+    let mut chars = line.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch == '"' {
+            if quoted && chars.peek() == Some(&'"') {
+                chars.next();
+                continue;
+            }
+            quoted = !quoted;
+        } else if !quoted && ch == sep {
+            n += 1;
+        }
+    }
+    n
+}
+
+/// Elige `,` o `;`. Mira varias filas: el listado de inventario empieza con un título sin separador.
 fn detect_csv_delimiter(text: &str) -> u8 {
-    let first = text.lines().next().unwrap_or("");
-    let commas = first.matches(',').count();
-    let semis = first.matches(';').count();
+    let mut commas = 0;
+    let mut semis = 0;
+    let mut seen = 0;
+    for line in text.lines() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        commas += count_sep(line, ',');
+        semis += count_sep(line, ';');
+        seen += 1;
+        if seen >= 40 {
+            break;
+        }
+    }
     if semis > commas {
         b';'
     } else {

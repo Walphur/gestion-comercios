@@ -211,5 +211,6 @@ Carpetas: apps, branding, docs, public, scripts, src, src-tauri, tests, updater,
 - 2026-12-31 — Al cargar una compra o buscar un producto también se puede usar el SKU o el PLU. Changelog 1.4.0.
 - 2026-12-31 — Publicado v1.4.0: búsqueda por SKU o PLU al cargar una compra y al buscar un producto. Worker walqo-web; tag v1.4.0; WalQo Web. license-api sin cambios.
 - 2026-12-31 — Inicio: del 26 de diciembre al 6 de enero la temática de temporada es Año Nuevo. Changelog 1.4.1. Sin publicar.
+- 2026-12-31 — Importar el listado de inventario ya no deja el nombre con punto y coma. Changelog 1.4.1. Sin publicar.
 <!-- walplan:decisions:end -->
 

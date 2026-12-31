@@ -113,10 +113,15 @@ fn build_category_and_description(
     idx_cat2: Option<usize>,
     idx_cat3: Option<usize>,
 ) -> (Option<String>, Option<String>) {
-    let c1 = idx_cat1.map(|i| row_cell(row, Some(i))).unwrap_or_default();
-    let c2 = idx_cat2.map(|i| row_cell(row, Some(i))).unwrap_or_default();
-    let c3 = idx_cat3.map(|i| row_cell(row, Some(i))).unwrap_or_default();
-    let single = idx_cat.map(|i| row_cell(row, Some(i))).unwrap_or_default();
+    let clean = |idx: Option<usize>| {
+        idx.map(|i| row_cell(row, Some(i)))
+            .filter(|s| !is_blank_mark(s))
+            .unwrap_or_default()
+    };
+    let c1 = clean(idx_cat1);
+    let c2 = clean(idx_cat2);
+    let c3 = clean(idx_cat3);
+    let single = clean(idx_cat);
 
     let primary = if !c1.is_empty() {
         c1
@@ -412,7 +417,7 @@ fn map_columns(headers: &HashMap<String, usize>) -> ColumnMap {
         ),
         min_stock: field_index_fuzzy(
             headers,
-            &["min_stock", "stock_minimo", "minimo", "stock_min"],
+            &["min_stock", "stock_minimo", "minimo", "stock_min", "min"],
             &["minimo", "min_stock"],
         ),
         category: field_index_fuzzy(
@@ -533,18 +538,33 @@ fn format_headers_hint(raw: &[String]) -> String {
     }
 }
 
+fn is_blank_mark(s: &str) -> bool {
+    matches!(s, "" | "—" | "–" | "-" | "−")
+}
+
 fn parse_f64(s: &str) -> f64 {
-    let t = s.trim();
-    if t.is_empty() {
+    let raw = s.trim();
+    if is_blank_mark(raw) {
         return 0.0;
     }
-    // 1.234,56 (ES) o 1234.56 / 1234,56
+    let start = raw.find(|c: char| c.is_ascii_digit() || c == '-');
+    let Some(start) = start else {
+        return 0.0;
+    };
+    let t: String = raw[start..]
+        .chars()
+        .take_while(|c| c.is_ascii_digit() || *c == '.' || *c == ',')
+        .collect();
+    if t.is_empty() || t == "-" {
+        return 0.0;
+    }
+    // 1.234,56 (ES) o 1234.56 / 1234,56 / «138 bolsas»
     let normalized = if t.contains('.') && t.contains(',') {
         t.replace('.', "").replace(',', ".")
     } else if t.matches(',').count() == 1 && !t.contains('.') {
         t.replace(',', ".")
     } else {
-        t.to_string()
+        t
     };
     normalized.parse().unwrap_or(0.0)
 }
@@ -783,10 +803,10 @@ fn import_rows_into_conn(
         };
         let barcode = idx_barcode
             .map(|i| row_cell(record, Some(i)))
-            .filter(|s| !s.is_empty());
+            .filter(|s| !is_blank_mark(s));
         let sku = idx_sku
             .map(|i| row_cell(record, Some(i)))
-            .filter(|s| !s.is_empty());
+            .filter(|s| !is_blank_mark(s));
 
         let display_name = if !name.is_empty() {
             name
@@ -845,10 +865,10 @@ fn import_rows_into_conn(
             category,
             brand: idx_brand
                 .map(|i| row_cell(record, Some(i)))
-                .filter(|s| !s.is_empty()),
+                .filter(|s| !is_blank_mark(s)),
             supplier: idx_sup
                 .map(|i| row_cell(record, Some(i)))
-                .filter(|s| !s.is_empty()),
+                .filter(|s| !is_blank_mark(s)),
             unit: idx_unit
                 .map(|i| row_cell(record, Some(i)))
                 .filter(|s| !s.is_empty())

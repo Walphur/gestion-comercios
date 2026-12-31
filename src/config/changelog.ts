@@ -48,6 +48,11 @@ export const CHANGELOG: ReleaseNote[] = [
         text: "En Inicio, la temática de temporada pasa de Navidad a Año Nuevo. Se puede apagar igual que antes.",
         to: "/",
       },
+      {
+        kind: "arreglo",
+        text: "Al importar el listado de inventario, los productos entran con su nombre, código, precio y stock. Ya no quedan todos los datos pegados en el nombre.",
+        to: "/productos",
+      },
     ],
   },
   {

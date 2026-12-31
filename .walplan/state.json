@@ -1,7 +1,7 @@
 {
     "v": 1,
     "name": "WalQo",
-    "summary": "Inicio: del 26 de diciembre al 6 de enero la temática de temporada es Año Nuevo (saludo y sin adornos navideños). Publicado v1.4.0: SKU o PLU al cargar una compra o buscar un producto. GA4 Measurement ID pendiente.",
+    "summary": "Importar el listado de inventario ya separa las columnas aunque el archivo empiece con un título. Inicio: temática de Año Nuevo. Publicado v1.4.0. GA4 Measurement ID pendiente.",
     "scope": "producto",
     "kind": "otro",
     "experience": "programador",
@@ -248,7 +248,8 @@
         "2026-12-30 — Productos: código de barras, SKU y PLU únicos. Si el código ya existe se cargan los datos. Limpiar deja el alta vacía. Changelog 1.3.100. Sin publicar.",
         "2026-12-30 — Publicado v1.3.100: códigos de barras, SKU y PLU únicos, carga si ya existen y botón Limpiar. Worker walqo-web; tag v1.3.100; publish:web docs/web. license-api sin cambios.",
         "2026-12-31 — Al cargar una compra o buscar un producto también se puede usar el SKU o el PLU. Changelog 1.4.0.",
-        "2026-12-31 — Publicado v1.4.0: búsqueda por SKU o PLU al cargar una compra y al buscar un producto. Worker walqo-web b1c0c4bd; tag v1.4.0; publish:web docs/web. license-api sin cambios."
+        "2026-12-31 — Publicado v1.4.0: búsqueda por SKU o PLU al cargar una compra y al buscar un producto. Worker walqo-web b1c0c4bd; tag v1.4.0; publish:web docs/web. license-api sin cambios.",
+        "2026-12-31 — Importar CSV: el listado de inventario de WalQo usa punto y coma y empieza con un título. Se detecta el separador en varias filas, se leen stock con unidad y se ignoran las rayas. Changelog 1.4.1. Sin publicar."
     ],
     "sources": [],
     "agent": "cursor",
