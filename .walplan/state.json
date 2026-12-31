@@ -1,7 +1,7 @@
 {
     "v": 1,
     "name": "WalQo",
-    "summary": "Inicio: Año Nuevo dorado, con fuegos artificiales y el logo Q sin gorro. El Excel de productos sale listo para reimportar. Publicado v1.4.0. GA4 pendiente.",
+    "summary": "Publicado v1.4.1: Año Nuevo dorado en Inicio, importar inventario, Excel listo para reimportar y comanda de cocina legible. GA4 pendiente.",
     "scope": "producto",
     "kind": "otro",
     "experience": "programador",
@@ -250,7 +250,8 @@
         "2026-12-31 — Al cargar una compra o buscar un producto también se puede usar el SKU o el PLU. Changelog 1.4.0.",
         "2026-12-31 — Publicado v1.4.0: búsqueda por SKU o PLU al cargar una compra y al buscar un producto. Worker walqo-web b1c0c4bd; tag v1.4.0; publish:web docs/web. license-api sin cambios.",
         "2026-12-31 — Importar CSV: el listado de inventario de WalQo usa punto y coma y empieza con un título. Se detecta el separador en varias filas, se leen stock con unidad y se ignoran las rayas. Changelog 1.4.1. Sin publicar.",
-        "2026-12-31 — Exportar productos: el Excel y el CSV completo empiezan por las columnas de importación, con código, SKU, precio, stock y unidad como número. Changelog 1.4.1. Sin publicar."
+        "2026-12-31 — Exportar productos: el Excel y el CSV completo empiezan por las columnas de importación, con código, SKU, precio, stock y unidad como número. Changelog 1.4.1. Sin publicar.",
+        "2026-12-31 — Publicado v1.4.1: Año Nuevo dorado, importar inventario, Excel listo para reimportar y comanda de cocina. Worker walqo-web a90448b7; tag v1.4.1; publish:web docs/web. license-api sin cambios."
     ],
     "sources": [],
     "agent": "cursor",
