@@ -215,5 +215,6 @@ Carpetas: apps, branding, docs, public, scripts, src, src-tauri, tests, updater,
 - 2026-12-31 — El Excel de productos y el CSV completo salen listos para volver a importarlos. Changelog 1.4.1. Sin publicar.
 - 2026-12-31 — Inicio: Año Nuevo se ve dorado, con fuegos artificiales suaves y el logo Q sin gorro. Changelog 1.4.1. Sin publicar.
 - 2026-12-31 — Publicado v1.4.1: Año Nuevo dorado, importar inventario, Excel listo para reimportar y comanda de cocina. Worker walqo-web; tag v1.4.1; WalQo Web. license-api sin cambios.
+- 2026-12-31 — Inicio: los fuegos de Año Nuevo quedan visibles aunque Windows pida menos movimiento. Changelog 1.4.2. Sin publicar.
 <!-- walplan:decisions:end -->
 

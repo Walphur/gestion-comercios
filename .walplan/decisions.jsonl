@@ -217,3 +217,4 @@
 {"ts":"2026-12-31","decision":"Exportar productos: el Excel y el CSV completo salen con las columnas de importacion, codigo, SKU, precio, stock y unidad. Changelog 1.4.1 sin publicar."}
 {"ts":"2026-12-31","decision":"Inicio Ano Nuevo: saludo dorado, fuegos artificiales suaves y logo Q oficial sin gorro en medallon. Changelog 1.4.1 sin publicar."}
 {"ts":"2026-12-31","decision":"Publicado v1.4.1: Ano Nuevo dorado, importar inventario, Excel listo para reimportar y comanda de cocina. Worker walqo-web a90448b7; tag v1.4.1; publish:web docs/web. license-api sin cambios."}
+{"ts":"2026-12-31","decision":"Inicio: los fuegos de Ano Nuevo quedan visibles aunque Windows pida menos movimiento. Changelog 1.4.2. Sin publicar."}

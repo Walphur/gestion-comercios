@@ -1,7 +1,7 @@
 {
     "v": 1,
     "name": "WalQo",
-    "summary": "Publicado v1.4.1: Año Nuevo dorado en Inicio, importar inventario, Excel listo para reimportar y comanda de cocina legible. GA4 pendiente.",
+    "summary": "Publicado v1.4.1. En main, sin publicar (1.4.2): tickets de rollo en 80 mm y fuegos de Año Nuevo visibles aunque Windows tenga las animaciones apagadas. GA4 pendiente.",
     "scope": "producto",
     "kind": "otro",
     "experience": "programador",
@@ -63,7 +63,7 @@
         "No inventar certificados ni credenciales",
         "No ampliar la infraestructura de tests salvo un bug o una función nueva"
     ],
-    "next": "Si el comercio del 11002 sigue sin facturar: en ARCA el punto de venta tiene que ser Factura Electrónica - Web Services. GA4: Measurement ID pendiente.",
+    "next": "1.4.2 está en main y falta publicar cuando Juan diga publica: rollo 80 mm y fuegos de Año Nuevo con animaciones de Windows apagadas. Si el comercio del 11002 sigue sin facturar: en ARCA el punto de venta tiene que ser Factura Electrónica - Web Services. GA4: Measurement ID pendiente.",
     "files": {
         "context": "project-context.md",
         "roadmap": "roadmap.md",
@@ -251,7 +251,8 @@
         "2026-12-31 — Publicado v1.4.0: búsqueda por SKU o PLU al cargar una compra y al buscar un producto. Worker walqo-web b1c0c4bd; tag v1.4.0; publish:web docs/web. license-api sin cambios.",
         "2026-12-31 — Importar CSV: el listado de inventario de WalQo usa punto y coma y empieza con un título. Se detecta el separador en varias filas, se leen stock con unidad y se ignoran las rayas. Changelog 1.4.1. Sin publicar.",
         "2026-12-31 — Exportar productos: el Excel y el CSV completo empiezan por las columnas de importación, con código, SKU, precio, stock y unidad como número. Changelog 1.4.1. Sin publicar.",
-        "2026-12-31 — Publicado v1.4.1: Año Nuevo dorado, importar inventario, Excel listo para reimportar y comanda de cocina. Worker walqo-web a90448b7; tag v1.4.1; publish:web docs/web. license-api sin cambios."
+        "2026-12-31 — Publicado v1.4.1: Año Nuevo dorado, importar inventario, Excel listo para reimportar y comanda de cocina. Worker walqo-web a90448b7; tag v1.4.1; publish:web docs/web. license-api sin cambios.",
+        "2026-12-31 — Inicio: los fuegos de Año Nuevo quedan visibles aunque Windows pida menos movimiento. Changelog 1.4.2. Sin publicar."
     ],
     "sources": [],
     "agent": "cursor",
