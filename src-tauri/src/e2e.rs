@@ -63,6 +63,7 @@ fn migration_version(conn: &rusqlite::Connection) -> i64 {
 }
 
 /// Plantilla usable: schema migrado + onboarding/wizard ya respondidos (sidebar visible).
+/// El rubro de QA es kiosco: si quedó ferretería o gastronomía, los tests de fiado y mesas fallan.
 fn baseline_template_ready(conn: &rusqlite::Connection) -> bool {
     table_exists(conn, "sale_items")
         && table_exists(conn, "sales")
@@ -70,6 +71,17 @@ fn baseline_template_ready(conn: &rusqlite::Connection) -> bool {
         && table_exists(conn, "settings")
         && setting_is(conn, "catalog_setup_answered", "1")
         && setting_is(conn, "first_run_setup_done", "1")
+        && setting_is(conn, "rubro", "kiosco")
+        && setting_is(conn, "tables_enabled", "0")
+        && setting_is(conn, "kitchen_enabled", "0")
+}
+
+fn delete_table_if_exists(conn: &rusqlite::Connection, table: &str) -> Result<(), String> {
+    if table_exists(conn, table) {
+        conn.execute(&format!("DELETE FROM {table}"), [])
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
 }
 
 fn normalize_baseline_data(conn: &rusqlite::Connection) -> Result<(), String> {
@@ -122,9 +134,31 @@ fn normalize_baseline_data(conn: &rusqlite::Connection) -> Result<(), String> {
          INSERT OR REPLACE INTO settings (key, value) VALUES ('business_name', 'E2E Comercio');
          INSERT OR REPLACE INTO settings (key, value) VALUES ('admin_pin', '1234');
          INSERT OR REPLACE INTO settings (key, value) VALUES ('current_user_id', '');
+         INSERT OR REPLACE INTO settings (key, value) VALUES ('rubro', 'kiosco');
+         INSERT OR REPLACE INTO settings (key, value) VALUES ('tables_enabled', '0');
+         INSERT OR REPLACE INTO settings (key, value) VALUES ('kitchen_enabled', '0');
+         INSERT OR REPLACE INTO settings (key, value) VALUES ('waiter_phones_enabled', '0');
+         INSERT OR REPLACE INTO settings (key, value) VALUES ('pos_fulfillment_enabled', '0');
+         INSERT OR REPLACE INTO settings (key, value) VALUES ('menu_portal_pickup', '0');
+         INSERT OR REPLACE INTO settings (key, value) VALUES ('menu_portal_delivery', '0');
+         INSERT OR REPLACE INTO settings (key, value) VALUES ('gastro_preset_applied', '0');
+         INSERT OR REPLACE INTO settings (key, value) VALUES ('waiter_commissions_enabled', '0');
+         DELETE FROM settings WHERE key = 'gastro_subtype';
          PRAGMA foreign_keys = ON;",
     )
     .map_err(|e| e.to_string())?;
+    // Mesas, comandas y estaciones no se borran con ventas: si quedan, el test de mesa abre una cuenta vieja.
+    for table in [
+        "table_order_items",
+        "table_orders",
+        "table_calls",
+        "dining_tables",
+        "kitchen_ticket_items",
+        "kitchen_tickets",
+        "kitchen_stations",
+    ] {
+        delete_table_if_exists(conn, table)?;
+    }
     rebuild_products_fts_safe(conn)?;
     conn.execute_batch("PRAGMA wal_checkpoint(FULL);")
         .map_err(|e| e.to_string())?;
