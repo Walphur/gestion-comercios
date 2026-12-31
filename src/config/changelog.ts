@@ -53,6 +53,11 @@ export const CHANGELOG: ReleaseNote[] = [
         text: "Al importar el listado de inventario, los productos entran con su nombre, código, precio y stock. Ya no quedan todos los datos pegados en el nombre.",
         to: "/productos",
       },
+      {
+        kind: "arreglo",
+        text: "El Excel de productos sale listo para volver a importarlo: cada dato en su columna, con código, SKU, precio, stock y unidad.",
+        to: "/productos",
+      },
     ],
   },
   {

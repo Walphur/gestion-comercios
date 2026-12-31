@@ -147,7 +147,8 @@ export default function InventoryExportModal({
         showUserError("No hay productos para exportar con ese alcance.", "Exportar");
         return;
       }
-      const colIds = resolvedCols.map((c) => c.id);
+      // El Excel se vuelve a importar: van todas las columnas que este usuario puede ver.
+      const colIds = format === "excel" ? available.map((c) => c.id) : resolvedCols.map((c) => c.id);
       const opts = {
         businessName,
         currency,
@@ -165,7 +166,7 @@ export default function InventoryExportModal({
       if (!path) return;
       await writeCsvExport(path, inventoryListCsv(opts));
       showUserSuccess(
-        `Listo: ${list.length.toLocaleString("es-AR")} producto${list.length === 1 ? "" : "s"}.\n\n${path}\n\nTip: abrilo con Excel (separador ;).`,
+        `Listo: ${list.length.toLocaleString("es-AR")} producto${list.length === 1 ? "" : "s"}.\n\n${path}\n\nPodés abrirlo en Excel o volver a importarlo en Productos.`,
         "Exportación lista",
       );
       onClose();
@@ -187,7 +188,7 @@ export default function InventoryExportModal({
     <Modal
       open={open}
       title="Exportar listado"
-      subtitle="Elegí formato, columnas y qué productos incluir. Ideal para controlar el inventario."
+      subtitle="El PDF sirve para controlar el inventario. El Excel se puede volver a importar en Productos."
       onClose={onClose}
       wide
       footer={
@@ -233,63 +234,65 @@ export default function InventoryExportModal({
           <p className="text-xs text-ink-muted">
             {format === "pdf"
               ? "Se abre la vista de impresión: podés guardar como PDF."
-              : "Archivo CSV con ; para abrirlo en Excel."}
+              : "Archivo CSV con punto y coma. Se abre en Excel y se puede volver a importar: nombre, código, SKU, precios, stock y unidad."}
           </p>
         </section>
 
-        <section className="min-w-0 space-y-2">
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-            <h3 className="font-display text-sm font-semibold text-ink">Columnas</h3>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                className="text-xs font-medium text-brand-700 hover:underline dark:text-brand-300"
-                onClick={selectEssentialColumns}
-              >
-                Esenciales
-              </button>
-              <button
-                type="button"
-                className="text-xs font-medium text-brand-700 hover:underline dark:text-brand-300"
-                onClick={selectAllColumns}
-              >
-                Todas
-              </button>
-            </div>
-          </div>
-          <div
-            className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2"
-            role="group"
-            aria-label="Columnas a exportar"
-          >
-            {available.map((c) => {
-              const checked = columns.includes(c.id) || c.id === "name";
-              const locked = c.id === "name";
-              return (
-                <label
-                  key={c.id}
-                  className={`flex min-w-0 cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-panel-border)] px-3 py-2 text-sm ${
-                    locked ? "bg-[var(--color-input-bg)]" : "hover:bg-brand-50/60 dark:hover:bg-brand-900/20"
-                  }`}
+        {format === "pdf" ? (
+          <section className="min-w-0 space-y-2">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+              <h3 className="font-display text-sm font-semibold text-ink">Columnas</h3>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="text-xs font-medium text-brand-700 hover:underline dark:text-brand-300"
+                  onClick={selectEssentialColumns}
                 >
-                  <input
-                    type="checkbox"
-                    className="rounded border-brand-300"
-                    checked={checked}
-                    disabled={locked}
-                    onChange={() => toggleColumn(c.id)}
-                  />
-                  <span className="min-w-0 truncate text-ink">{c.label}</span>
-                </label>
-              );
-            })}
-          </div>
-          {!canViewStock ? (
-            <p className="text-xs text-ink-muted">
-              Las columnas de stock no aparecen: tu usuario no puede ver cantidades.
-            </p>
-          ) : null}
-        </section>
+                  Esenciales
+                </button>
+                <button
+                  type="button"
+                  className="text-xs font-medium text-brand-700 hover:underline dark:text-brand-300"
+                  onClick={selectAllColumns}
+                >
+                  Todas
+                </button>
+              </div>
+            </div>
+            <div
+              className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2"
+              role="group"
+              aria-label="Columnas a exportar"
+            >
+              {available.map((c) => {
+                const checked = columns.includes(c.id) || c.id === "name";
+                const locked = c.id === "name";
+                return (
+                  <label
+                    key={c.id}
+                    className={`flex min-w-0 cursor-pointer items-center gap-2 rounded-lg border border-[var(--color-panel-border)] px-3 py-2 text-sm ${
+                      locked ? "bg-[var(--color-input-bg)]" : "hover:bg-brand-50/60 dark:hover:bg-brand-900/20"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      className="rounded border-brand-300"
+                      checked={checked}
+                      disabled={locked}
+                      onChange={() => toggleColumn(c.id)}
+                    />
+                    <span className="min-w-0 truncate text-ink">{c.label}</span>
+                  </label>
+                );
+              })}
+            </div>
+            {!canViewStock ? (
+              <p className="text-xs text-ink-muted">
+                Las columnas de stock no aparecen: tu usuario no puede ver cantidades.
+              </p>
+            ) : null}
+          </section>
+        ) : null}
 
         <section className="min-w-0 space-y-2">
           <h3 className="font-display text-sm font-semibold text-ink">Qué productos</h3>
@@ -321,6 +324,11 @@ export default function InventoryExportModal({
             ) : null}
           </div>
           <p className="text-xs text-ink-muted">Se exportarán: {scopeHint}.</p>
+          {format === "excel" ? (
+            <p className="text-xs text-ink-muted">
+              El Excel trae las columnas para volver a importarlo. Stock y costo salen si tu usuario puede verlos.
+            </p>
+          ) : null}
         </section>
       </div>
     </Modal>

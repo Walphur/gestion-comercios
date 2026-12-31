@@ -71,7 +71,7 @@ export async function productsCsv(): Promise<CsvExport> {
   const db = await getDb();
   const rows = await db.select<Row[]>(
     `SELECT p.barcode, p.name, b.name AS brand, s.name AS supplier, c.name AS category,
-            p.price, p.cost, p.stock, p.min_stock, p.sku
+            p.price, p.cost, p.stock, p.min_stock, p.sku, p.unit
      FROM products p
      LEFT JOIN brands b ON b.id = p.brand_id
      LEFT JOIN suppliers s ON s.id = p.supplier_id
@@ -79,14 +79,16 @@ export async function productsCsv(): Promise<CsvExport> {
      WHERE p.active = 1
      ORDER BY p.name`,
   );
-  const lines = ["barcode,nombre,marca,proveedor,categoria,precio,costo,stock,stock_minimo,sku"];
+  const lines = ["Producto;Código;SKU;Categoría;Marca;Proveedor;Precio venta;Costo;Stock;Stock mínimo;Unidad"];
+  const qty = (v: unknown) => n(v).toFixed(2).replace(".", ",");
   for (const r of rows) {
     lines.push(
       [
-        cellComma(str(r.barcode)), cellComma(str(r.name)), cellComma(str(r.brand)),
-        cellComma(str(r.supplier)), cellComma(str(r.category)),
-        n(r.price), n(r.cost), n(r.stock), n(r.min_stock), cellComma(str(r.sku)),
-      ].join(","),
+        cellSemi(str(r.name)), cellSemi(str(r.barcode)), cellSemi(str(r.sku)),
+        cellSemi(str(r.category)), cellSemi(str(r.brand)), cellSemi(str(r.supplier)),
+        qty(r.price), qty(r.cost), qty(r.stock), qty(r.min_stock),
+        cellSemi(str(r.unit) || "unidad"),
+      ].join(";"),
     );
   }
   return { contents: `${lines.join("\n")}\n`, count: rows.length };

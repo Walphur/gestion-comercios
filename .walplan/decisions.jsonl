@@ -214,3 +214,4 @@
 {"ts":"2026-12-31","decision":"Publicado v1.4.0: búsqueda por SKU o PLU al cargar una compra y al buscar un producto. Worker walqo-web b1c0c4bd; tag v1.4.0; publish:web docs/web. license-api sin cambios."}
 {"ts":"2026-12-31","decision":"Inicio: del 26/12 al 6/1 la temática de temporada pasa a Año Nuevo. Misma clave appearance_christmas_theme. Changelog 1.4.1 sin publicar."}
 {"ts":"2026-12-31","decision":"Importar CSV del listado de inventario: detectar punto y coma aunque la primera fila sea un título. Changelog 1.4.1 sin publicar."}
+{"ts":"2026-12-31","decision":"Exportar productos: el Excel y el CSV completo salen con las columnas de importacion, codigo, SKU, precio, stock y unidad. Changelog 1.4.1 sin publicar."}

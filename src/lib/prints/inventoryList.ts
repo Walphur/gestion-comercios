@@ -105,26 +105,9 @@ function cellValue(p: Product, col: InventoryColumnId, currency: string): string
   }
 }
 
-/** Valor numérico crudo para Excel (coma decimal) cuando aplica. */
-function cellCsvValue(p: Product, col: InventoryColumnId, currency: string): string {
-  switch (col) {
-    case "stock":
-      if (p.track_stock === 0) return "—";
-      if (productSellsLoose(p)) return stockText(p);
-      return csvNumber(p.stock ?? 0);
-    case "min":
-      return p.track_stock === 0 ? "—" : csvNumber(p.min_stock ?? 0);
-    case "price":
-      return csvNumber(p.price ?? 0);
-    case "loosePrice":
-      return productSellsLoose(p) ? csvNumber(p.loose_price_per_kg ?? 0) : "—";
-    case "cost":
-      return csvNumber(p.cost ?? 0);
-    case "costValue":
-      return p.track_stock === 0 ? "—" : csvNumber((p.cost ?? 0) * (p.stock ?? 0));
-    default:
-      return cellValue(p, col, currency);
-  }
+function blank(value: string | null | undefined): string {
+  const text = (value ?? "").trim();
+  return !text || text === "—" || text === "-" ? "" : text;
 }
 
 export function resolveInventoryColumns(
@@ -187,25 +170,54 @@ export function printInventoryList(options: InventoryListOptions): void {
   printHtml("Inventario", body);
 }
 
-/** CSV con BOM implícito vía writeCsvExport; separador «;» para Excel en español. */
+/**
+ * CSV para Excel y para volver a importar en Productos.
+ * La primera fila son los títulos: sin eso la importación no reconoce las columnas.
+ * Stock y precios van como número, sin «bolsas» ni símbolo de moneda.
+ */
 export function inventoryListCsv(options: InventoryListOptions): string {
-  const cols = options.columns.length
-    ? INVENTORY_COLUMNS.filter((c) => options.columns.includes(c.id))
-    : INVENTORY_COLUMNS.filter((c) => DEFAULT_INVENTORY_COLUMNS.includes(c.id));
-  const { businessName, currency, products, scopeLabel } = options;
-  const lines: string[][] = [
-    ["WalQo - Listado de inventario"],
-    ["Comercio", businessName],
-    [
-      "Alcance",
-      scopeLabel?.trim() ||
-        `${products.length} producto${products.length === 1 ? "" : "s"}`,
-    ],
-    [],
-    cols.map((c) => c.label),
+  const want = new Set(options.columns.length ? options.columns : DEFAULT_INVENTORY_COLUMNS);
+  const withStock = want.has("stock") || want.has("min");
+  const withCost = want.has("cost") || want.has("costValue");
+  const headers = [
+    "Producto",
+    "Código",
+    "SKU",
+    "Categoría",
+    "Marca",
+    "Proveedor",
+    "Precio venta",
+    ...(withCost ? ["Costo"] : []),
+    ...(withStock ? ["Stock", "Stock mínimo"] : []),
+    "Unidad",
+    ...(want.has("loosePrice") ? ["Precio kg suelto"] : []),
+    ...(want.has("costValue") ? ["Valor costo"] : []),
   ];
-  for (const p of products) {
-    lines.push(cols.map((c) => cellCsvValue(p, c.id, currency)));
+  const lines = [headers];
+  for (const p of options.products) {
+    const row = [
+      p.name || "",
+      blank(p.barcode),
+      blank(p.sku),
+      blank(p.category_name),
+      blank(p.brand_name),
+      blank(p.supplier_name),
+      csvNumber(p.price ?? 0),
+    ];
+    if (withCost) row.push(csvNumber(p.cost ?? 0));
+    if (withStock) {
+      const tracks = p.track_stock !== 0;
+      row.push(tracks ? csvNumber(p.stock ?? 0) : "");
+      row.push(tracks ? csvNumber(p.min_stock ?? 0) : "");
+    }
+    row.push(blank(p.unit) || "unidad");
+    if (want.has("loosePrice")) {
+      row.push(productSellsLoose(p) ? csvNumber(p.loose_price_per_kg ?? 0) : "");
+    }
+    if (want.has("costValue")) {
+      row.push(p.track_stock === 0 ? "" : csvNumber((p.cost ?? 0) * (p.stock ?? 0)));
+    }
+    lines.push(row);
   }
   return lines.map((row) => row.map(csvCell).join(";")).join("\r\n");
 }

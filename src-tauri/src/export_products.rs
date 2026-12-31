@@ -12,7 +12,7 @@ pub fn write_products_csv(conn: &Connection, file_path: &Path) -> Result<u32, St
 
     let mut stmt = conn
         .prepare(
-            "SELECT p.barcode, p.name, b.name, s.name, c.name, p.price, p.cost, p.stock, p.min_stock, p.sku
+            "SELECT p.barcode, p.name, b.name, s.name, c.name, p.price, p.cost, p.stock, p.min_stock, p.sku, p.unit
              FROM products p
              LEFT JOIN brands b ON b.id = p.brand_id
              LEFT JOIN suppliers s ON s.id = p.supplier_id
@@ -27,7 +27,7 @@ pub fn write_products_csv(conn: &Connection, file_path: &Path) -> Result<u32, St
         .map_err(|e| e.to_string())?;
     writeln!(
         file,
-        "barcode,nombre,marca,proveedor,categoria,precio,costo,stock,stock_minimo,sku"
+        "Producto;Código;SKU;Categoría;Marca;Proveedor;Precio venta;Costo;Stock;Stock mínimo;Unidad"
     )
     .map_err(|e| e.to_string())?;
 
@@ -45,20 +45,22 @@ pub fn write_products_csv(conn: &Connection, file_path: &Path) -> Result<u32, St
         let stock: f64 = row.get(7).unwrap_or(0.0);
         let min_stock: f64 = row.get(8).unwrap_or(0.0);
         let sku: Option<String> = row.get(9).unwrap_or(None);
+        let unit: Option<String> = row.get(10).unwrap_or(None);
 
         writeln!(
             file,
-            "{},{},{},{},{},{},{},{},{},{}",
-            csv_cell(barcode.as_deref().unwrap_or("")),
+            "{};{};{};{};{};{};{};{};{};{};{}",
             csv_cell(&name),
+            csv_cell(barcode.as_deref().unwrap_or("")),
+            csv_cell(sku.as_deref().unwrap_or("")),
+            csv_cell(category.as_deref().unwrap_or("")),
             csv_cell(brand.as_deref().unwrap_or("")),
             csv_cell(supplier.as_deref().unwrap_or("")),
-            csv_cell(category.as_deref().unwrap_or("")),
-            price,
-            cost,
-            stock,
-            min_stock,
-            csv_cell(sku.as_deref().unwrap_or("")),
+            csv_number(price),
+            csv_number(cost),
+            csv_number(stock),
+            csv_number(min_stock),
+            csv_cell(unit.as_deref().filter(|u| !u.trim().is_empty()).unwrap_or("unidad")),
         )
         .map_err(|e| e.to_string())?;
         count += 1;
@@ -73,8 +75,12 @@ pub fn export_products_csv(file_path: String) -> Result<u32, String> {
     write_products_csv(&conn, Path::new(&file_path))
 }
 
+fn csv_number(n: f64) -> String {
+    format!("{:.2}", (n * 100.0).round() / 100.0).replace('.', ",")
+}
+
 fn csv_cell(s: &str) -> String {
-    if s.contains(',') || s.contains('"') || s.contains('\n') {
+    if s.contains(';') || s.contains(',') || s.contains('"') || s.contains('\n') {
         format!("\"{}\"", s.replace('"', "\"\""))
     } else {
         s.to_string()
