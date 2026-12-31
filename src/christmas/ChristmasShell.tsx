@@ -7,6 +7,7 @@ import {
   NEW_YEAR_HTML_CLASS,
   currentSeasonKind,
 } from "./constants";
+import { armNewYearFireworkSound } from "./newYearSound";
 import "./christmas.css";
 
 const SNOW_COUNT = 28;
@@ -138,6 +139,11 @@ export function ChristmasThemeSync() {
       document.documentElement.classList.remove(NEW_YEAR_HTML_CLASS);
     };
   }, [christmasTheme, newYear]);
+
+  useEffect(() => {
+    if (!newYear) return;
+    return armNewYearFireworkSound();
+  }, [newYear]);
 
   if (!christmasTheme) return null;
 

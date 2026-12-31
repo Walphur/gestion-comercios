@@ -277,19 +277,20 @@ html.season-newyear .season-newyear-banner__burst::after {
 @keyframes season-firework-burst {
   0% {
     opacity: 0;
-    transform: scale(0.2);
+    transform: scale(0.12);
   }
-  14% {
+  10% {
     opacity: 1;
+    transform: scale(0.42);
   }
-  48% {
-    opacity: 0.82;
+  42% {
+    opacity: 0.95;
     transform: scale(var(--firework-scale, 1));
   }
-  70%,
+  68%,
   100% {
     opacity: 0;
-    transform: scale(calc(var(--firework-scale, 1) * 1.15));
+    transform: scale(calc(var(--firework-scale, 1) * 1.28));
   }
 }
 
@@ -428,15 +429,15 @@ html.dark.season-newyear .season-newyear-banner__year {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* Windows con animaciones apagadas pide reduced motion. El confeti cae; los fuegos quedan quietos y visibles. */
+  /* El comercio pidió ver los fuegos abrirse. El logo puede quedar quieto; el confeti se oculta. */
   html.season-newyear .season-confetti {
     display: none;
   }
-  html.season-newyear .season-firework,
+  html.season-newyear .season-firework {
+    animation: season-firework-burst 4.2s ease-out infinite;
+  }
   html.season-newyear .season-newyear-banner__burst {
-    animation: none;
-    opacity: 0.92;
-    transform: scale(var(--firework-scale, 1));
+    animation: season-firework-burst 4.6s ease-out infinite;
   }
   html.season-newyear .season-newyear-logo__mark,
   html.season-newyear .season-newyear-logo__ring {

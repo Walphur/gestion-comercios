@@ -219,5 +219,6 @@ Carpetas: apps, branding, docs, public, scripts, src, src-tauri, tests, updater,
 - 2026-12-31 — Publicado v1.4.2: rollo 80 mm y fuegos de Año Nuevo visibles aunque Windows tenga las animaciones apagadas. Worker walqo-web; tag v1.4.2; WalQo Web. license-api sin cambios.
 - 2026-12-31 — Productos: en la web ya se pueden quitar o cambiar muchos productos juntos. Changelog 1.4.3. Sin publicar.
 - 2026-12-31 — Publicado v1.4.3: en la web ya se pueden quitar muchos productos juntos. Worker walqo-web; tag v1.4.3; WalQo Web. license-api sin cambios.
+- 2026-12-31 — Inicio: los fuegos de Año Nuevo se abren aunque el sistema pida menos movimiento, y la primera vez suena un estallido corto. Changelog 1.4.4. Sin publicar.
 <!-- walplan:decisions:end -->
 

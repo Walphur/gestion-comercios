@@ -40,6 +40,22 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.4.4",
+    date: "2026-12-31",
+    items: [
+      {
+        kind: "mejora",
+        text: "Los fuegos artificiales de Año Nuevo se abren y se mueven en Inicio.",
+        to: "/",
+      },
+      {
+        kind: "mejora",
+        text: "La primera vez que aparecen, suena un estallido corto.",
+        to: "/",
+      },
+    ],
+  },
+  {
     version: "1.4.3",
     date: "2026-12-31",
     items: [
