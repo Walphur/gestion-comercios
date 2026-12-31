@@ -222,3 +222,4 @@
 {"ts":"2026-12-31","decision":"Productos: en la web ya se pueden quitar o cambiar muchos productos juntos. Changelog 1.4.3. Sin publicar."}
 {"ts":"2026-12-31","decision":"Publicado v1.4.3: en la web ya se pueden quitar muchos productos juntos. Worker walqo-web 93f4be10; tag v1.4.3; publish:web docs/web. license-api sin cambios."}
 {"ts":"2026-12-31","decision":"Inicio: los fuegos de Ano Nuevo se abren aunque el sistema pida menos movimiento, y la primera vez suena un estallido corto. Changelog 1.4.4. Sin publicar."}
+{"ts":"2026-12-31","decision":"Publicado v1.4.4: fuegos de Ano Nuevo se abren y suenan una vez. Worker walqo-web 45c63d54; tag v1.4.4; publish:web docs/web. license-api sin cambios."}
