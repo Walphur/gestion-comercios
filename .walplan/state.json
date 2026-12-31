@@ -1,7 +1,7 @@
 {
     "v": 1,
     "name": "WalQo",
-    "summary": "Publicado v1.4.0: al cargar una compra o buscar un producto también se puede usar el SKU o el PLU. Publicado v1.3.100: códigos de barras, SKU y PLU únicos. GA4 Measurement ID pendiente.",
+    "summary": "Inicio: del 26 de diciembre al 6 de enero la temática de temporada es Año Nuevo (saludo y sin adornos navideños). Publicado v1.4.0: SKU o PLU al cargar una compra o buscar un producto. GA4 Measurement ID pendiente.",
     "scope": "producto",
     "kind": "otro",
     "experience": "programador",

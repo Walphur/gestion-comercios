@@ -8,6 +8,7 @@ import {
   Palette,
   Printer,
   RotateCcw,
+  PartyPopper,
   Snowflake,
   Sun,
   Trash2,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import { Button, CardSectionTitle } from "../ui";
 import { useAppearance } from "../../context/AppearanceContext";
+import { currentSeasonKind, seasonToggleCopy } from "../../christmas/constants";
 import { useTheme } from "../../context/ThemeContext";
 import { useAppConfig } from "../../context/AppConfig";
 import {
@@ -391,12 +393,15 @@ export default function AdminAppearancePanel({ onFlash }: Props) {
             />
             <span>
               <span className="inline-flex items-center gap-1.5">
-                <Snowflake size={14} className="text-brand-600 dark:text-brand-300" aria-hidden />
-                Temática navideña
+                {currentSeasonKind() === "newyear" ? (
+                  <PartyPopper size={14} className="text-brand-600 dark:text-brand-300" aria-hidden />
+                ) : (
+                  <Snowflake size={14} className="text-brand-600 dark:text-brand-300" aria-hidden />
+                )}
+                {seasonToggleCopy().settingTitle}
               </span>
               <span className="mt-0.5 block text-xs font-normal text-ink-muted">
-                Luces suaves, nieve ligera y logo de temporada en la barra. No cambia tus cinco colores
-                de marca. En diciembre se activa sola hasta que la desactives.
+                {seasonToggleCopy().settingHint}
               </span>
             </span>
           </label>

@@ -4,10 +4,50 @@ import {
   CHRISTMAS_CORNER_GIFTS_SRC,
   CHRISTMAS_CORNER_TOP_SRC,
   CHRISTMAS_HTML_CLASS,
+  NEW_YEAR_HTML_CLASS,
+  currentSeasonKind,
 } from "./constants";
 import "./christmas.css";
 
 const SNOW_COUNT = 28;
+
+const CONFETTI_COUNT = 18;
+
+function ConfettiLayer() {
+  const bits = useMemo(
+    () =>
+      Array.from({ length: CONFETTI_COUNT }, (_, i) => ({
+        id: i,
+        left: `${(i * 41) % 100}%`,
+        width: 3 + (i % 3),
+        height: 7 + (i % 4),
+        duration: 11 + (i % 7) * 1.6,
+        delay: -(i % 9) * 0.9,
+        drift: `${(i % 6) * 12 - 30}px`,
+        tone: i % 3,
+      })),
+    [],
+  );
+
+  return (
+    <div className="season-confetti-layer" aria-hidden>
+      {bits.map((bit) => (
+        <span
+          key={bit.id}
+          className={`season-confetti season-confetti--${bit.tone}`}
+          style={{
+            left: bit.left,
+            width: bit.width,
+            height: bit.height,
+            animationDuration: `${bit.duration}s`,
+            animationDelay: `${bit.delay}s`,
+            ["--confetti-drift" as string]: bit.drift,
+          } as CSSProperties}
+        />
+      ))}
+    </div>
+  );
+}
 
 function SnowLayer() {
   const flakes = useMemo(
@@ -45,7 +85,7 @@ function SnowLayer() {
 
 export function ChristmasMainOverlays() {
   const { christmasTheme } = useAppearance();
-  if (!christmasTheme) return null;
+  if (!christmasTheme || currentSeasonKind() === "newyear") return null;
   return (
     <>
       <img
@@ -69,16 +109,20 @@ export function ChristmasMainOverlays() {
 export function ChristmasThemeSync() {
   const { christmasTheme } = useAppearance();
 
+  const newYear = christmasTheme && currentSeasonKind() === "newyear";
+
   useEffect(() => {
     document.documentElement.classList.toggle(CHRISTMAS_HTML_CLASS, christmasTheme);
+    document.documentElement.classList.toggle(NEW_YEAR_HTML_CLASS, newYear);
     return () => {
       document.documentElement.classList.remove(CHRISTMAS_HTML_CLASS);
+      document.documentElement.classList.remove(NEW_YEAR_HTML_CLASS);
     };
-  }, [christmasTheme]);
+  }, [christmasTheme, newYear]);
 
   if (!christmasTheme) return null;
 
-  return <SnowLayer />;
+  return newYear ? <ConfettiLayer /> : <SnowLayer />;
 }
 
 export default function ChristmasShell({ children }: { children: React.ReactNode }) {

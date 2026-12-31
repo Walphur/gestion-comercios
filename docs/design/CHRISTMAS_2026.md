@@ -1,14 +1,16 @@
-# WalQo — Experiencia navideña 2026
+# WalQo — Experiencia de temporada 2026
 
 Capa visual opcional sobre la app de gestión (Desktop + Web). **No modifica** paleta de los cinco colores, lógica de ventas ni licencias.
 
+Del 1 al 25 de diciembre se ve Navidad. Del 26 de diciembre al 6 de enero se ve Año Nuevo: saludo en Inicio, sin árbol, regalos ni logo con gorro.
+
 ## Activar / desactivar
 
-**Configuración → Apariencia → Preferencias → «Temática navideña»**
+**Configuración → Apariencia → Preferencias → temática de temporada** (el texto cambia según la fecha)
 
 - Persistencia: setting `appearance_christmas_theme` (`1` / `0`), mismo patrón que `sidebar_show_clock`.
-- Si nunca se guardó: en **diciembre** se muestra activa por defecto; el usuario puede apagarla cuando quiera.
-- `prefers-reduced-motion`: sin animación de nieve.
+- Si nunca se guardó: en **diciembre** y del **1 al 6 de enero** se muestra activa por defecto; el usuario puede apagarla cuando quiera.
+- `prefers-reduced-motion`: sin animación de nieve ni de papelitos.
 
 ## Archivos (todo bajo `src/christmas/` salvo integraciones mínimas)
 

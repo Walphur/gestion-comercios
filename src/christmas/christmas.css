@@ -165,3 +165,81 @@ html.christmas-theme .christmas-dashboard-banner__sub {
   font-size: 0.8125rem;
   color: var(--color-ink-muted);
 }
+
+html.season-newyear .season-confetti-layer {
+  pointer-events: none;
+  user-select: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+}
+
+html.season-newyear .season-confetti {
+  pointer-events: none;
+  position: absolute;
+  top: -0.75rem;
+  border-radius: 1px;
+  opacity: 0.42;
+  animation: season-confetti-fall linear infinite;
+  will-change: transform;
+}
+
+html.season-newyear .season-confetti--0 {
+  background: var(--color-brand-500);
+}
+
+html.season-newyear .season-confetti--1 {
+  background: var(--color-accent-500);
+}
+
+html.season-newyear .season-confetti--2 {
+  background: var(--color-warning);
+}
+
+html.dark.season-newyear .season-confetti {
+  opacity: 0.32;
+}
+
+@keyframes season-confetti-fall {
+  to {
+    transform: translate3d(var(--confetti-drift, 0), 110vh, 0) rotate(220deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.season-newyear .season-confetti-layer {
+    display: none;
+  }
+}
+
+html.season-newyear .season-newyear-banner {
+  border-color: color-mix(in srgb, var(--color-accent-500) 28%, var(--color-panel-border));
+}
+
+html.season-newyear .season-newyear-banner__year {
+  position: relative;
+  z-index: 10;
+  margin: 0;
+  flex-shrink: 0;
+  font-family: var(--font-display, inherit);
+  font-size: clamp(1.7rem, 4vw, 2.35rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--color-brand-700);
+  font-variant-numeric: tabular-nums;
+}
+
+html.dark.season-newyear .season-newyear-banner__year {
+  color: var(--color-brand-200);
+}
+
+@media (max-width: 767.98px) {
+  html.season-newyear .season-newyear-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+    padding: 0.9rem 1rem;
+  }
+}

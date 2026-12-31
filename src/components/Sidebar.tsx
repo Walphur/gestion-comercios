@@ -17,6 +17,7 @@ import {
   Moon,
   Sun,
   TreePine,
+  PartyPopper,
   Calendar,
   CalendarClock,
   ClipboardList,
@@ -58,6 +59,7 @@ import SwitchCashierButton from "./SwitchCashierButton";
 import ExitAdminModeButton from "./ExitAdminModeButton";
 import { useAppearance } from "../context/AppearanceContext";
 import ChristmasSidebarLogo from "../christmas/ChristmasSidebarLogo";
+import { currentSeasonKind, seasonToggleCopy } from "../christmas/constants";
 import { listStaffUsers } from "../db/users";
 import { useRescheduleAlerts } from "../hooks/useRescheduleAlerts";
 import { useWebOrders } from "../hooks/useWebOrders";
@@ -425,6 +427,8 @@ export default function Sidebar({ drawer = false, open = false, onClose }: Sideb
   const { user, elevatedAdmin } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { logoUrl, sidebarTitle, christmasTheme, setChristmasTheme } = useAppearance();
+  const seasonCopy = seasonToggleCopy(currentSeasonKind());
+  const SeasonIcon = currentSeasonKind() === "newyear" ? PartyPopper : TreePine;
   const { latestVersion, clear: clearUpdate } = useUpdateAvailability();
   const { clinicNav, mainMenu, proVisible, historyItem, topItems, navGroups, isItemActive } = useNavModel();
   const location = useLocation();
@@ -679,16 +683,16 @@ export default function Sidebar({ drawer = false, open = false, onClose }: Sideb
               <button
                 type="button"
                 onClick={() => void setChristmasTheme(!christmasTheme)}
-                aria-label={christmasTheme ? "Desactivar temática navideña" : "Activar temática navideña"}
+                aria-label={christmasTheme ? seasonCopy.disable : seasonCopy.enable}
                 aria-pressed={christmasTheme}
-                title={christmasTheme ? "Temática navideña activada (clic para apagar)" : "Activar temática navideña"}
+                title={christmasTheme ? seasonCopy.titleOn : seasonCopy.titleOff}
                 className={`shrink-0 rounded-lg p-1.5 transition-colors hover:bg-white/10 ${
                   christmasTheme
                     ? "bg-amber-400/15 text-amber-300 shadow-[0_0_8px_rgba(251,191,36,0.35)] hover:text-amber-200"
                     : "sidebar-icon-btn opacity-55 hover:opacity-100 hover:text-[var(--color-sidebar-ink)]"
                 }`}
               >
-                <TreePine size={15} fill={christmasTheme ? "currentColor" : "none"} fillOpacity={christmasTheme ? 0.25 : 0} />
+                <SeasonIcon size={15} fill={christmasTheme ? "currentColor" : "none"} fillOpacity={christmasTheme ? 0.25 : 0} />
               </button>
               <button
                 type="button"
@@ -714,16 +718,16 @@ export default function Sidebar({ drawer = false, open = false, onClose }: Sideb
             <button
               type="button"
               onClick={() => void setChristmasTheme(!christmasTheme)}
-              aria-label={christmasTheme ? "Desactivar temática navideña" : "Activar temática navideña"}
+              aria-label={christmasTheme ? seasonCopy.disable : seasonCopy.enable}
               aria-pressed={christmasTheme}
-              title={christmasTheme ? "Temática navideña activada (clic para apagar)" : "Activar temática navideña"}
+              title={christmasTheme ? seasonCopy.titleOn : seasonCopy.titleOff}
               className={`flex rounded-lg p-1.5 transition-colors hover:bg-white/10 ${
                 christmasTheme
                   ? "bg-amber-400/15 text-amber-300 shadow-[0_0_8px_rgba(251,191,36,0.35)] hover:text-amber-200"
                   : "sidebar-icon-btn opacity-55 hover:opacity-100 hover:text-[var(--color-sidebar-ink)]"
               }`}
             >
-              <TreePine size={15} fill={christmasTheme ? "currentColor" : "none"} fillOpacity={christmasTheme ? 0.25 : 0} />
+              <SeasonIcon size={15} fill={christmasTheme ? "currentColor" : "none"} fillOpacity={christmasTheme ? 0.25 : 0} />
             </button>
           </div>
         )}

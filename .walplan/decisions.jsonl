@@ -212,3 +212,4 @@
 {"ts":"2026-12-30","decision":"Publicado v1.3.100: códigos de barras, SKU y PLU únicos, carga si ya existen y botón Limpiar. Worker walqo-web; tag v1.3.100; publish:web docs/web. license-api sin cambios."}
 {"ts":"2026-12-31","decision":"Al cargar una compra o buscar un producto también se puede usar el SKU o el PLU. Changelog 1.4.0."}
 {"ts":"2026-12-31","decision":"Publicado v1.4.0: búsqueda por SKU o PLU al cargar una compra y al buscar un producto. Worker walqo-web b1c0c4bd; tag v1.4.0; publish:web docs/web. license-api sin cambios."}
+{"ts":"2026-12-31","decision":"Inicio: del 26/12 al 6/1 la temática de temporada pasa a Año Nuevo. Misma clave appearance_christmas_theme. Changelog 1.4.1 sin publicar."}

@@ -1,4 +1,4 @@
-import { CHRISTMAS_LOGO_SRC } from "./constants";
+import { CHRISTMAS_LOGO_SRC, currentSeasonKind } from "./constants";
 import { useAppearance } from "../context/AppearanceContext";
 
 interface Props {
@@ -17,7 +17,7 @@ export default function ChristmasSidebarLogo({
 
   const sizeClass = expanded ? "h-10 w-10 shrink-0" : "h-9 w-9";
 
-  if (christmasTheme) {
+  if (christmasTheme && currentSeasonKind() === "christmas") {
     return (
       <span className="christmas-logo-float inline-flex shrink-0">
         <img

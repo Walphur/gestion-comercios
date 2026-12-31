@@ -86,4 +86,5 @@
 - [x] (alta) ARCA: el rechazo 11002 se explica como punto de venta no habilitado
 - [x] (media) Productos: códigos únicos, carga si ya existen y botón Limpiar
 - [x] (media) Cargar compra o buscar producto por SKU o PLU, además de nombre y código
+- [x] (baja) Inicio: temática de Año Nuevo del 26/12 al 6/1
 <!-- walplan:tasks:end -->

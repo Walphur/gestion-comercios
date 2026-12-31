@@ -40,6 +40,17 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.4.1",
+    date: "2026-12-31",
+    items: [
+      {
+        kind: "mejora",
+        text: "En Inicio, la temática de temporada pasa de Navidad a Año Nuevo. Se puede apagar igual que antes.",
+        to: "/",
+      },
+    ],
+  },
+  {
     version: "1.4.0",
     date: "2026-12-31",
     items: [
