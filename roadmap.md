@@ -88,4 +88,5 @@
 - [x] (media) Cargar compra o buscar producto por SKU o PLU, además de nombre y código
 - [x] (baja) Inicio: temática de Año Nuevo del 26/12 al 6/1
 - [x] (media) Publicado v1.4.1: Año Nuevo dorado, importar inventario, Excel reimportable y comanda de cocina
+- [x] (media) Publicado v1.4.2: rollo 80 mm y fuegos de Año Nuevo con animaciones de Windows apagadas
 <!-- walplan:tasks:end -->
