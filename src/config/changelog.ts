@@ -40,6 +40,17 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.4.0",
+    date: "2026-12-31",
+    items: [
+      {
+        kind: "mejora",
+        text: "Al cargar una compra o buscar un producto, también podés usar el SKU o el PLU, no solo el nombre o el código de barras.",
+        to: "/stock",
+      },
+    ],
+  },
+  {
     version: "1.3.100",
     date: "2026-12-30",
     items: [

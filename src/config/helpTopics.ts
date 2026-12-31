@@ -304,6 +304,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     tips: (ctx) => [
       "Ajustar corrige la cantidad cuando contás la mercadería.",
       "Ingreso compra suma lo que te trajo el proveedor. Si elegís el proveedor, la compra queda en su cuenta.",
+      "En el ingreso, buscá el producto por nombre, código de barras, SKU o PLU.",
       "Armar pedido junta lo que está bajo el mínimo y se lo mandás al proveedor por WhatsApp.",
       ...(hasVariants(ctx)
         ? [`El stock se cuenta por ${variantWords(ctx)}, no solo por producto.`]

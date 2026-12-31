@@ -2788,7 +2788,7 @@ export default function POS() {
                 value={scan}
                 onChange={(e) => setScan(e.target.value)}
                 onKeyDown={handleScanEnter}
-                placeholder={posCarta ? "Buscá en la carta…" : "Escaneá o buscá productos…"}
+                placeholder={posCarta ? "Buscá en la carta…" : "Escaneá, o buscá código, SKU o PLU…"}
                 enterKeyHint="search"
                 className="w-full rounded-xl border border-[var(--color-panel-border)] bg-[var(--color-input-bg)] py-3 pl-10 pr-3 text-base text-ink outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:focus:ring-brand-900"
               />

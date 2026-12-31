@@ -97,6 +97,22 @@ interface BuiltProductQuery {
   orderBy: string;
 }
 
+/** Coincidencia de PLU de balanza, con o sin ceros a la izquierda. */
+function pluMatchSql(digits: string, params: unknown[]): string | null {
+  if (!digits) return null;
+  const stripped = digits.replace(/^0+/, "") || "0";
+  params.push(digits);
+  const raw = `$${params.length}`;
+  params.push(digits.padStart(5, "0"));
+  const padded = `$${params.length}`;
+  params.push(stripped);
+  const bare = `$${params.length}`;
+  return `(p.scale_plu IS NOT NULL AND TRIM(p.scale_plu) <> '' AND (
+    p.scale_plu = ${raw} OR p.scale_plu = ${padded}
+    OR LTRIM(p.scale_plu, '0') = ${bare}
+  ))`;
+}
+
 function buildFtsMatch(term: string): string | null {
   const tokens = term
     .trim()
@@ -116,17 +132,31 @@ async function buildProductQuery(filter: ProductFilter): Promise<BuiltProductQue
   const searchTerm = filter.search?.trim() ?? "";
   if (searchTerm) {
     const match = buildFtsMatch(searchTerm);
+    const pluDigits = /^\d{1,5}$/.test(searchTerm) ? searchTerm : "";
     if (match) {
-      ftsJoin = "INNER JOIN products_fts ON products_fts.rowid = p.id";
       params.push(match);
-      where.push(`products_fts MATCH $${params.length}`);
-      orderBy = "bm25(products_fts)";
-    } else if (searchTerm.length >= MIN_FTS_LEN) {
+      const matchP = `$${params.length}`;
+      const pluSql = pluMatchSql(pluDigits, params);
+      // Subconsulta: el JOIN interno de FTS dejaría afuera un producto que solo coincide por PLU.
+      where.push(
+        pluSql
+          ? `(p.id IN (SELECT rowid FROM products_fts WHERE products_fts MATCH ${matchP}) OR ${pluSql})`
+          : `p.id IN (SELECT rowid FROM products_fts WHERE products_fts MATCH ${matchP})`,
+      );
+      orderBy = "p.name";
+    } else if (searchTerm.length >= MIN_FTS_LEN || pluDigits) {
       params.push(`%${searchTerm}%`);
       const p = `$${params.length}`;
+      const pluSql = pluMatchSql(pluDigits, params);
       where.push(
         `(p.name LIKE ${p} OR p.barcode LIKE ${p} OR p.sku LIKE ${p}
-          OR p.id IN (SELECT product_id FROM product_barcodes WHERE barcode LIKE ${p}))`,
+          OR p.scale_plu LIKE ${p}
+          OR p.id IN (SELECT product_id FROM product_barcodes WHERE barcode LIKE ${p})
+          OR p.id IN (
+            SELECT product_id FROM product_variants
+             WHERE (barcode IS NOT NULL AND barcode LIKE ${p})
+                OR (sku IS NOT NULL AND sku LIKE ${p})
+          )${pluSql ? ` OR ${pluSql}` : ""})`,
       );
     } else {
       return { ftsJoin, where, params, empty: true, orderBy };
@@ -268,10 +298,18 @@ export async function findByScalePlu(plu: string, pluPadded?: string): Promise<P
   if (pluPadded) candidates.add(pluPadded.replace(/\D/g, "").padStart(5, "0"));
   const list = [...candidates];
   if (list.length === 0) return null;
+  const stripped = raw.replace(/^0+/, "") || "0";
   const placeholders = list.map((_, i) => `$${i + 1}`).join(", ");
+  const strippedIdx = list.length + 1;
   const rows = await db.select<Product[]>(
-    `${PRODUCT_SELECT} WHERE p.scale_plu IN (${placeholders}) AND p.active = 1 LIMIT 1`,
-    list,
+    `${PRODUCT_SELECT} WHERE p.active = 1
+        AND p.scale_plu IS NOT NULL AND TRIM(p.scale_plu) <> ''
+        AND (
+          p.scale_plu IN (${placeholders})
+          OR LTRIM(p.scale_plu, '0') = $${strippedIdx}
+        )
+      LIMIT 1`,
+    [...list, stripped],
   );
   return rows[0] ?? null;
 }
@@ -364,6 +402,12 @@ export async function findProductForScan(
   );
   if (legacy.length) {
     return { product: legacy[0], quantityFactor: 1, variantId: null };
+  }
+
+  const digits = trimmed.replace(/\D/g, "");
+  if (digits && digits === trimmed) {
+    const byPlu = await findByScalePlu(digits);
+    if (byPlu) return { product: byPlu, quantityFactor: 1, variantId: null };
   }
   return null;
 }

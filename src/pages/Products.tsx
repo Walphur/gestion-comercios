@@ -942,9 +942,9 @@ export default function Products() {
         )}
         <div className="mb-4 flex min-w-0 flex-wrap items-center gap-2">
           <SearchInput
-            className="max-w-md flex-1"
+            className="w-full min-w-0 max-w-none basis-full sm:max-w-md sm:flex-1 sm:basis-auto"
             placeholder={
-              catalogTab === "services" ? "Buscar servicio…" : "Buscar por nombre, código, marca, proveedor…"
+              catalogTab === "services" ? "Buscar servicio…" : "Nombre, código, SKU o PLU"
             }
             value={search}
             onChange={setSearch}

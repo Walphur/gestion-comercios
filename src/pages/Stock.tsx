@@ -423,10 +423,10 @@ export default function Stock() {
         {tab === "inventory" ? (
           <>
             <div className="mb-4 flex min-w-0 flex-wrap items-center gap-3">
-              <div className="flex min-w-0 max-w-md flex-1 items-center gap-2">
+              <div className="flex min-w-0 w-full max-w-none basis-full items-center gap-2 sm:max-w-md sm:flex-1 sm:basis-auto">
                 <SearchInput
-                  className="min-w-0 flex-1"
-                  placeholder="Buscar producto…"
+                  className="min-w-0 max-w-none flex-1"
+                  placeholder="Nombre, código, SKU o PLU"
                   value={search}
                   onChange={setSearch}
                 />

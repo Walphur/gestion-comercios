@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Camera, FileUp, PackagePlus, Plus, Search, Trash2 } from "lucide-react";
 import { Modal, Button, Input, NumericField } from "./ui";
-import { findByBarcode, getBarcodeQuantityFactor, listProducts } from "../db/products";
+import {
+  findProductByCatalogCode,
+  findProductForScan,
+  getBarcodeQuantityFactor,
+  listProducts,
+} from "../db/products";
 import { applyPurchaseEntry } from "../db/purchaseEntry";
 import { listSuppliers } from "../db/suppliers";
 import { hasOpenCashSession, SUPPLIER_PAYMENT_LABELS, type SupplierPaymentMethod } from "../db/supplierAccounts";
@@ -167,7 +172,8 @@ export default function PurchaseEntryModal({
 
   useEffect(() => {
     const q = query.trim();
-    if (q.length < 2 || looksLikeProductCode(q)) {
+    const numericPlu = /^\d{1,5}$/.test(q);
+    if (q.length < 2 && !numericPlu) {
       setSearchHits([]);
       return;
     }
@@ -251,10 +257,18 @@ export default function PurchaseEntryModal({
     e.preventDefault();
     const text = query.trim();
 
-    // Código de barras o ref. proveedor (LT40090, etc.)
-    const factor = await getBarcodeQuantityFactor(text);
-    const byCode = await findByBarcode(text);
+    // Código de barras, SKU, PLU o ref. proveedor (LT40090, etc.)
+    const scanned = await findProductForScan(text);
+    if (scanned) {
+      addOrMergeProduct(scanned.product, scanned.quantityFactor);
+      setQuery("");
+      setSearchHits([]);
+      queryRef.current?.focus();
+      return;
+    }
+    const byCode = await findProductByCatalogCode(text);
     if (byCode) {
+      const factor = await getBarcodeQuantityFactor(text);
       addOrMergeProduct(byCode, factor);
       setQuery("");
       setSearchHits([]);
@@ -290,9 +304,9 @@ export default function PurchaseEntryModal({
     for (const g of guide) {
       const code = g.supplierCode?.trim() || undefined;
       let product: Product | null = null;
-      if (code) product = await findByBarcode(code);
+      if (code) product = await findProductByCatalogCode(code);
       if (!product && looksLikeProductCode(g.name)) {
-        product = await findByBarcode(g.name.trim());
+        product = await findProductByCatalogCode(g.name.trim());
       }
 
       if (product) {
@@ -587,8 +601,8 @@ export default function PurchaseEntryModal({
           className="w-full rounded-xl border border-[var(--color-panel-border)] bg-[var(--color-input-bg)] py-3 pl-10 pr-3 text-sm text-ink outline-none focus:border-brand-500"
           placeholder={
             linkLineKey
-              ? "Buscá por nombre o escaneá código de la fila seleccionada…"
-              : "Buscar por nombre, escanear código de barras · Enter"
+              ? "Nombre, código, SKU o PLU…"
+              : "Nombre, código, SKU o PLU · Enter"
           }
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -608,9 +622,11 @@ export default function PurchaseEntryModal({
               >
                 <span>
                   <span className="font-medium text-ink">{p.name}</span>
-                  {(p.barcode || p.sku) && (
+                  {(p.barcode || p.sku || p.scale_plu) && (
                     <span className="mt-0.5 block text-xs text-ink-muted">
-                      {[p.barcode, p.sku].filter(Boolean).join(" · ")}
+                      {[p.barcode, p.sku, p.scale_plu ? `PLU ${p.scale_plu}` : null]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </span>
                   )}
                 </span>
@@ -740,7 +756,7 @@ export default function PurchaseEntryModal({
       ) : (
         <div className="rounded-xl border border-dashed border-[var(--color-panel-border)] px-4 py-10 text-center text-sm text-ink-muted">
           <PackagePlus size={28} className="mx-auto mb-2 opacity-50" />
-          Buscá un producto, escaneá o tocá «Agregar línea»
+          Buscá por nombre, código, SKU o PLU, escaneá o tocá «Agregar línea»
         </div>
       )}
 
