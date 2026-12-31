@@ -166,12 +166,139 @@ html.christmas-theme .christmas-dashboard-banner__sub {
   color: var(--color-ink-muted);
 }
 
+html.season-newyear {
+  --season-gold: #c6a035;
+  --season-gold-bright: #e4c56a;
+  --season-gold-deep: #8a6412;
+}
+
+html.season-newyear .season-newyear-logo {
+  position: relative;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 50% 38%, color-mix(in srgb, white 55%, var(--season-gold-bright)), transparent 58%),
+    linear-gradient(165deg, var(--season-gold-bright), var(--season-gold) 55%, var(--season-gold-deep));
+  box-shadow:
+    0 0 0 1.5px color-mix(in srgb, var(--season-gold-bright) 80%, white),
+    0 0 14px color-mix(in srgb, var(--season-gold) 45%, transparent);
+}
+
+html.season-newyear .season-newyear-logo__ring {
+  pointer-events: none;
+  position: absolute;
+  inset: -3px;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  border-top-color: var(--season-gold-bright);
+  border-right-color: color-mix(in srgb, var(--season-gold) 70%, white);
+  animation: season-newyear-logo-spin 3.6s linear infinite;
+}
+
+html.season-newyear .season-newyear-logo__mark {
+  position: relative;
+  z-index: 1;
+  animation: season-newyear-logo-spin 8s linear infinite;
+  will-change: transform;
+}
+
+@keyframes season-newyear-logo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+html.season-newyear .season-firework {
+  pointer-events: none;
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--season-gold-deep);
+  box-shadow:
+    0 0 8px var(--season-gold),
+    0 0 18px color-mix(in srgb, var(--season-gold-bright) 70%, transparent);
+  opacity: 0;
+  transform: scale(var(--firework-scale, 1));
+  animation: season-firework-burst 4.2s ease-out infinite;
+}
+
+html.dark.season-newyear .season-firework {
+  background: var(--season-gold-bright);
+}
+
+html.season-newyear .season-firework::before,
+html.season-newyear .season-firework::after,
+html.season-newyear .season-newyear-banner__burst::before,
+html.season-newyear .season-newyear-banner__burst::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 999px;
+  box-shadow:
+    0 -34px 0 0 var(--season-gold-deep),
+    24px -24px 0 0 var(--season-gold),
+    34px 0 0 0 var(--season-gold-deep),
+    24px 24px 0 0 var(--season-gold),
+    0 34px 0 0 var(--season-gold-deep),
+    -24px 24px 0 0 var(--season-gold),
+    -34px 0 0 0 var(--season-gold-deep),
+    -24px -24px 0 0 var(--season-gold),
+    0 -18px 0 -1px var(--season-gold-bright),
+    18px 0 0 -1px var(--season-gold-bright),
+    0 18px 0 -1px var(--season-gold-bright),
+    -18px 0 0 -1px var(--season-gold-bright);
+}
+
+html.dark.season-newyear .season-firework::before,
+html.dark.season-newyear .season-firework::after,
+html.dark.season-newyear .season-newyear-banner__burst::before,
+html.dark.season-newyear .season-newyear-banner__burst::after {
+  box-shadow:
+    0 -34px 0 0 var(--season-gold-bright),
+    24px -24px 0 0 var(--season-gold),
+    34px 0 0 0 var(--season-gold-bright),
+    24px 24px 0 0 var(--season-gold),
+    0 34px 0 0 var(--season-gold-bright),
+    -24px 24px 0 0 var(--season-gold),
+    -34px 0 0 0 var(--season-gold-bright),
+    -24px -24px 0 0 var(--season-gold),
+    0 -18px 0 -1px white,
+    18px 0 0 -1px var(--season-gold-bright),
+    0 18px 0 -1px white,
+    -18px 0 0 -1px var(--season-gold-bright);
+}
+
+html.season-newyear .season-firework::after,
+html.season-newyear .season-newyear-banner__burst::after {
+  transform: rotate(22deg) scale(0.62);
+  opacity: 0.75;
+}
+
+@keyframes season-firework-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  14% {
+    opacity: 1;
+  }
+  48% {
+    opacity: 0.82;
+    transform: scale(var(--firework-scale, 1));
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(calc(var(--firework-scale, 1) * 1.15));
+  }
+}
+
 html.season-newyear .season-confetti-layer {
   pointer-events: none;
   user-select: none;
   position: fixed;
   inset: 0;
-  z-index: 1;
+  z-index: 4;
   overflow: hidden;
 }
 
@@ -186,15 +313,15 @@ html.season-newyear .season-confetti {
 }
 
 html.season-newyear .season-confetti--0 {
-  background: var(--color-brand-500);
+  background: var(--season-gold-bright);
 }
 
 html.season-newyear .season-confetti--1 {
-  background: var(--color-accent-500);
+  background: var(--season-gold);
 }
 
 html.season-newyear .season-confetti--2 {
-  background: var(--color-warning);
+  background: color-mix(in srgb, var(--season-gold-deep) 70%, white);
 }
 
 html.dark.season-newyear .season-confetti {
@@ -208,13 +335,66 @@ html.dark.season-newyear .season-confetti {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html.season-newyear .season-confetti-layer {
+  html.season-newyear .season-confetti-layer,
+  html.season-newyear .season-newyear-banner__burst {
     display: none;
+  }
+  html.season-newyear .season-newyear-logo__mark,
+  html.season-newyear .season-newyear-logo__ring {
+    animation: none;
   }
 }
 
 html.season-newyear .season-newyear-banner {
-  border-color: color-mix(in srgb, var(--color-accent-500) 28%, var(--color-panel-border));
+  border-color: color-mix(in srgb, var(--season-gold) 58%, var(--color-panel-border));
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--season-gold-bright) 28%, var(--color-panel)) 0%,
+    var(--color-panel) 46%,
+    color-mix(in srgb, var(--season-gold) 16%, var(--color-panel)) 100%
+  );
+}
+
+html.dark.season-newyear .season-newyear-banner {
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--season-gold-deep) 34%, var(--color-panel)) 0%,
+    var(--color-panel) 52%,
+    color-mix(in srgb, var(--season-gold) 16%, var(--color-panel)) 100%
+  );
+}
+
+html.season-newyear .season-newyear-banner__burst {
+  pointer-events: none;
+  position: absolute;
+  z-index: 2;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--season-gold-deep);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--season-gold) 80%, white);
+  opacity: 0;
+  animation: season-firework-burst 4.6s ease-out infinite;
+}
+
+html.dark.season-newyear .season-newyear-banner__burst {
+  background: var(--season-gold-bright);
+}
+
+html.season-newyear .season-newyear-banner__burst--a {
+  top: 1.1rem;
+  right: 1.4rem;
+}
+
+html.season-newyear .season-newyear-banner__burst--b {
+  right: 3.4rem;
+  bottom: 0.9rem;
+  animation-delay: 1.8s;
+  --firework-scale: 0.8;
+}
+
+html.season-newyear .season-newyear-banner .relative {
+  padding-right: 3.4rem;
 }
 
 html.season-newyear .season-newyear-banner__year {
@@ -227,12 +407,26 @@ html.season-newyear .season-newyear-banner__year {
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 1;
-  color: var(--color-brand-700);
+  color: var(--season-gold-deep);
   font-variant-numeric: tabular-nums;
 }
 
 html.dark.season-newyear .season-newyear-banner__year {
-  color: var(--color-brand-200);
+  color: var(--season-gold-bright);
+}
+
+@media (max-width: 900px) {
+  html.season-newyear .season-newyear-banner .relative {
+    padding-right: 2.6rem;
+  }
+  html.season-newyear .season-newyear-banner__burst--a {
+    top: 0.7rem;
+    right: 0.7rem;
+    --firework-scale: 0.72;
+  }
+  html.season-newyear .season-newyear-banner__burst--b {
+    display: none;
+  }
 }
 
 @media (max-width: 767.98px) {

@@ -45,7 +45,7 @@ export const CHANGELOG: ReleaseNote[] = [
     items: [
       {
         kind: "mejora",
-        text: "En Inicio, la temática de temporada pasa de Navidad a Año Nuevo. Se puede apagar igual que antes.",
+        text: "En Inicio, Año Nuevo se ve dorado, con fuegos artificiales suaves y el logo Q sin gorro. Se puede apagar igual que antes.",
         to: "/",
       },
       {

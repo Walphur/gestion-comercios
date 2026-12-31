@@ -2,7 +2,7 @@
 
 Capa visual opcional sobre la app de gestión (Desktop + Web). **No modifica** paleta de los cinco colores, lógica de ventas ni licencias.
 
-Del 1 al 25 de diciembre se ve Navidad. Del 26 de diciembre al 6 de enero se ve Año Nuevo: saludo en Inicio, sin árbol, regalos ni logo con gorro.
+Del 1 al 25 de diciembre se ve Navidad. Del 26 de diciembre al 6 de enero se ve Año Nuevo: saludo dorado en Inicio, fuegos artificiales suaves y el logo Q oficial sin gorro, en un medallón dorado.
 
 ## Activar / desactivar
 

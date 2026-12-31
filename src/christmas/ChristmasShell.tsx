@@ -11,7 +11,14 @@ import "./christmas.css";
 
 const SNOW_COUNT = 28;
 
-const CONFETTI_COUNT = 18;
+const CONFETTI_COUNT = 16;
+
+const FIREWORKS = [
+  { left: "18%", top: "9%", delay: "0s", size: "1" },
+  { left: "86%", top: "8%", delay: "1.3s", size: "0.9" },
+  { left: "72%", top: "15%", delay: "2.5s", size: "1.05" },
+  { left: "34%", top: "13%", delay: "3.4s", size: "0.8" },
+];
 
 function ConfettiLayer() {
   const bits = useMemo(
@@ -31,6 +38,18 @@ function ConfettiLayer() {
 
   return (
     <div className="season-confetti-layer" aria-hidden>
+      {FIREWORKS.map((burst) => (
+        <span
+          key={`${burst.left}-${burst.delay}`}
+          className="season-firework"
+          style={{
+            left: burst.left,
+            top: burst.top,
+            animationDelay: burst.delay,
+            ["--firework-scale" as string]: burst.size,
+          } as CSSProperties}
+        />
+      ))}
       {bits.map((bit) => (
         <span
           key={bit.id}

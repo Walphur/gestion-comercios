@@ -16,6 +16,8 @@ export default function ChristmasDashboardBanner({ businessName }: Props) {
     const year = seasonYearLabel();
     return (
       <section className="christmas-dashboard-banner season-newyear-banner" aria-label="Saludo de año nuevo">
+        <span className="season-newyear-banner__burst season-newyear-banner__burst--a" aria-hidden />
+        <span className="season-newyear-banner__burst season-newyear-banner__burst--b" aria-hidden />
         <p className="season-newyear-banner__year" aria-hidden>
           {year}
         </p>

@@ -24,7 +24,7 @@ export function seasonToggleCopy(kind: SeasonKind = currentSeasonKind()) {
       titleOff: "Activar temática de año nuevo",
       settingTitle: "Temática de año nuevo",
       settingHint:
-        "Saludo de año nuevo en Inicio y un toque de temporada. No cambia tus cinco colores de marca. Del 26 de diciembre al 6 de enero se activa sola hasta que la desactives.",
+        "Saludo dorado de año nuevo, fuegos artificiales suaves y el logo Q sin gorro. No cambia tus cinco colores de marca. Del 26 de diciembre al 6 de enero se activa sola hasta que la desactives.",
     };
   }
   return {

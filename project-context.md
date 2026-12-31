@@ -213,5 +213,6 @@ Carpetas: apps, branding, docs, public, scripts, src, src-tauri, tests, updater,
 - 2026-12-31 — Inicio: del 26 de diciembre al 6 de enero la temática de temporada es Año Nuevo. Changelog 1.4.1. Sin publicar.
 - 2026-12-31 — Importar el listado de inventario ya no deja el nombre con punto y coma. Changelog 1.4.1. Sin publicar.
 - 2026-12-31 — El Excel de productos y el CSV completo salen listos para volver a importarlos. Changelog 1.4.1. Sin publicar.
+- 2026-12-31 — Inicio: Año Nuevo se ve dorado, con fuegos artificiales suaves y el logo Q sin gorro. Changelog 1.4.1. Sin publicar.
 <!-- walplan:decisions:end -->
 
