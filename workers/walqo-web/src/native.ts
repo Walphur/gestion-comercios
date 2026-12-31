@@ -37,25 +37,24 @@ async function insertAudit(
   );
 }
 
+/** La base web admite como máximo 100 valores por consulta. La lista va en un solo JSON. */
+const IDS_JSON = "SELECT value FROM json_each(?1)";
+
 async function deactivateProductIds(list: number[]): Promise<number> {
+  if (list.length === 0) return 0;
   const db = await getDb();
-  let total = 0;
-  for (let i = 0; i < list.length; i += 400) {
-    const chunk = list.slice(i, i + 400);
-    const marks = chunk.map((_, j) => `?${j + 1}`).join(",");
-    const res = await db.execute(
-      `UPDATE products SET active = 0, updated_at = datetime('now','localtime')
-       WHERE id IN (${marks}) AND active = 1`,
-      chunk,
-    );
-    if (res.rowsAffected > 0) {
-      // Liberar códigos: si no, el escaneo puede seguir al producto en recuperados.
-      await db.execute(`DELETE FROM product_barcodes WHERE product_id IN (${marks})`, chunk);
-      await db.execute(`DELETE FROM products_fts WHERE rowid IN (${marks})`, chunk);
-    }
-    total += res.rowsAffected;
+  const idsJson = JSON.stringify(list);
+  const res = await db.execute(
+    `UPDATE products SET active = 0, updated_at = datetime('now','localtime')
+     WHERE active = 1 AND id IN (${IDS_JSON})`,
+    [idsJson],
+  );
+  if (res.rowsAffected > 0) {
+    // Liberar códigos: si no, el escaneo puede seguir al producto en recuperados.
+    await db.execute(`DELETE FROM product_barcodes WHERE product_id IN (${IDS_JSON})`, [idsJson]);
+    await db.execute(`DELETE FROM products_fts WHERE rowid IN (${IDS_JSON})`, [idsJson]);
   }
-  return total;
+  return res.rowsAffected;
 }
 
 async function rebuildProductsFts() {
@@ -70,25 +69,26 @@ async function rebuildProductsFts() {
 const INACTIVE_IMPORT_WHERE = "active = 0 AND COALESCE(catalog_source, '') NOT IN ('demo', 'supermarket')";
 
 /** Borra del todo productos importados desactivados, como purge_product_chunk en db_maintenance.rs. */
-async function purgeProductChunk(chunk: number[]): Promise<number> {
+async function purgeProductIds(list: number[]): Promise<number> {
+  if (list.length === 0) return 0;
   const db = await getDb();
-  const marks = chunk.map((_, j) => `?${j + 1}`).join(",");
+  const idsJson = JSON.stringify(list);
   for (const sql of [
-    `DELETE FROM products_fts WHERE rowid IN (${marks})`,
-    `DELETE FROM product_barcodes WHERE product_id IN (${marks})`,
-    `DELETE FROM product_variants WHERE product_id IN (${marks})`,
-    `DELETE FROM product_batches WHERE product_id IN (${marks})`,
-    `DELETE FROM stock_movements WHERE product_id IN (${marks})`,
-    `DELETE FROM kit_items WHERE kit_id IN (SELECT id FROM product_kits WHERE kit_product_id IN (${marks}))
-       OR component_product_id IN (${marks})`,
-    `DELETE FROM product_kits WHERE kit_product_id IN (${marks})`,
-    `UPDATE quote_items SET product_id = NULL WHERE product_id IN (${marks})`,
-    `UPDATE delivery_note_items SET product_id = NULL WHERE product_id IN (${marks})`,
-    `UPDATE service_order_items SET product_id = NULL WHERE product_id IN (${marks})`,
+    `DELETE FROM products_fts WHERE rowid IN (${IDS_JSON})`,
+    `DELETE FROM product_barcodes WHERE product_id IN (${IDS_JSON})`,
+    `DELETE FROM product_variants WHERE product_id IN (${IDS_JSON})`,
+    `DELETE FROM product_batches WHERE product_id IN (${IDS_JSON})`,
+    `DELETE FROM stock_movements WHERE product_id IN (${IDS_JSON})`,
+    `DELETE FROM kit_items WHERE kit_id IN (SELECT id FROM product_kits WHERE kit_product_id IN (${IDS_JSON}))
+       OR component_product_id IN (${IDS_JSON})`,
+    `DELETE FROM product_kits WHERE kit_product_id IN (${IDS_JSON})`,
+    `UPDATE quote_items SET product_id = NULL WHERE product_id IN (${IDS_JSON})`,
+    `UPDATE delivery_note_items SET product_id = NULL WHERE product_id IN (${IDS_JSON})`,
+    `UPDATE service_order_items SET product_id = NULL WHERE product_id IN (${IDS_JSON})`,
   ]) {
-    await db.execute(sql, chunk);
+    await db.execute(sql, [idsJson]);
   }
-  const res = await db.execute(`DELETE FROM products WHERE id IN (${marks}) AND active = 0`, chunk);
+  const res = await db.execute(`DELETE FROM products WHERE id IN (${IDS_JSON}) AND active = 0`, [idsJson]);
   return res.rowsAffected;
 }
 
@@ -313,11 +313,7 @@ export const NATIVE_COMMANDS: Record<string, Handler> = {
         `SELECT id FROM products WHERE ${INACTIVE_IMPORT_WHERE}
          AND id NOT IN (SELECT DISTINCT product_id FROM sale_items WHERE product_id IS NOT NULL)`,
       );
-      let total = 0;
-      for (let i = 0; i < rows.length; i += 400) {
-        total += await purgeProductChunk(rows.slice(i, i + 400).map((r) => r.id));
-      }
-      return total;
+      return purgeProductIds(rows.map((r) => r.id));
     });
   },
 

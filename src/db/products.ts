@@ -788,10 +788,9 @@ export interface BulkPriceFilter {
   supplierId?: number | null;
 }
 
-function idsPlaceholders(ids: number[], startAt = 1): { clause: string; params: number[] } {
-  if (ids.length === 0) return { clause: "0", params: [] };
-  const clause = ids.map((_, i) => `$${startAt + i}`).join(",");
-  return { clause, params: ids };
+/** En la web una consulta admite como máximo 100 valores. La lista de ids va en un JSON. */
+function idsInJson(param: number): string {
+  return `id IN (SELECT value FROM json_each($${param}))`;
 }
 
 export async function bulkDeleteProducts(ids: number[]): Promise<number> {
@@ -808,11 +807,10 @@ export async function bulkAdjustPricesByIds(percent: number, ids: number[]): Pro
   if (ids.length === 0) return 0;
   const db = await getDb();
   const factor = 1 + percent / 100;
-  const { clause, params } = idsPlaceholders(ids, 2);
   const res = await db.execute(
     `UPDATE products SET price = ROUND(price * $1, 2), updated_at=datetime('now','localtime')
-     WHERE active = 1 AND id IN (${clause})`,
-    [factor, ...params],
+     WHERE active = 1 AND ${idsInJson(2)}`,
+    [factor, JSON.stringify(ids)],
   );
   const { repriceOpenFiadoForProductIds } = await import("./fiadoPriceSync");
   await repriceOpenFiadoForProductIds(ids);
@@ -823,11 +821,10 @@ export async function bulkAdjustCostsByIds(percent: number, ids: number[]): Prom
   if (ids.length === 0) return 0;
   const db = await getDb();
   const factor = 1 + percent / 100;
-  const { clause, params } = idsPlaceholders(ids, 2);
   const res = await db.execute(
     `UPDATE products SET cost = ROUND(cost * $1, 2), updated_at=datetime('now','localtime')
-     WHERE active = 1 AND id IN (${clause})`,
-    [factor, ...params],
+     WHERE active = 1 AND ${idsInJson(2)}`,
+    [factor, JSON.stringify(ids)],
   );
   return res.rowsAffected ?? 0;
 }
@@ -837,11 +834,10 @@ export async function bulkApplyMarginByIds(marginPercent: number, ids: number[])
   if (ids.length === 0) return 0;
   const db = await getDb();
   const factor = 1 + marginPercent / 100;
-  const { clause, params } = idsPlaceholders(ids, 2);
   const res = await db.execute(
     `UPDATE products SET price = ROUND(cost * $1, 2), updated_at=datetime('now','localtime')
-     WHERE active = 1 AND cost > 0 AND id IN (${clause})`,
-    [factor, ...params],
+     WHERE active = 1 AND cost > 0 AND ${idsInJson(2)}`,
+    [factor, JSON.stringify(ids)],
   );
   const { repriceOpenFiadoForProductIds } = await import("./fiadoPriceSync");
   await repriceOpenFiadoForProductIds(ids);
@@ -855,12 +851,11 @@ export async function bulkAdjustStockByIds(
 ): Promise<number> {
   if (ids.length === 0) return 0;
   const db = await getDb();
-  const { clause, params } = idsPlaceholders(ids, 2);
   const stockExpr = mode === "set" ? "$1" : `stock + $1`;
   const res = await db.execute(
     `UPDATE products SET stock = ${stockExpr}, updated_at=datetime('now','localtime')
-     WHERE active = 1 AND id IN (${clause})`,
-    [value, ...params],
+     WHERE active = 1 AND ${idsInJson(2)}`,
+    [value, JSON.stringify(ids)],
   );
   return res.rowsAffected ?? 0;
 }
@@ -908,11 +903,11 @@ export async function bulkUpdateProductFieldsByIds(
   if (sets.length === 0) return 0;
 
   sets.push(`updated_at=datetime('now','localtime')`);
-  const { clause, params: idParams } = idsPlaceholders(ids, params.length + 1);
+  const idParam = params.length + 1;
   const db = await getDb();
   const res = await db.execute(
-    `UPDATE products SET ${sets.join(", ")} WHERE active = 1 AND id IN (${clause})`,
-    [...params, ...idParams],
+    `UPDATE products SET ${sets.join(", ")} WHERE active = 1 AND ${idsInJson(idParam)}`,
+    [...params, JSON.stringify(ids)],
   );
   return res.rowsAffected ?? 0;
 }

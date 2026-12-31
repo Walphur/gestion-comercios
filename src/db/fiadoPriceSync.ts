@@ -181,10 +181,9 @@ export async function repriceOpenFiadoLines(opts: {
 export async function repriceOpenFiadoForProductIds(ids: number[]): Promise<void> {
   if (ids.length === 0) return;
   const db = await getDb();
-  const placeholders = ids.map((_, i) => `$${i + 1}`).join(",");
   const rows = await db.select<{ id: number; price: number }[]>(
-    `SELECT id, price FROM products WHERE id IN (${placeholders})`,
-    ids,
+    `SELECT id, price FROM products WHERE id IN (SELECT value FROM json_each($1))`,
+    [JSON.stringify(ids)],
   );
   for (const r of rows) {
     await repriceOpenFiadoLines({ productId: r.id, newUnitPrice: r.price });

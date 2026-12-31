@@ -40,6 +40,17 @@ const withStore = (ctx: ChangeContext) =>
  */
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "1.4.3",
+    date: "2026-12-31",
+    items: [
+      {
+        kind: "arreglo",
+        text: "En la web ya se pueden quitar muchos productos juntos.",
+        to: "/productos",
+      },
+    ],
+  },
+  {
     version: "1.4.2",
     date: "2026-12-31",
     items: [

@@ -219,3 +219,4 @@
 {"ts":"2026-12-31","decision":"Publicado v1.4.1: Ano Nuevo dorado, importar inventario, Excel listo para reimportar y comanda de cocina. Worker walqo-web a90448b7; tag v1.4.1; publish:web docs/web. license-api sin cambios."}
 {"ts":"2026-12-31","decision":"Inicio: los fuegos de Ano Nuevo quedan visibles aunque Windows pida menos movimiento. Changelog 1.4.2. Sin publicar."}
 {"ts":"2026-12-31","decision":"Publicado v1.4.2: rollo 80 mm y fuegos de Ano Nuevo visibles con animaciones de Windows apagadas. Worker walqo-web 8e45dbb9; tag v1.4.2; publish:web docs/web. license-api sin cambios."}
+{"ts":"2026-12-31","decision":"Productos: en la web ya se pueden quitar o cambiar muchos productos juntos. Changelog 1.4.3. Sin publicar."}
