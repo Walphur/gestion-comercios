@@ -58,6 +58,11 @@ export const CHANGELOG: ReleaseNote[] = [
         text: "El Excel de productos sale listo para volver a importarlo: cada dato en su columna, con código, SKU, precio, stock y unidad.",
         to: "/productos",
       },
+      {
+        kind: "arreglo",
+        text: "En la comanda de cocina se leen bien Cant. e Ítem. Ya no quedan en gris sobre la barra azul.",
+        to: "/pos",
+      },
     ],
   },
   {

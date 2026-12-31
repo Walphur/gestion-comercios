@@ -95,20 +95,34 @@ export function printKitchenTicket(opts: {
     .meta .label { font-size: 18px; color: #0f172a; }
     .kitchen table {
       width: 100%;
+      margin: 8px 0 0;
+      border: 0;
+      border-radius: 0;
       border-collapse: collapse;
+      overflow: visible;
     }
     .kitchen th, .kitchen td {
       padding: 5px 2px;
       border-bottom: 1px dashed #94a3b8;
       vertical-align: top;
+      background: transparent;
     }
-    .kitchen th { font-size: 10px; text-transform: uppercase; color: #64748b; }
+    .kitchen tbody tr:nth-child(even) td { background: transparent; }
+    .kitchen th {
+      background: transparent;
+      color: #0f172a;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
     .kitchen .qty {
       width: 2.6rem;
       font-weight: 800;
       font-size: 16px;
       text-align: center;
     }
+    .kitchen th.qty { font-size: 11px; }
     .kitchen .name {
       font-size: 15px;
       font-weight: 600;
