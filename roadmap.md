@@ -90,4 +90,5 @@
 - [x] (media) Publicado v1.4.1: Año Nuevo dorado, importar inventario, Excel reimportable y comanda de cocina
 - [x] (media) Publicado v1.4.2: rollo 80 mm y fuegos de Año Nuevo con animaciones de Windows apagadas
 - [x] (alta) Web: quitar o cambiar muchos productos juntos
+- [x] (media) Publicado v1.4.3: en la web ya se pueden quitar muchos productos juntos
 <!-- walplan:tasks:end -->

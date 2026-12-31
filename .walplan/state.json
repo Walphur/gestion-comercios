@@ -1,7 +1,7 @@
 {
     "v": 1,
     "name": "WalQo",
-    "summary": "Productos: en la web ya se pueden quitar muchos productos juntos. Changelog 1.4.3. Sin publicar. Publicado v1.4.2. GA4 pendiente.",
+    "summary": "Publicado v1.4.3: en la web ya se pueden quitar muchos productos juntos. GA4 pendiente.",
     "scope": "producto",
     "kind": "otro",
     "experience": "programador",
@@ -63,7 +63,7 @@
         "No inventar certificados ni credenciales",
         "No ampliar la infraestructura de tests salvo un bug o una función nueva"
     ],
-    "next": "Sin publicar 1.4.3: en la web, eliminar muchos productos juntos. Publicado v1.4.2. Si el comercio del 11002 sigue sin facturar: en ARCA el punto de venta tiene que ser Factura Electrónica - Web Services. GA4: Measurement ID pendiente.",
+    "next": "Publicado v1.4.3. Si el comercio del 11002 sigue sin facturar: en ARCA el punto de venta tiene que ser Factura Electrónica - Web Services. GA4: Measurement ID pendiente.",
     "files": {
         "context": "project-context.md",
         "roadmap": "roadmap.md",
@@ -254,7 +254,8 @@
         "2026-12-31 — Publicado v1.4.1: Año Nuevo dorado, importar inventario, Excel listo para reimportar y comanda de cocina. Worker walqo-web a90448b7; tag v1.4.1; publish:web docs/web. license-api sin cambios.",
         "2026-12-31 — Inicio: los fuegos de Año Nuevo quedan visibles aunque Windows pida menos movimiento. Changelog 1.4.2. Sin publicar.",
         "2026-12-31 — Publicado v1.4.2: rollo 80 mm y fuegos de Año Nuevo visibles con animaciones de Windows apagadas. Worker walqo-web 8e45dbb9; tag v1.4.2; publish:web docs/web. license-api sin cambios.",
-        "2026-12-31 — Productos: en la web ya se pueden quitar o cambiar muchos productos juntos. Changelog 1.4.3. Sin publicar."
+        "2026-12-31 — Productos: en la web ya se pueden quitar o cambiar muchos productos juntos. Changelog 1.4.3. Sin publicar.",
+        "2026-12-31 — Publicado v1.4.3: en la web ya se pueden quitar muchos productos juntos. Worker walqo-web 93f4be10; tag v1.4.3; publish:web docs/web. license-api sin cambios."
     ],
     "sources": [],
     "agent": "cursor",
