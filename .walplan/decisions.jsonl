@@ -209,3 +209,6 @@
 {"ts":"2026-12-30","decision":"Ropa: Cambios muestra costo y precio de venta. Si la venta no es igual, cobra o devuelve la diferencia y lo anota en la caja abierta. El costo queda informativo. Changelog 1.3.99. Sin publicar."}
 {"ts":"2026-12-30","decision":"Publicado v1.3.99: Cambios de ropa cobra o devuelve la diferencia de precio. Worker walqo-web a2d04427; tag v1.3.99; publish:web docs/web. license-api sin cambios."}
 {"ts":"2026-12-30","decision":"Productos: código de barras, SKU y PLU únicos. Si el código ya existe se cargan los datos. Limpiar deja el alta vacía. Changelog 1.3.100. Sin publicar."}
+{"ts":"2026-12-30","decision":"Publicado v1.3.100: códigos de barras, SKU y PLU únicos, carga si ya existen y botón Limpiar. Worker walqo-web; tag v1.3.100; publish:web docs/web. license-api sin cambios."}
+{"ts":"2026-12-31","decision":"Al cargar una compra o buscar un producto también se puede usar el SKU o el PLU. Changelog 1.4.0."}
+{"ts":"2026-12-31","decision":"Publicado v1.4.0: búsqueda por SKU o PLU al cargar una compra y al buscar un producto. Worker walqo-web b1c0c4bd; tag v1.4.0; publish:web docs/web. license-api sin cambios."}

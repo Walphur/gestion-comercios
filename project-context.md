@@ -207,5 +207,8 @@ Carpetas: apps, branding, docs, public, scripts, src, src-tauri, tests, updater,
 - 2026-12-30 — Ropa: Cambios muestra costo y precio de venta. Si la venta no es igual, se cobra o se devuelve la diferencia y queda en la caja abierta. Changelog 1.3.99. Sin publicar.
 - 2026-12-30 — Publicado v1.3.99: Cambios de ropa cobra o devuelve la diferencia de precio. Worker walqo-web; tag v1.3.99; WalQo Web. license-api sin cambios.
 - 2026-12-30 — Productos: código de barras, SKU y PLU únicos. Si el código ya existe se cargan los datos. Limpiar deja el alta vacía. Changelog 1.3.100. Sin publicar.
+- 2026-12-30 — Publicado v1.3.100: códigos de barras, SKU y PLU únicos, carga si ya existen y botón Limpiar. Worker walqo-web; tag v1.3.100; WalQo Web. license-api sin cambios.
+- 2026-12-31 — Al cargar una compra o buscar un producto también se puede usar el SKU o el PLU. Changelog 1.4.0.
+- 2026-12-31 — Publicado v1.4.0: búsqueda por SKU o PLU al cargar una compra y al buscar un producto. Worker walqo-web; tag v1.4.0; WalQo Web. license-api sin cambios.
 <!-- walplan:decisions:end -->
 
