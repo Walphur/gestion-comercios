@@ -222,5 +222,6 @@ Carpetas: apps, branding, docs, public, scripts, src, src-tauri, tests, updater,
 - 2026-12-31 — Inicio: los fuegos de Año Nuevo se abren aunque el sistema pida menos movimiento, y la primera vez suena un estallido corto. Changelog 1.4.4. Sin publicar.
 - 2026-12-31 — Publicado v1.4.4: fuegos de Año Nuevo se abren y suenan una vez. Worker walqo-web; tag v1.4.4; WalQo Web. license-api sin cambios.
 - 2027-01-01 — Búsqueda de productos: el nombre con guion, apóstrofo o paréntesis vuelve a encontrar el artículo. Changelog 1.4.5. Sin publicar.
+- 2027-01-01 — Publicado v1.4.5: búsqueda por nombre con guion o apóstrofo. Worker walqo-web; tag v1.4.5; WalQo Web. license-api sin cambios.
 <!-- walplan:decisions:end -->
 

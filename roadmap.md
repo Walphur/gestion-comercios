@@ -93,4 +93,5 @@
 - [x] (media) Publicado v1.4.3: en la web ya se pueden quitar muchos productos juntos
 - [x] (media) Publicado v1.4.4: fuegos de Año Nuevo se abren y suenan una vez
 - [x] (alta) Productos: buscar por nombre con guion, apóstrofo o paréntesis
+- [x] (media) Publicado v1.4.5: búsqueda por nombre con guion o apóstrofo
 <!-- walplan:tasks:end -->
