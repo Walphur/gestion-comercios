@@ -95,6 +95,8 @@ interface BuiltProductQuery {
   params: unknown[];
   empty: boolean;
   orderBy: string;
+  /** true si la consulta usa MATCH de FTS (puede fallar con guiones, apóstrofos, etc.). */
+  usedFts: boolean;
 }
 
 /** Coincidencia de PLU de balanza, con o sin ceros a la izquierda. */
@@ -120,18 +122,37 @@ function buildFtsMatch(term: string): string | null {
     .map((t) => t.replace(/["*]/g, "").trim())
     .filter((t) => t.length >= MIN_FTS_LEN);
   if (tokens.length === 0) return null;
-  return tokens.map((t) => `${t}*`).join(" ");
+  // Comillas: FTS5 interpreta «Coca-Cola» como columna Coca menos Cola, y el apóstrofo o el paréntesis cortan la consulta.
+  return tokens.map((t) => `"${t}"*`).join(" ");
 }
 
-async function buildProductQuery(filter: ProductFilter): Promise<BuiltProductQuery> {
+function likeSearchSql(searchTerm: string, pluDigits: string, params: unknown[]): string {
+  params.push(`%${searchTerm}%`);
+  const p = `$${params.length}`;
+  const pluSql = pluMatchSql(pluDigits, params);
+  return `(p.name LIKE ${p} OR p.barcode LIKE ${p} OR p.sku LIKE ${p}
+          OR p.scale_plu LIKE ${p}
+          OR p.id IN (SELECT product_id FROM product_barcodes WHERE barcode LIKE ${p})
+          OR p.id IN (
+            SELECT product_id FROM product_variants
+             WHERE (barcode IS NOT NULL AND barcode LIKE ${p})
+                OR (sku IS NOT NULL AND sku LIKE ${p})
+          )${pluSql ? ` OR ${pluSql}` : ""})`;
+}
+
+async function buildProductQuery(
+  filter: ProductFilter,
+  forceLike = false,
+): Promise<BuiltProductQuery> {
   const where: string[] = ["p.active = 1"];
   const params: unknown[] = [];
   let ftsJoin = "";
   let orderBy = "p.name";
+  let usedFts = false;
 
   const searchTerm = filter.search?.trim() ?? "";
   if (searchTerm) {
-    const match = buildFtsMatch(searchTerm);
+    const match = forceLike ? null : buildFtsMatch(searchTerm);
     const pluDigits = /^\d{1,5}$/.test(searchTerm) ? searchTerm : "";
     if (match) {
       params.push(match);
@@ -144,22 +165,11 @@ async function buildProductQuery(filter: ProductFilter): Promise<BuiltProductQue
           : `p.id IN (SELECT rowid FROM products_fts WHERE products_fts MATCH ${matchP})`,
       );
       orderBy = "p.name";
+      usedFts = true;
     } else if (searchTerm.length >= MIN_FTS_LEN || pluDigits) {
-      params.push(`%${searchTerm}%`);
-      const p = `$${params.length}`;
-      const pluSql = pluMatchSql(pluDigits, params);
-      where.push(
-        `(p.name LIKE ${p} OR p.barcode LIKE ${p} OR p.sku LIKE ${p}
-          OR p.scale_plu LIKE ${p}
-          OR p.id IN (SELECT product_id FROM product_barcodes WHERE barcode LIKE ${p})
-          OR p.id IN (
-            SELECT product_id FROM product_variants
-             WHERE (barcode IS NOT NULL AND barcode LIKE ${p})
-                OR (sku IS NOT NULL AND sku LIKE ${p})
-          )${pluSql ? ` OR ${pluSql}` : ""})`,
-      );
+      where.push(likeSearchSql(searchTerm, pluDigits, params));
     } else {
-      return { ftsJoin, where, params, empty: true, orderBy };
+      return { ftsJoin, where, params, empty: true, orderBy, usedFts };
     }
   }
   if (filter.categoryId === -1) {
@@ -187,7 +197,24 @@ async function buildProductQuery(filter: ProductFilter): Promise<BuiltProductQue
     const serviceUnit = `lower(p.unit) IN ('servicio', 'práctica', 'practica', 'sesión', 'sesion')`;
     where.push(filter.catalogKind === "service" ? serviceUnit : `NOT (${serviceUnit})`);
   }
-  return { ftsJoin, where, params, empty: false, orderBy };
+  return { ftsJoin, where, params, empty: false, orderBy, usedFts };
+}
+
+async function withProductQuery<T>(
+  filter: ProductFilter,
+  emptyValue: T,
+  run: (built: BuiltProductQuery) => Promise<T>,
+): Promise<T> {
+  const built = await buildProductQuery(filter);
+  if (built.empty) return emptyValue;
+  try {
+    return await run(built);
+  } catch (err) {
+    if (!built.usedFts) throw err;
+    const likeBuilt = await buildProductQuery(filter, true);
+    if (likeBuilt.empty) return emptyValue;
+    return run(likeBuilt);
+  }
 }
 
 function productFromClause(ftsJoin: string): string {
@@ -212,72 +239,71 @@ export async function countActiveProducts(): Promise<number> {
 
 
 export async function countProducts(filter: ProductFilter = {}): Promise<number> {
-  const built = await buildProductQuery(filter);
-  if (built.empty) return 0;
-  const db = await getDb();
-  const rows = await db.select<{ n: number }[]>(
-    `SELECT COUNT(*) AS n ${productFromClause(built.ftsJoin)} WHERE ${built.where.join(" AND ")}`,
-    built.params,
-  );
-  return rows[0]?.n ?? 0;
+  return withProductQuery(filter, 0, async (built) => {
+    const db = await getDb();
+    const rows = await db.select<{ n: number }[]>(
+      `SELECT COUNT(*) AS n ${productFromClause(built.ftsJoin)} WHERE ${built.where.join(" AND ")}`,
+      built.params,
+    );
+    return rows[0]?.n ?? 0;
+  });
 }
 
 /** IDs de todos los productos que cumplen el filtro (sin paginar). */
 export async function listProductIds(filter: ProductFilter = {}): Promise<number[]> {
-  const built = await buildProductQuery(filter);
-  if (built.empty) return [];
-  const from = built.ftsJoin
-    ? `FROM products p
+  return withProductQuery(filter, [], async (built) => {
+    const from = built.ftsJoin
+      ? `FROM products p
   ${built.ftsJoin}`
-    : "FROM products p";
-  const db = await getDb();
-  const rows = await db.select<{ id: number }[]>(
-    `SELECT p.id ${from} WHERE ${built.where.join(" AND ")} ORDER BY ${built.orderBy}`,
-    built.params,
-  );
-  return rows.map((r) => r.id);
+      : "FROM products p";
+    const db = await getDb();
+    const rows = await db.select<{ id: number }[]>(
+      `SELECT p.id ${from} WHERE ${built.where.join(" AND ")} ORDER BY ${built.orderBy}`,
+      built.params,
+    );
+    return rows.map((r) => r.id);
+  });
 }
 
 export async function listProducts(filter: ProductFilter = {}): Promise<Product[]> {
-  const built = await buildProductQuery(filter);
-  if (built.empty) return [];
+  return withProductQuery(filter, [], async (built) => {
+    const hasSearch = Boolean(filter.search?.trim());
+    const hasExplicitPage =
+      filter.page != null ||
+      filter.pageSize != null ||
+      filter.limit != null ||
+      filter.offset != null;
 
-  const hasSearch = Boolean(filter.search?.trim());
-  const hasExplicitPage =
-    filter.page != null ||
-    filter.pageSize != null ||
-    filter.limit != null ||
-    filter.offset != null;
-
-  // Búsqueda por texto: sin tope — mostrar todos los coincidencias (paginado si piden page).
-  if (hasSearch && !hasExplicitPage) {
-    const sql = `SELECT p.*,
+    // Búsqueda por texto: sin tope — mostrar todos los coincidencias (paginado si piden page).
+    if (hasSearch && !hasExplicitPage) {
+      const sql = `SELECT p.*,
          c.name AS category_name,
          b.name AS brand_name,
          s.name AS supplier_name
   ${productFromClause(built.ftsJoin)} WHERE ${built.where.join(" AND ")} ORDER BY ${built.orderBy}`;
-    const db = await getDb();
-    return db.select<Product[]>(sql, built.params);
-  }
+      const db = await getDb();
+      return db.select<Product[]>(sql, built.params);
+    }
 
-  const pageSize = Math.max(1, filter.pageSize ?? filter.limit ?? DEFAULT_LIST_LIMIT);
-  const offset =
-    filter.offset != null
-      ? Math.max(0, filter.offset)
-      : filter.page != null
-        ? Math.max(0, (Math.max(1, filter.page) - 1) * pageSize)
-        : 0;
+    const pageSize = Math.max(1, filter.pageSize ?? filter.limit ?? DEFAULT_LIST_LIMIT);
+    const offset =
+      filter.offset != null
+        ? Math.max(0, filter.offset)
+        : filter.page != null
+          ? Math.max(0, (Math.max(1, filter.page) - 1) * pageSize)
+          : 0;
 
-  const params = [...built.params, pageSize, offset];
-  const limitIdx = built.params.length + 1;
-  const offsetIdx = built.params.length + 2;
-  const sql = `SELECT p.*,
+    const params = [...built.params, pageSize, offset];
+    const limitIdx = built.params.length + 1;
+    const offsetIdx = built.params.length + 2;
+    const sql = `SELECT p.*,
          c.name AS category_name,
          b.name AS brand_name,
          s.name AS supplier_name
   ${productFromClause(built.ftsJoin)} WHERE ${built.where.join(" AND ")} ORDER BY ${built.orderBy} LIMIT $${limitIdx} OFFSET $${offsetIdx}`;
-  const db = await getDb();
-  return db.select<Product[]>(sql, params);
+    const db = await getDb();
+    return db.select<Product[]>(sql, params);
+  });
 }
 
 export async function findByBarcode(code: string): Promise<Product | null> {
@@ -928,26 +954,30 @@ export async function bulkSetShowOnMenuByIds(ids: number[], show: boolean): Prom
 
 /** Tienda web: mostrar u ocultar todos los productos del filtro de la lista (todas las páginas). */
 export async function bulkSetShowOnMenuByFilter(filter: ProductFilter, show: boolean): Promise<number> {
-  const built = await buildProductQuery({
-    search: filter.search,
-    categoryId: filter.categoryId,
-    brandId: filter.brandId,
-    supplierId: filter.supplierId,
-    onlyLowStock: filter.onlyLowStock,
-    catalogKind: filter.catalogKind,
-  });
-  if (built.empty) return 0;
-  const db = await getDb();
-  const flagIdx = built.params.length + 1;
-  const res = await db.execute(
-    `UPDATE products SET show_on_menu = $${flagIdx}, updated_at = datetime('now','localtime')
+  return withProductQuery(
+    {
+      search: filter.search,
+      categoryId: filter.categoryId,
+      brandId: filter.brandId,
+      supplierId: filter.supplierId,
+      onlyLowStock: filter.onlyLowStock,
+      catalogKind: filter.catalogKind,
+    },
+    0,
+    async (built) => {
+      const db = await getDb();
+      const flagIdx = built.params.length + 1;
+      const res = await db.execute(
+        `UPDATE products SET show_on_menu = $${flagIdx}, updated_at = datetime('now','localtime')
      WHERE COALESCE(show_on_menu, 1) <> $${flagIdx} AND id IN (
        SELECT p.id FROM products p ${built.ftsJoin} WHERE ${built.where.join(" AND ")}
      )`,
-    [...built.params, show ? 1 : 0],
+        [...built.params, show ? 1 : 0],
+      );
+      scheduleMenuPortalPush();
+      return res.rowsAffected ?? 0;
+    },
   );
-  scheduleMenuPortalPush();
-  return res.rowsAffected ?? 0;
 }
 
 export async function bulkAdjustPrices(

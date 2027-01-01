@@ -393,7 +393,9 @@ export default function Products() {
   }, [filteredCount, page]);
 
   useEffect(() => {
-    const t = setTimeout(reload, 200);
+    const t = setTimeout(() => {
+      void reload().catch((e) => showUserError(e));
+    }, 200);
     return () => clearTimeout(t);
   }, [reload]);
 

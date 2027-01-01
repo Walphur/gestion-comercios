@@ -234,7 +234,9 @@ export default function Stock() {
   }, [search, onlyLow, catalogFilters]);
 
   useEffect(() => {
-    const t = setTimeout(() => void reload(), 200);
+    const t = setTimeout(() => {
+      void reload().catch((e) => showUserError(e));
+    }, 200);
     return () => clearTimeout(t);
   }, [reload]);
 
